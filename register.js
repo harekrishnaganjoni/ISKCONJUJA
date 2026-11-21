@@ -14,6 +14,7 @@
   if (gb) gb.addEventListener("click", function () { st1.style.color = "var(--muted)"; st1.textContent = "Opening Google..."; D.signInWithGoogle().then(function (r) { if (r && r.error) { st1.style.color = "#b33a2e"; st1.textContent = "Google sign-in is not available right now."; } }); });
   // ---- finish mode (register.html?finish=1): someone who signed in (for example with Google) without giving their details ----
   var FINISH = /[?&]finish=1/.test(location.search), finishUser = null;
+  function wa() { return String((window.ISKCON && window.ISKCON.SITE_SETTINGS && window.ISKCON.SITE_SETTINGS.whatsapp_group_invite) || "").replace(/[<>"']/g, ""); }
   if (FINISH) {
     D.getSessionAndRole().then(function (r) {
       if (!r.session) { location.replace("devotees.html"); return; }
@@ -111,7 +112,7 @@
       if (r.error) { st2.style.color = "#b33a2e"; st2.textContent = /registered|exists/i.test(r.error.message) ? "That email already has an account. Please sign in (you can reset the password there)." : r.error.message; return; }
       f.hidden = true; document.querySelector(".reg-steps").hidden = true; done.hidden = false;
       if (r.data && r.data.session) {
-        done.innerHTML = '<h2>Welcome!</h2><p>Your account is ready. An admin will approve it soon; until then you can use the member area.</p><p style="margin-top:14px;"><a class="button" href="dashboard.html">Go to my dashboard</a></p>';
+        done.innerHTML = '<h2>Welcome!</h2><p>Your account is ready. An admin will approve it soon; until then you can use the member area.</p><p style="margin-top:14px;"><a class="button" href="dashboard.html">Go to my dashboard</a></p>' + (/^https:\/\//.test(wa()) ? '<p style="margin-top:10px;"><a class="button secondary" href="' + wa() + '" target="_blank" rel="noopener">Join our WhatsApp group</a></p>' : '');
       } else {
         done.innerHTML = '<h2>Almost there</h2><p>We sent a message to <b></b>. Open it and tap the link to confirm your email, then sign in. Check your spam folder if you do not see it.</p><p style="margin-top:14px;"><a class="button" href="devotees.html">Go to sign in</a></p>';
         done.querySelector("b").textContent = f.email.value.trim();

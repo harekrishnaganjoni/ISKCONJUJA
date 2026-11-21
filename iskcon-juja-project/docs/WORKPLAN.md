@@ -24,10 +24,10 @@ Finish the STRUCTURE first; fill in details slowly afterwards. Nothing unfinishe
 | 4 | Admin: overview, people, content, events, courses, cards, fliers, pamphlets, settings | DONE |
 | 5 | Calendar (Gaurabda dates, ekadashi + break-fast, per-event repeat) | DONE |
 | 6 | Event reminders to members. Owner (21 Nov): do BEFORE launch; each member chooses their own. | BUILT, needs owner set-up: SQL 35, keys in admin Settings, 2 secrets in Cloudflare (see docs/REMINDERS-SETUP.txt). Phone push only (free). SMS/Telegram not built. |
-| 7 | WhatsApp group invite link set in admin Settings and shown after registration | CHECK in Settings |
-| 8 | Installable phone app (PWA) | BUILT; check install prompt on a real phone |
+| 7 | WhatsApp group invite link in admin Settings, shown after registration and as a dashboard card | DONE 21 Nov (link already set; change it in admin Settings > Contact & WhatsApp) |
+| 8 | Installable phone app (PWA) | Manifest, icons (192/512/maskable) and service worker checked OK. Needs one test on a real phone (owner) |
 | 9 | SEO basics (page titles, descriptions, sitemap) | DONE 21 Nov: unique titles + descriptions, canonical, link-preview image (images/share-1200x630.jpg, with Srila Prabhupada's full title), sitemap.xml, robots.txt, noindex on member/admin pages, PlaceOfWorship data on the home page. Owner to-do (5 min): add the site in Google Search Console and submit sitemap.xml |
-| 10 | Remove anything dead or "coming soon" visible to members | CHECK as part of the walkthrough |
+| 10 | Remove anything dead or "coming soon" visible to members | Scanned 21 Nov: none visible (Articles box on the public home stays hidden until it has content) |
 
 ### B. After launch, slowly (details)
 - Quotes for the Vaishnava lunar days that have no "said today" quote: use quotes that fit that calendar day (owner, 21 Nov).

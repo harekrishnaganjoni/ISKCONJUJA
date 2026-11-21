@@ -103,7 +103,7 @@
 
   // Installable app: only on the portal's own address, so the public site never becomes part of it.
   if (onPortalHost) {
-    var l = document.createElement("link"); l.rel = "manifest"; l.href = "/portal.webmanifest"; document.head.appendChild(l);
+    var l = document.createElement("link"); l.rel = "manifest"; l.href = "/portal.webmanifest"; document.head.appendChild(l); var ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = "/images/apple-touch-icon.png"; document.head.appendChild(ai);
     var m = document.createElement("meta"); m.name = "theme-color"; m.content = "#800020"; document.head.appendChild(m);
     if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/portal-sw.js"); } catch (e) {} }
   }

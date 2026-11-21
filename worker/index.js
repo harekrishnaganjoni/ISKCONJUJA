@@ -9,7 +9,7 @@ import "../evdate.js";
 import { sendPush } from "./push.js";
 
 const HOUR = 3600000;
-const DEF = { ev_eve: true, ev_hours: true, ev_hours_n: 3, fast_eve: true, fest_eve: false, fest_day: true, own_eve: true, own_day: true };
+const DEF = { ev_eve: true, ev_hours: true, ev_hours_n: 3, fast_eve: true, fest_eve: false, fest_day: true, own_eve: true, own_day: true, art_notice: true, art_notice_days: 3, art_digest: true };
 const MAX_DEVICE_SENDS = 35;      // free Cloudflare plan allows 50 outgoing calls per run; what is left over goes out in the next run (15 min later)
 const SITE = "https://iskconjuja.co.ke";
 
@@ -20,6 +20,7 @@ const atMs = (iso, hhmm) => Date.parse(iso + "T" + hhmm + ":00Z") - 3 * HOUR;   
 const parseIso = (s) => { const p = s.split("-"); return { y: +p[0], m: +p[1], d: +p[2] }; };
 const isoOf = (d) => d.y + "-" + pad(d.m) + "-" + pad(d.d);
 const plain = (t) => window.PLAIN(t);
+const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const weekdayOf = (iso) => WD[new Date(iso + "T00:00:00Z").getUTCDay()];
 const hhmm = (t) => String(t || "").slice(0, 5);
@@ -67,9 +68,27 @@ async function gather(env, now, d) {
   }
 
   // Vaishnava calendar: fasts (with the time to break the fast) and festivals / acharya days
-  const days = await G.range(parseIso(today), 4);
+  const days = await G.range(parseIso(today), 18);
+  const arts = await d.get("articles?select=id,title,match_text&published=eq.true&members_only=eq.true&limit=200").catch(() => []);
+  const artsFor = (names) => arts.filter((a) => a.match_text && a.match_text.split(",").some((w) => { w = norm(w).trim(); return w && names.some((n) => norm(n).includes(w)); }));
   days.forEach((v, i) => {
     const date = isoOf(v.date), wd = weekdayOf(date);
+    const dayArts = artsFor((v.events || []).concat(v.ekadasi ? [v.ekadasi] : [])), art = dayArts[0];
+    // admins are told a few days before an article is posted, so they can change or add to it (it posts by itself on its calendar day, every year)
+    if (i >= 1) dayArts.forEach((x) => out.push({ cat: "art_notice", adminOnly: true, day: date, key: "art:" + x.id + ":" + date, title: "Article coming up: " + plain(x.title), url: "/admin.html" }));
+    if (v.fast) {
+      // every ekadashi morning, admins get the list of events until the next ekadashi, with the ones that still have no article
+      let j = days.findIndex((x, k) => k > i && x.fast); if (j < 0) j = days.length;
+      const items = [];
+      days.slice(i, j).forEach((x) => (x.events || []).filter((t) => t && !/^(Fasting|Break fast)/.test(t)).forEach((t) => items.push({ date: isoOf(x.date), name: t, has: artsFor([t]).length > 0 })));
+      if (items.length) {
+        const missing = items.filter((x) => !x.has), nextE = j < days.length ? isoOf(days[j].date) : null;
+        const list = (missing.length ? missing : items).slice(0, 6).map((x) => x.date.slice(8) + "/" + x.date.slice(5, 7) + " " + plain(x.name)).join("; ");
+        out.push({ cat: "art_digest", adminOnly: true, key: "digest:" + date, at: atMs(date, "08:00"), until: HOUR * 5, url: "/admin.html",
+          title: "Ekadashi: posts for the events until " + (nextE ? "the next ekadashi (" + nextE + ")" : "the next two weeks"),
+          body: missing.length ? missing.length + " of " + items.length + " have no article yet: " + list + (missing.length > 6 ? "; and more" : "") + ". Open Admin, Content, Articles." : "All " + items.length + " events have an article. Hare Krishna!" });
+      }
+    }
     if (v.fast) {
       const nx = days[i + 1], par = nx && nx.parana;
       const brk = par ? " Break the fast " + G.hm(par.from) + (par.to >= 0 ? " to " + G.hm(par.to) : " onwards") + " on " + weekdayOf(isoOf(nx.date)) + "." : "";
@@ -79,7 +98,7 @@ async function gather(env, now, d) {
     if (fests.length) {
       const names = plain(fests.join(", "));
       out.push({ cat: "fest_eve", key: "fest:" + date + ":eve", at: atMs(addDaysIso(date, -1), "18:00"), until: HOUR * 4, title: "Tomorrow: " + names, body: "Hare Krishna! " + wd + ".", url: "/calendar.html" });
-      out.push({ cat: "fest_day", key: "fest:" + date + ":day", at: atMs(date, "06:30"), until: HOUR * 4, title: "Today: " + names, body: "Hare Krishna! Have a blessed day.", url: "/calendar.html" });
+      out.push({ cat: "fest_day", key: "fest:" + date + ":day", at: atMs(date, "06:30"), until: HOUR * 4, title: "Today: " + names, body: art ? "Hare Krishna! Read today's " + (dayArts.length > 1 ? "articles: " : "article: ") + dayArts.map((x) => plain(x.title)).join("; ") : "Hare Krishna! Have a blessed day.", url: art ? "/dashboard.html?article=" + art.id : "/calendar.html" });
     }
   });
 
@@ -106,8 +125,14 @@ export function plan(cands, members, now) {
     const p = Object.assign({}, DEF, m.prefs || {});
     for (const c of cands) {
       if (c.only && c.only !== m.user_id) continue;
+      if (c.adminOnly && !m.isAdmin) continue;
       if (!p[c.cat]) continue;
       let at = c.at, until = c.until, key = c.key, body = c.body;
+      if (c.cat === "art_notice") {
+        const n = Math.min(14, Math.max(1, +p.art_notice_days || 3));
+        at = atMs(addDaysIso(c.day, -n), "08:00"); until = HOUR * 4; key = c.key + ":" + n;
+        body = "Posts on " + weekdayOf(c.day) + " " + c.day + ". Open Admin, Content, Articles to change or add before then.";
+      }
       if (c.cat === "ev_hours") {
         const n = Math.min(5, Math.max(1, +p.ev_hours_n || 3));
         at = c.startMs - n * HOUR; until = Math.max(0, Math.min(2 * HOUR, c.startMs - at - 5 * 60000)); key = c.key + n; body = c.bodyFor(n);
@@ -134,7 +159,8 @@ async function run(env, now) {
   const byUser = {};
   devs.forEach((x) => { (byUser[x.user_id] = byUser[x.user_id] || { user_id: x.user_id, devices: [], prefs: null }).devices.push(x); });
   prefs.forEach((x) => { if (byUser[x.user_id]) byUser[x.user_id].prefs = x.prefs; });
-  const members = Object.values(byUser);
+  const admins = new Set((await d.get("profiles?select=id&role=in.(admin,super_admin)&limit=200")).map((x) => x.id));
+  const members = Object.values(byUser); members.forEach((m) => { m.isAdmin = admins.has(m.user_id); });
 
   const cands = await gather(env, now, d);
   const due = plan(cands, members, now);

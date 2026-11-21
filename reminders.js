@@ -5,8 +5,8 @@
   "use strict";
   var D = window.ISKCON_DATA, root = document.getElementById("rm-box");
   if (!root || !D || !D.READY) return;
-  var c = D.client, uid = null, devices = [], mine = null, vapid = "";
-  var DEF = { ev_eve: true, ev_hours: true, ev_hours_n: 3, fast_eve: true, fest_eve: false, fest_day: true, own_eve: true, own_day: true };
+  var c = D.client, uid = null, devices = [], mine = null, vapid = "", isAdm = false;
+  var DEF = { ev_eve: true, ev_hours: true, ev_hours_n: 3, fast_eve: true, fest_eve: false, fest_day: true, own_eve: true, own_day: true, art_notice: true, art_notice_days: 3, art_digest: true };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
   function b64uToBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
   function bytesToB64u(buf) { var s = ""; new Uint8Array(buf).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
@@ -32,6 +32,7 @@
       '<fieldset style="border:0;padding:0;margin:0;"><legend class="gc-small"><b>Ekadashi and other fasts</b></legend>' + chk("fast_eve", p.fast_eve, "The evening before (6 pm), with the time to break the fast") + '</fieldset>' +
       '<fieldset style="border:0;padding:0;margin:0;"><legend class="gc-small"><b>Festivals and acharya days</b></legend>' + chk("fest_eve", p.fest_eve, "The evening before (6 pm)") + chk("fest_day", p.fest_day, "On the morning (6:30 am)") + '</fieldset>' +
       '<fieldset style="border:0;padding:0;margin:0;"><legend class="gc-small"><b>My own dates</b> (birthday, initiation, anniversaries I saved below)</legend>' + chk("own_eve", p.own_eve, "The evening before (6 pm)") + chk("own_day", p.own_day, "A greeting on the morning (6:30 am)") + '</fieldset>' +
+      (isAdm ? '<fieldset style="border:0;padding:0;margin:0;"><legend class="gc-small"><b>For admins: articles about to be posted</b></legend><label style="font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><input type="checkbox" name="art_notice" ' + (p.art_notice ? "checked" : "") + ' style="width:auto;"> Tell me before a member article is posted, so I can change or add to it: <select name="art_notice_days">' + [1, 2, 3, 5, 7, 14].map(function (n) { return '<option value="' + n + '"' + (+p.art_notice_days === n ? " selected" : "") + '>' + n + ' day' + (n > 1 ? "s" : "") + ' before</option>'; }).join("") + '</select></label>' + chk("art_digest", p.art_digest, "Every ekadashi morning, remind me to prepare posts for the events until the next ekadashi") + '</fieldset>' : "") +
       '<button class="button" type="submit">Save my choices</button></form><p id="rm-status" style="font-size:13px;margin:8px 0 0;" aria-live="polite">' + (msg || "") + '</p>';
     root.innerHTML = h;
   }
@@ -42,13 +43,16 @@
     return Promise.all([
       c.from("site_settings").select("value").eq("key", "vapid_public").maybeSingle(),
       c.from("reminder_devices").select("id,endpoint,label,created_at").eq("user_id", uid).order("created_at"),
-      c.from("reminder_prefs").select("prefs").eq("user_id", uid).maybeSingle()
+      c.from("reminder_prefs").select("prefs").eq("user_id", uid).maybeSingle(),
+      c.from("profiles").select("role").eq("id", uid).maybeSingle()
     ]).then(function (r) {
+      isAdm = !!(r[3].data && /admin/.test(r[3].data.role || ""));
       vapid = (r[0].data && r[0].data.value) || ""; devices = (r[1].data) || []; mine = r[2].data; render();
     }).catch(function () { render("Could not load your reminder choices. Check your connection."); });
   }
   function savePrefs(f) {
     var p = { ev_eve: f.ev_eve.checked, ev_hours: f.ev_hours.checked, ev_hours_n: +f.ev_hours_n.value, fast_eve: f.fast_eve.checked, fest_eve: f.fest_eve.checked, fest_day: f.fest_day.checked, own_eve: f.own_eve.checked, own_day: f.own_day.checked };
+    if (f.art_notice) { p.art_notice = f.art_notice.checked; p.art_notice_days = +f.art_notice_days.value; p.art_digest = f.art_digest.checked; }
     return c.from("reminder_prefs").upsert({ user_id: uid, prefs: p, updated_at: new Date().toISOString() }).then(function (r) { if (!r.error) mine = { prefs: p }; return r; });
   }
   root.addEventListener("submit", function (e) {

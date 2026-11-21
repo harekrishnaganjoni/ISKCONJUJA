@@ -109,6 +109,27 @@
           yb.querySelectorAll("[data-goto-events]").forEach(function (x) { x.addEventListener("click", function (ev) { ev.preventDefault(); var b = document.querySelector('.admin-tab-btn[data-tab="events"]'); if (b) b.click(); }); });
         });
       }, function () {});
+      // Reminder: member articles that will be posted by themselves in the next 14 days (they come back every year; change or add before then)
+      var ab = document.getElementById("ov-articles");
+      if (ab) Promise.all([client.from("articles").select("id,title,match_text").eq("published", true).eq("members_only", true), EVD.loadG()]).then(function (rr) {
+        var arts = ((rr[0] && rr[0].data) || []).filter(function (x) { return x.match_text; }), G = rr[1];
+        if (!arts.length || !G) return;
+        var t = EVD.today();
+        return G.range(G.parseIso(EVD.addDays(t, 1)), 14).then(function (days) {
+          var html = "";
+          days.forEach(function (v) {
+            var iso = G.iso(v.date), names = (v.events || []).concat(v.ekadasi ? [v.ekadasi] : []);
+            arts.forEach(function (x) {
+              var ok = x.match_text.split(",").some(function (w) { w = w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); return w && names.some(function (n) { return n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().indexOf(w) >= 0; }); });
+              if (!ok) return;
+              var d = EVD.days(t, iso);
+              html += '<div class="adm-remind"><b>Reminder:</b> the article &ldquo;' + esc(x.title) + '&rdquo; will be posted for members ' + (d === 1 ? 'tomorrow' : 'in ' + d + ' days') + ' (' + esc(iso) + '). <a href="#" data-goto-articles>Change or add to it</a></div>';
+            });
+          });
+          ab.innerHTML = html;
+          ab.querySelectorAll("[data-goto-articles]").forEach(function (x) { x.addEventListener("click", function (ev) { ev.preventDefault(); var b = document.querySelector('.admin-tab-btn[data-tab="articles"]'); if (b) b.click(); }); });
+        });
+      }).catch(function () {});
       if (sb) client.from("registrations").select("id", { count: "exact", head: true }).gte("created_at", weekAgo).then(function (r) {
         var n = r && !r.error ? (r.count != null ? r.count : (r.data || []).length) : null;
         sb.innerHTML = n == null ? "" : '<p class="ov-big">' + n + '</p><p class="adm-help">people pressed Save my spot in the last 7 days</p>';

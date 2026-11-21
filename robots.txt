@@ -1,0 +1,13 @@
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /course-editor.html
+Disallow: /dashboard.html
+Disallow: /my-courses.html
+Disallow: /learn.html
+Disallow: /course.html
+Disallow: /calendar.html
+Disallow: /profile.html
+Disallow: /devotees.html
+
+Sitemap: https://iskconjuja.co.ke/sitemap.xml

@@ -26,7 +26,7 @@ Finish the STRUCTURE first; fill in details slowly afterwards. Nothing unfinishe
 | 6 | Event reminders to members. Owner (21 Nov): do BEFORE launch; each member chooses their own. | BUILT, needs owner set-up: SQL 35, keys in admin Settings, 2 secrets in Cloudflare (see docs/REMINDERS-SETUP.txt). Phone push only (free). SMS/Telegram not built. |
 | 7 | WhatsApp group invite link set in admin Settings and shown after registration | CHECK in Settings |
 | 8 | Installable phone app (PWA) | BUILT; check install prompt on a real phone |
-| 9 | SEO basics (page titles, descriptions, sitemap) | TODO, short checklist, easy |
+| 9 | SEO basics (page titles, descriptions, sitemap) | DONE 21 Nov: unique titles + descriptions, canonical, link-preview image (images/share-1200x630.jpg, with Srila Prabhupada's full title), sitemap.xml, robots.txt, noindex on member/admin pages, PlaceOfWorship data on the home page. Owner to-do (5 min): add the site in Google Search Console and submit sitemap.xml |
 | 10 | Remove anything dead or "coming soon" visible to members | CHECK as part of the walkthrough |
 
 ### B. After launch, slowly (details)

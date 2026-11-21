@@ -511,7 +511,7 @@
     }
 
     wireTable("articles", "article-form", "articles-admin-list", "article-status", function (a) {
-      return rowShell("articles", a.id, a.published, a.title, a.author + " · " + a.article_date);
+      return rowShell("articles", a.id, a.published, a.title, a.author + " · " + a.article_date + (a.members_only ? " · members only" : "") + (a.match_text ? " · shown on: " + a.match_text : ""));
     });
 
     var THEMES = ["Sun: Devotion and service", "Mon: The mind and self-control", "Tue: Who we are", "Wed: Knowledge and wisdom", "Thu: Peace and real happiness", "Fri: Chanting, good company and community", "Sat: Work, duty and detachment"];

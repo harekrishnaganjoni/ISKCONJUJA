@@ -55,7 +55,7 @@
   function renderArticles() {
     var box = document.querySelector("[data-articles-list]");
     if (!box || !READY) return;
-    client.from("articles").select("*").eq("published", true).order("article_date", { ascending: false }).limit(6)
+    client.from("articles").select("*").eq("published", true).eq("members_only", false).order("article_date", { ascending: false }).limit(6)
       .then(function (r) {
         if (r.error || !r.data || !r.data.length) return; // keep the honest empty state
         box.hidden = false;

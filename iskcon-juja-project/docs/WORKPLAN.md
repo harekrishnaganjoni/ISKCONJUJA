@@ -39,6 +39,10 @@ Finish the STRUCTURE first; fill in details slowly afterwards. Nothing unfinishe
 ### C. Phone notifications (VAPID web push) - BUILT 21 Nov, before launch (owner)
 worker/index.js (Cloudflare cron every 15 min, no dependencies; RFC 8291 test vector verified), worker/push.js, reminders.js (profile), portal-sw.js (push), admin Settings > Phone reminders (key maker + "last ran" line), supabase/35. Members choose: events/programs (evening before, N hours before), fasts (evening before + break-fast time), festivals (eve/morning), own dates (eve/day). Free Cloudflare plan: 35 phone sends per 15 min run, rest go in the next run. Ask before adding SMS or Telegram.
 
+### C2. Articles on the member dashboard (owner, 21 Nov) - BUILT
+Admin > Content > Articles has two new fields: "members only" and "show on the day named" (e.g. Bhugarbha, Kasisvara). The member dashboard shows the article at the top on that calendar day and lists all members-only articles below. First article: Sri Bhugarbha Gosvami and Sri Kasisvara Pandita (disappearance, 23 Nov 2026), added by SQL 36. Section stays hidden when there are no articles.
+Supabase: use a SECRET key (sb_secret_...), not service_role, which is retired by end of 2026 (worker sends it in the apikey header).
+
 ### D. Friday theme top-up
 Owner asked "?" (did not understand the item). Explain it simply in the next reply and ask whether he wants it.
 

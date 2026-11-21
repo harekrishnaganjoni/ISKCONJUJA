@@ -409,3 +409,22 @@ html.in-portal .header-top__inner, html.in-portal .ph-in { width: calc(100% - 32
 .design-prev { flex: 1 1 380px; min-width: 0; position: sticky; top: 70px; align-self: flex-start; }
 .design-holder { max-height: calc(100vh - 130px); overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: rgba(0, 0, 0, .03); }
 @media (max-width: 900px) { .design-prev { position: static; } .design-holder { max-height: none; } }
+
+/* ---- articles for the day (member dashboard) ---- */
+.da { margin: 0 0 22px; }
+.pm-h { font-size: 18px; font-weight: 800; color: var(--navy); margin: 0 0 10px; cursor: pointer; }
+html.in-portal body.dark-mode .pm-h { color: var(--gold-2); }
+.da > .pm-h { cursor: default; }
+.da-card, .da-all { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 0 0 12px; }
+.da-all { background: transparent; border: 0; }
+.da-all > summary { list-style: none; padding: 4px 0 10px; }
+.da-card > summary { cursor: pointer; list-style: none; padding: 14px 18px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.da-card > summary::-webkit-details-marker, .da-all > summary::-webkit-details-marker { display: none; }
+.da-t { font-weight: 800; font-size: 16px; color: var(--navy); }
+html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
+.da-tag { color: var(--muted); }
+.da-body { padding: 0 18px 16px; max-width: 70ch; line-height: 1.65; }
+.da-body h4 { margin: 18px 0 6px; font-size: 17px; color: var(--maroon); }
+.da-body p { margin: 0 0 10px; }
+.da-verse { margin: 0 0 12px; padding: 4px 0 4px 14px; border-left: 3px solid var(--gold-2, #D6A21C); font-style: italic; }
+.da-src, .da-by { color: var(--muted); font-size: 13px; }

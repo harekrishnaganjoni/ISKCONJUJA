@@ -302,6 +302,9 @@
         <input name="article_date" type="date" required style="padding:8px;border:1px solid var(--line);border-radius:4px;">
         <input name="source" placeholder="Source (optional)" style="padding:8px;border:1px solid var(--line);border-radius:4px;">
         <textarea name="body" placeholder="Article text" required style="padding:8px;border:1px solid var(--line);border-radius:4px;min-height:100px;"></textarea>
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;"><input name="members_only" type="checkbox" style="width:auto;"> For signed-in members only (not on the public site)</label>
+        <input name="match_text" placeholder="Show on the member dashboard on the day named (optional), e.g. Bhugarbha, Kasisvara" style="padding:8px;border:1px solid var(--line);border-radius:4px;">
+        <p style="font-size:12px;color:var(--muted);margin:0;">Writing the article: leave a blank line between paragraphs. Start a line with <b>##</b> for a heading, and start each line of a verse with <b>&gt;</b>. The day is matched against the calendar name (an appearance, disappearance, festival or ekadashi): any one of the words you list is enough.</p>
         <label style="font-size:13px;display:flex;align-items:center;gap:8px;"><input name="published" type="checkbox" checked style="width:auto;"> Publish immediately</label>
         <button class="button" type="submit" style="width:100%;">Add Article</button>
         <p id="article-status" style="font-size:13px;"></p>

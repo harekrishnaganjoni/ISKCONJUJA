@@ -27,7 +27,9 @@ const hhmm = (t) => String(t || "").slice(0, 5);
 // ---------- database (Supabase REST, with the service key that only this worker holds) ----------
 function db(env) {
   const base = env.SUPABASE_URL.replace(/\/$/, "") + "/rest/v1/";
-  const H = { apikey: env.SUPABASE_SERVICE_KEY, Authorization: "Bearer " + env.SUPABASE_SERVICE_KEY, "Content-Type": "application/json" };
+  // New "secret" keys (sb_secret_...) go in the apikey header only; the older service_role key is a JWT and also goes in Authorization.
+  const H = { apikey: env.SUPABASE_SERVICE_KEY, "Content-Type": "application/json" };
+  if (String(env.SUPABASE_SERVICE_KEY).startsWith("eyJ")) H.Authorization = "Bearer " + env.SUPABASE_SERVICE_KEY;
   return {
     async get(path) { const r = await fetch(base + path, { headers: H }); if (!r.ok) throw new Error(path.split("?")[0] + " " + r.status); return r.json(); },
     async post(path, body, prefer) { return fetch(base + path, { method: "POST", headers: Object.assign({}, H, prefer ? { Prefer: prefer } : {}), body: JSON.stringify(body) }); },

@@ -29,7 +29,9 @@ STEP 4 - give the sender its two secrets (Cloudflare)
   1. Open Cloudflare > Workers & Pages > iskconjuja > Settings > Variables and Secrets.
   2. Add a SECRET named exactly:   VAPID_PRIVATE      Value: paste the secret key from step 3.
   3. Add a second SECRET named exactly:   SUPABASE_SERVICE_KEY
-     Value: Supabase > Project Settings > API > "service_role" key (press Reveal, copy). 
+     Value: a Supabase SECRET key (it starts with sb_secret_). Get it at Supabase > Project Settings > API Keys >
+     tab "Publishable and secret API keys" (press "Create new API keys" if you see that button), then Reveal and copy the secret key.
+     Do NOT use the old "service_role" key: Supabase is retiring it by the end of 2026.
      This key is very powerful. Never paste it in a chat or email. Only here.
   4. Press Deploy / Save.
   5. Settings > Triggers should show a schedule "*/15 * * * *" (every 15 minutes).

@@ -12,6 +12,10 @@
 
 ---
 
+## SHELVED (owner, 30 Nov 2026): not in a position to do these now. Do NOT bring them up again until the owner does.
+- Reminders set-up (SQL 35, keys, Cloudflare secrets), the new-member walkthrough, the phone install test. The launch to members waits on these.
+- Everything built stays in place; nothing needs undoing.
+
 ## CURRENT GOAL (owner, 21 Nov 2026): LAUNCH TO MEMBERS
 Finish the STRUCTURE first; fill in details slowly afterwards. Nothing unfinished may be visible to members (README rule 9).
 

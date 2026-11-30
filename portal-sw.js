@@ -1,6 +1,6 @@
 /* Member portal offline helper. Online, the newest files are always used. Offline, saved copies of the pages are shown.
    Only this site's own files are saved; sign-in tokens and database answers are never cached here. */
-var VERSION = "p6";
+var VERSION = "p7";
 var CACHE = "portal-" + VERSION;
 // Save the calendar ahead of time so it works offline: this year, next year and the helper files (a failure here never blocks the install).
 var Y = new Date().getFullYear();

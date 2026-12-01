@@ -35,7 +35,7 @@ Finish the STRUCTURE first; fill in details slowly afterwards. Nothing unfinishe
 
 ### B. After launch, slowly (details)
 - Quotes for the Vaishnava lunar days that have no "said today" quote: use quotes that fit that calendar day (owner, 21 Nov).
-- Nectar of Instruction course: COVER DONE (images/nectar-cover.jpg). Course seed BUILT 1 Dec: supabase/38-nectar-course-run-thirty-eighth.sql (10 modules, 31 lessons, final quiz; created UNPUBLISHED; owner runs it, checks in course-editor.html, then switches Published on). Old nectar/ page kept as is.
+- Nectar of Instruction course: COVER DONE (images/nectar-cover.jpg). Course seed BUILT 1 Dec: supabase/38-nectar-course-run-thirty-eighth.sql (10 modules, 31 lessons with verses, translations and Prabhupada purports in full, final quiz; created UNPUBLISHED; owner runs it, checks in course-editor.html, then switches Published on). Old nectar/ page kept as is.
 - Book site (songs, bhajans, mantras, prayers, daily quote): later, with the owner ("we'll work on it").
 - Owner's own flier and pamphlet designs: owner will send "later".
 - Business-card front/back already done.

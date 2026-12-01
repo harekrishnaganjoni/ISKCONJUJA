@@ -97,6 +97,7 @@
        <button type="button" class="admin-tab-btn" data-tab="events">Events &amp; programs</button>
        <button type="button" class="admin-tab-btn" data-tab="quotes">Quotes</button>
        <button type="button" class="admin-tab-btn" data-tab="courses">Courses</button>
+       <button type="button" class="admin-tab-btn" data-tab="songbook">Songs &amp; prayers</button>
        <button type="button" class="admin-tab-btn" data-tab="articles">Articles <small class="adm-later">later</small></button>
        <div class="admin-group-label">Shop &amp; site</div>
        <button type="button" class="admin-tab-btn" data-tab="products">Merchandise</button>
@@ -315,6 +316,29 @@
       </div>
      </details>
       <div id="articles-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+     </section>
+
+     <section class="admin-tab-panel" data-tab-panel="songbook" hidden>
+      <h2 class="adm-title">Songs &amp; prayers</h2>
+      <p style="font-size:13px;color:var(--muted);max-width:660px;">Shown to signed-in members on the Songs &amp; Prayers page. Put each line of a song on its own line, and leave a blank line between verses. The meaning is optional.</p>
+      <details class="admin-drawer card">
+       <summary>+ Add a song or prayer<small></small></summary>
+       <div class="admin-drawer-body">
+        <form id="songbook-form" style="display:flex;flex-direction:column;gap:12px;">
+         <input name="title" placeholder="Title" required style="padding:8px;border:1px solid var(--line);border-radius:4px;">
+         <input name="category" list="sb-cats" placeholder="Group (Songs, Prayers, Mantras, Kirtan...)" required value="Songs" style="padding:8px;border:1px solid var(--line);border-radius:4px;">
+         <datalist id="sb-cats"><option>Songs</option><option>Prayers</option><option>Mantras</option><option>Kirtan</option></datalist>
+         <textarea name="body" placeholder="The words, one line per line" required style="padding:8px;border:1px solid var(--line);border-radius:4px;min-height:140px;"></textarea>
+         <textarea name="meaning" placeholder="Meaning / translation (optional)" style="padding:8px;border:1px solid var(--line);border-radius:4px;min-height:70px;"></textarea>
+         <input name="source" placeholder="Source, e.g. Srila Bhaktivinoda Thakura (optional)" style="padding:8px;border:1px solid var(--line);border-radius:4px;">
+         <input name="sort_order" type="number" placeholder="Order (small number shows first, default 100)" style="padding:8px;border:1px solid var(--line);border-radius:4px;">
+         <label style="font-size:13px;display:flex;align-items:center;gap:8px;"><input name="published" type="checkbox" checked style="width:auto;"> Show to members</label>
+         <button class="button" type="submit" style="width:100%;">Add</button>
+         <p id="songbook-status" style="font-size:13px;"></p>
+        </form>
+       </div>
+      </details>
+      <div id="songbook-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
      </section>
 
      <!-- EVENTS TAB -->

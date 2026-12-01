@@ -366,3 +366,4 @@ The redesigned public site is live (merged from branch `redesign`). Summary of w
 - Menu: Home, About, Learn more, Merchandise. The floating button opens a right-hand action panel (Become a member, Donate, Volunteer, Send a message).
 - Retired: `events.html`, `participate.html`, `message-board.html` are now tiny redirect pages to the home sections. The membership/volunteer application form that lived on participate.html is gone; people join via the register page or WhatsApp.
 - Admin quote import now sends in chunks of 400, so one paste can hold thousands of lines.
+- Songs & Prayers (members only): songbook.html + songbook.js, table songbook (SQL 39), admin tab "Songs & prayers".

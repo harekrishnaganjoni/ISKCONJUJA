@@ -535,6 +535,10 @@
       return rowShell("articles", a.id, a.published, a.title, a.author + " · " + a.article_date + (a.members_only ? " · members only" : "") + (a.match_text ? " · shown on: " + a.match_text : ""));
     });
 
+    wireTable("songbook", "songbook-form", "songbook-admin-list", "songbook-status", function (r) {
+      return rowShell("songbook", r.id, r.published, r.title, r.category + (r.source ? " · " + r.source : ""));
+    });
+
     var THEMES = ["Sun: Devotion and service", "Mon: The mind and self-control", "Tue: Who we are", "Wed: Knowledge and wisdom", "Thu: Peace and real happiness", "Fri: Chanting, good company and community", "Sat: Work, duty and detachment"];
     var reloadQuotes = wireTable("quotes", "quote-form", "quotes-admin-list", "quote-status", function (q) {
       var short = String(q.quote_text).length > 160 ? String(q.quote_text).slice(0, 160) + "…" : q.quote_text;

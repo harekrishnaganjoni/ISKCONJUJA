@@ -35,7 +35,7 @@ Finish the STRUCTURE first; fill in details slowly afterwards. Nothing unfinishe
 
 ### B. After launch, slowly (details)
 - Quotes for the Vaishnava lunar days that have no "said today" quote: use quotes that fit that calendar day (owner, 21 Nov).
-- Nectar of Instruction into the course system after 24 Nov. Cover: DESIGN OUR OWN original cover (owner, 21 Nov). Do NOT reuse the BBT painting from the photo he sent.
+- Nectar of Instruction into the course system after 24 Nov. COVER DONE and approved 1 Dec (images/nectar-cover.jpg: teacher and student silhouette under acacia, Prabhupada on right, largest). Still to do: build the course from nectar/content (ask owner first).
 - Book site (songs, bhajans, mantras, prayers, daily quote): later, with the owner ("we'll work on it").
 - Owner's own flier and pamphlet designs: owner will send "later".
 - Business-card front/back already done.

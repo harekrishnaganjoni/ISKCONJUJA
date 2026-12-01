@@ -2507,7 +2507,7 @@ article.story { margin-bottom: 18px; }
 @media (min-width: 760px) { .story-head { display: grid; grid-template-columns: 38% 1fr; align-items: stretch; } article.story:nth-of-type(even) .story-head { grid-template-columns: 1fr 38%; } article.story:nth-of-type(even) .story-head > :first-child { order: 2; } }
 article.story .story-text { padding-bottom: 14px; }
 .book-slot { display: flex; align-items: center; justify-content: center; background: var(--gold-soft); padding: 22px; min-height: 200px; }
-.book-slot img { width: 140px; height: auto; border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
+.book-slot img { width: 170px; height: auto; border-radius: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.3); }
 @media (min-width: 760px) { .story-head .story-photo { max-height: 340px; height: 100%; align-self: center; } }
 
 /* v5: centred equal-size event cards */

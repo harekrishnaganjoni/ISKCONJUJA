@@ -36,7 +36,7 @@ Finish the STRUCTURE first; fill in details slowly afterwards. Nothing unfinishe
 ### B. After launch, slowly (details)
 - Quotes for the Vaishnava lunar days that have no "said today" quote: use quotes that fit that calendar day (owner, 21 Nov).
 - Nectar of Instruction course: COVER DONE (images/nectar-cover.jpg). Course seed BUILT 1 Dec: supabase/38-nectar-course-run-thirty-eighth.sql (10 modules, 31 lessons with verses, translations and Prabhupada purports in full, final quiz; created UNPUBLISHED; owner runs it, checks in course-editor.html, then switches Published on). Old nectar/ page kept as is.
-- Book site = members-only Songs & Prayers page (songbook.html), BUILT 1 Dec: supabase/39-songbook-run-thirty-ninth.sql (owner runs it), admin tab "Songs & prayers", seeded with 6 Sanskrit mantras/prayers. Owner chose members-only; content from him AND from me (he checks each). TO DO: add songs/bhajans/prayers with translations as owner sends texts; daily quote already on the dashboard.
+- Book site = members-only Songs & Prayers page (songbook.html), BUILT 1 Dec: supabase/39-songbook-run-thirty-ninth.sql (owner runs it), admin tab "Songs & prayers", seeded with 6 Sanskrit mantras/prayers. Owner chose members-only; content from him AND from me (he checks each). SQL 40 adds 7 more standard prayers HIDDEN for the owner to check (Admin > Songs & prayers, tick Show to members). Gurvastaka and Gaura-arati NOT added: need owner copy (sources forbid copying). TO DO: add songs/bhajans/prayers with translations as owner sends texts; daily quote already on the dashboard.
 - Owner's own flier and pamphlet designs: owner will send "later".
 - Business-card front/back already done.
 

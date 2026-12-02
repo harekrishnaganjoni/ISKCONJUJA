@@ -9,7 +9,7 @@
 insert into public.temple_program (sort_order, time_text, title, steps, song_titles, details, image_url, published)
 select v.* from (values
  (10, '3:30 - 4:00 AM', 'Wake up',
-  E'Rise and relieve yourself\nBrush your teeth\nBathe\nApply tilak (the tilak mantras are below)\nPut on clean clothes',
+  E'Rise and relieve yourself\nBrush your teeth\nBathe\nApply tilak (the tilak mantras are below)\nAfter washing your right hand, wipe the remaining water on your sikha while chanting om vasudevaya namah\nPut on clean clothes',
   null, $tk$# Applying Urdhva-pundra-tilaka
 Chant the following verses while rubbing gopi-candana in your right palm; then, while applying tilaka and clearing the middle space, chant the name of the appropriate form of the Lord.
 

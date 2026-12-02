@@ -81,19 +81,38 @@
 
     // Overview panels: today's public quote, the next events, sign-ups this week.
     function loadOverviewPanels() {
-      var qb = document.getElementById("ov-quote"), eb = document.getElementById("ov-events"), sb = document.getElementById("ov-signups");
+      var eb = document.getElementById("ov-events"), sb = true;
       var today = new Date().toISOString().slice(0, 10), weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
-      if (qb) client.rpc("get_daily_quote").then(function (r) {
-        var q = r && r.data && r.data[0];
-        qb.innerHTML = q ? '<p class="ov-quote">\u201C' + esc(q.quote_text) + '\u201D</p><p class="ov-src">' + esc(q.source) + '</p>' : '<p class="adm-help">No quote yet. Add some in the Quotes tab.</p>';
-      }, function () {});
-      if (eb) client.from("events").select("*").then(function (r) {
-        return EVD.resolve((r && r.data) || []).then(function (all) {
-          var l = all.filter(function (e) { return !e._past; });
-          l.sort(function (a, b) { return a.start_date < b.start_date ? -1 : 1; }); l = l.slice(0, 3);
-          eb.innerHTML = l.length ? l.map(function (e) { return '<p class="ov-line"><b>' + esc(e.start_date) + '</b> ' + esc(e.title) + (e._shifted ? ' <span class="adm-help">(repeats)</span>' : '') + '</p>'; }).join("") : '<p class="adm-help">Nothing coming up. Add an event in Events &amp; programs.</p>';
+      if (eb) Promise.all([client.from("events").select("*"), client.from("articles").select("id,title,match_text").eq("published", true), EVD.loadG()]).then(function (rr) {
+        var t = EVD.today(), G = rr[2], arts = ((rr[1] && rr[1].data) || []).filter(function (x) { return x.match_text; });
+        function plain(x) { return String(x).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim(); }
+        function hasArticle(name) { return arts.some(function (x) { return x.match_text.split(",").some(function (w) { w = plain(w); return w && plain(name).indexOf(w) >= 0; }); }); }
+        return EVD.resolve((rr[0] && rr[0].data) || []).then(function (all) {
+          var end = EVD.addDays(t, 30), days = {};
+          function add(iso, item) { (days[iso] = days[iso] || []).push(item); }
+          all.filter(function (e) { return !e._past && e.start_date >= t && e.start_date <= end; }).forEach(function (e) { add(e.start_date, { name: e.title, own: true }); });
+          return (G ? G.majorEvents(G.parseIso(t), 31) : Promise.resolve([])).then(function (cal) {
+            cal.forEach(function (c) {
+              var iso = typeof c.date === "string" ? c.date : G.iso(c.date);
+              if (iso < t || iso > end) return;
+              c.items.forEach(function (n) { if (!/^Break the fast/.test(n)) add(iso, { name: n }); });
+            });
+            var keys = Object.keys(days).sort();
+            if (!keys.length) { eb.innerHTML = '<p class="adm-help">Nothing in the calendar for the next 30 days.</p>'; return; }
+            eb.innerHTML = keys.map(function (iso) {
+              var d = EVD.days(t, iso), when = d === 0 ? "Today" : d === 1 ? "Tomorrow" : "In " + d + " days";
+              return days[iso].map(function (it) {
+                var art = hasArticle(it.name);
+                return '<div class="ov-ev"><span class="ov-ev-when"><b>' + esc(iso) + '</b> ' + when + '</span><span class="ov-ev-name">' + esc(it.name) + '</span><span class="ov-ev-do">' +
+                  (it.own ? '<i class="adm-help">on the site</i>' : '<a href="#" data-goto-events>+ Event</a>') +
+                  (art ? '<i class="adm-help">article ready</i>' : '<a href="#" data-goto-articles>+ Article</a>') + '</span></div>';
+              }).join("");
+            }).join("");
+            eb.querySelectorAll("[data-goto-events]").forEach(function (x) { x.addEventListener("click", function (ev) { ev.preventDefault(); var b = document.querySelector('.admin-tab-btn[data-tab="events"]'); if (b) b.click(); }); });
+            eb.querySelectorAll("[data-goto-articles]").forEach(function (x) { x.addEventListener("click", function (ev) { ev.preventDefault(); var b = document.querySelector('.admin-tab-btn[data-tab="articles"]'); if (b) b.click(); }); });
+          });
         });
-      }, function () {});
+      }).catch(function () { eb.innerHTML = '<p class="adm-help">Could not load the calendar just now.</p>'; });
 
       // Reminder: repeating events that come round within the next 7 days (check date, guests and details are still right)
       var yb = document.getElementById("ov-yearly");
@@ -132,7 +151,7 @@
       }).catch(function () {});
       if (sb) client.from("registrations").select("id", { count: "exact", head: true }).gte("created_at", weekAgo).then(function (r) {
         var n = r && !r.error ? (r.count != null ? r.count : (r.data || []).length) : null;
-        sb.innerHTML = n == null ? "" : '<p class="ov-big">' + n + '</p><p class="adm-help">people pressed Save my spot in the last 7 days</p>';
+        var st = document.getElementById("st-signups"); if (st) st.textContent = n == null ? "-" : n;
       }, function () {});
     }
     loadOverviewPanels();
@@ -555,17 +574,17 @@
           var rows = JSON.parse(txt); if (!Array.isArray(rows) || !rows.length) throw new Error("The file has no songs.");
           rows = rows.map(function (r) { var o = {}; COLS.forEach(function (c) { if (r[c] !== undefined) o[c] = r[c]; }); return o; });
           var replace = document.getElementById("sb-import-replace").checked, src = rows[0].source;
-          var prep = replace && src ? db.from("songbook").delete().eq("source", src) : Promise.resolve({});
+          var prep = replace && src ? client.from("songbook").delete().eq("source", src) : Promise.resolve({});
           return Promise.resolve(prep).then(function (d) {
             if (d && d.error) throw d.error;
-            return db.from("songbook").select("title");
+            return client.from("songbook").select("title");
           }).then(function (ex) {
             if (ex.error) throw ex.error;
             var have = {}; (ex.data || []).forEach(function (x) { have[x.title] = 1; });
             var todo = rows.filter(function (r) { return !have[r.title]; });
             var skipped = rows.length - todo.length, done = 0, chain = Promise.resolve();
             for (var i = 0; i < todo.length; i += 20) (function (part) {
-              chain = chain.then(function () { return db.from("songbook").insert(part).then(function (r) { if (r.error) throw r.error; done += part.length; st.textContent = "Imported " + done + " of " + todo.length + "..."; }); });
+              chain = chain.then(function () { return client.from("songbook").insert(part).then(function (r) { if (r.error) throw r.error; done += part.length; st.textContent = "Imported " + done + " of " + todo.length + "..."; }); });
             })(todo.slice(i, i + 20));
             return chain.then(function () { st.textContent = "Done. " + done + " songs imported" + (skipped ? ", " + skipped + " skipped because they were already there." : "."); if (window.location) setTimeout(function () { location.reload(); }, 1500); });
           });

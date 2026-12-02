@@ -482,3 +482,10 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .sb-dt { border-collapse: collapse; font-size: 14px; width: 100%; }
 .sb-dt th, .sb-dt td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
 .sb-dt th { background: transparent; font-weight: 700; }
+
+.ov-ev { display: grid; grid-template-columns: 190px 1fr auto; gap: 6px 14px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid rgba(128,0,32,.12); font-size: 14px; }
+.ov-ev:last-child { border-bottom: 0; }
+.ov-ev-do { display: flex; gap: 12px; white-space: nowrap; }
+.ov-ev-do a { font-weight: 700; color: var(--maroon, #800020); }
+@media (max-width: 700px) { .ov-ev { grid-template-columns: 1fr; } }
+.adm-panels:has(#ov-events) { display: block; }

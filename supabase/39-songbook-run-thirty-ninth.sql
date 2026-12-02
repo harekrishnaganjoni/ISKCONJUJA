@@ -42,6 +42,8 @@ create table public.temple_program (
   title text not null,
   steps text,                                    -- one step per line
   song_titles text,                              -- one song title per line, exactly as in the song list
+  details text,                                  -- longer text shown folded under the steps (first line starting with # is its title)
+  image_url text,                                -- a picture shown inside the details, e.g. images/tilak-marks.jpg
   published boolean not null default true,
   created_at timestamptz not null default now()
 );

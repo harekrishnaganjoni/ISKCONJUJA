@@ -469,3 +469,16 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .sb-pbody ol { margin: 0 0 10px; padding-left: 20px; }
 .sb-empty { color: var(--muted); }
 @media (max-width: 520px) { .sb-prog { flex-direction: column; gap: 4px; } .sb-time { width: auto; } }
+
+.sb-acts { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; font-size: 13px; }
+.sb-pick { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+.sb-pbtn { padding: 5px 12px; border: 1px solid var(--line); background: var(--card); color: inherit; border-radius: 999px; cursor: pointer; font: inherit; font-size: 13px; }
+#sb-printbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 900; display: none; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: center; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); background: #fff; color: #222; border-top: 2px solid #7a1030; font-size: 14px; }
+#sb-printbar button { padding: 7px 14px; border-radius: 999px; border: 1px solid #7a1030; background: #fff; color: #7a1030; font: inherit; font-weight: 700; cursor: pointer; }
+#sb-printbar #sb-pgo { background: #7a1030; color: #fff; }
+.sb-det { margin: 8px 0 12px; }
+.sb-dimg { display: block; max-width: 100%; height: auto; border-radius: 10px; margin: 10px 0; }
+.sb-tw { overflow-x: auto; margin: 10px 0; }
+.sb-dt { border-collapse: collapse; font-size: 14px; width: 100%; }
+.sb-dt th, .sb-dt td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.sb-dt th { background: transparent; font-weight: 700; }

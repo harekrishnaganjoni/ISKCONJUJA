@@ -63,18 +63,50 @@
   function fillCard(d) { // draw a song's body the first time it opens (keeps the page fast)
     var b = d.querySelector(".sb-body"); if (!b || b.getAttribute("data-done") === pref.spell + pref.tr) return;
     var s = byId[d.getAttribute("data-id")]; if (!s) return;
-    b.innerHTML = songHtml(s); b.setAttribute("data-done", pref.spell + pref.tr);
+    b.innerHTML = '<div class="sb-acts"><label class="sb-pick"><input type="checkbox" data-pick="' + esc(s.id) + '"' + (picked[s.id] ? " checked" : "") + '> Add to print list</label><button type="button" class="sb-pbtn" data-print-one="' + esc(s.id) + '">Print this song</button></div>' + songHtml(s);
+    b.setAttribute("data-done", pref.spell + pref.tr);
   }
-  var byId = {};
+  var byId = {}, picked = {};
+  try { picked = JSON.parse(sessionStorage.getItem("sb_picked") || "{}"); } catch (e) {}
+  function savePicked() { try { sessionStorage.setItem("sb_picked", JSON.stringify(picked)); } catch (e) {} bar(); }
+  function pickedSongs() { return songs.filter(function (s) { return picked[s.id]; }); }
+  function bar() {
+    var n = Object.keys(picked).length, b = document.getElementById("sb-printbar");
+    if (!b) { b = document.createElement("div"); b.id = "sb-printbar"; b.innerHTML = '<span id="sb-pcount"></span><button type="button" id="sb-pgo">Print the list</button><button type="button" id="sb-pall">Add all shown</button><button type="button" id="sb-pclr">Clear</button>'; document.body.appendChild(b); }
+    b.style.display = n ? "flex" : "none"; document.getElementById("sb-pcount").textContent = n + " song" + (n === 1 ? "" : "s") + " in your print list";
+  }
+  function helpers() { return { T: T, lines: lines, getTr: getTr, pref: pref }; }
+  document.addEventListener("click", function (e) {
+    var one = e.target.closest("[data-print-one]"); if (one) { var s1 = byId[one.getAttribute("data-print-one")]; if (s1 && window.SBPrint) window.SBPrint.open([s1], helpers()); return; }
+    if (e.target.id === "sb-pgo") { var ps = pickedSongs(); if (ps.length && window.SBPrint) window.SBPrint.open(ps, helpers()); }
+    if (e.target.id === "sb-pclr") { picked = {}; savePicked(); [].forEach.call(document.querySelectorAll("[data-pick]"), function (c) { c.checked = false; }); }
+    if (e.target.id === "sb-pall") { [].forEach.call(list.querySelectorAll("details.sb-card"), function (d) { picked[d.getAttribute("data-id")] = 1; }); savePicked(); [].forEach.call(document.querySelectorAll("[data-pick]"), function (c) { c.checked = !!picked[c.getAttribute("data-pick")]; }); }
+  });
+  document.addEventListener("change", function (e) { var c = e.target.closest && e.target.closest("[data-pick]"); if (!c) return; var id = c.getAttribute("data-pick"); if (c.checked) picked[id] = 1; else delete picked[id]; savePicked(); });
   function byTitle(t) { var k = key(t); for (var i = 0; i < songs.length; i++) if (key(songs[i].title) === k) return songs[i]; return null; }
 
+  function detailsHtml(p) {
+    var t = String(p.details || "").replace(/\r/g, "").trim(); if (!t && !p.image_url) return "";
+    var ls = t.split("\n"), title = "More details";
+    if (/^#\s+/.test(ls[0])) { title = ls.shift().replace(/^#\s+/, ""); }
+    var h = "", i = 0;
+    if (p.image_url) h += '<img class="sb-dimg" src="' + esc(p.image_url) + '" alt="' + esc(title) + '" loading="lazy">';
+    while (i < ls.length) {
+      if (/^\|/.test(ls[i])) {
+        var rows = []; while (i < ls.length && /^\|/.test(ls[i])) { rows.push(ls[i].replace(/^\|\s*/, "").split("|").map(function (c) { return c.trim(); })); i++; }
+        h += '<div class="sb-tw"><table class="sb-dt">' + rows.map(function (r, k) { return "<tr>" + r.map(function (c) { return (k === 0 ? "<th>" : "<td>") + T(c) + (k === 0 ? "</th>" : "</td>"); }).join("") + "</tr>"; }).join("") + "</table></div>";
+      } else if (!ls[i].trim()) { i++; }
+      else { var para = []; while (i < ls.length && ls[i].trim() && !/^\|/.test(ls[i])) { para.push(ls[i]); i++; } h += "<p>" + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>"; }
+    }
+    return '<details class="sb-sub sb-det" open><summary>' + T(title) + "</summary>" + h + "</details>";
+  }
   function viewProgram() {
     if (!program.length) return '<p class="sb-empty">The temple program guide is being prepared.</p>';
     return '<p class="sb-lead">Follow the day step by step. Times are the usual ranges at the centre.</p>' + program.map(function (p) {
       var steps = String(p.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var sg = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean);
       return '<section class="sb-prog"><div class="sb-time">' + T(p.time_text || "") + "</div><div class=\"sb-pbody\"><h3>" + T(p.title) + "</h3>" +
-        (steps.length ? "<ol>" + steps.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : "") +
+        (steps.length ? "<ol>" + steps.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : "") + detailsHtml(p) +
         sg.map(function (s) { return cardHtml(s, false); }).join("") + "</div></section>";
     }).join("");
   }
@@ -132,13 +164,13 @@
   }
   Promise.all([
     load("songbook", "id,title,section,author,author_group,official_name,book,note,intro,stanzas,tr_all,purport,wfw,body_text,translation_text,temple_order,sort_order", ["temple_order", "sort_order"]),
-    load("temple_program", "id,sort_order,time_text,title,steps,song_titles", ["sort_order"])
+    load("temple_program", "id,sort_order,time_text,title,steps,song_titles,details,image_url", ["sort_order"])
   ]).then(function (r) {
     if (r[0].error) { list.innerHTML = '<p class="sb-empty">This could not be loaded right now. Please try again later.</p>'; return; }
     songs = r[0].data || []; program = (r[1] && r[1].data) || [];
     songs.sort(function (a, b) { return (a.temple_order == null ? 9999 : a.temple_order) - (b.temple_order == null ? 9999 : b.temple_order) || (a.sort_order - b.sort_order); });
     songs.forEach(function (s) { byId[s.id] = s; prep(s); });
     if (!program.length) { tab = "temple"; [].forEach.call(document.getElementById("sb-tabs").children, function (c) { c.classList.toggle("on", c.getAttribute("data-t") === "temple"); }); }
-    paint();
+    paint(); bar();
   });
 })();

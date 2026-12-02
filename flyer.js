@@ -55,7 +55,7 @@
       '</div>' +
       '<div class="fl-foot"><div class="fl-qr"></div><div class="fl-contact">' +
         phones.map(function (t) { return '<b>' + t + '</b>'; }).join("") + '<span>' + esc((H.publicOrigin || location.origin).replace(/^https?:\/\//, "")) + '</span><small>' + (v.link.indexOf("#") > -1 ? "Scan for this event" : "Scan to see more") + '</small></div></div>' +
-      (v.mantra ? '<p class="fl-mantra">' + MANTRA + '</p>' : '');
+      '<p class="fl-mantra">' + MANTRA + '</p>';
     var qr = d.querySelector(".fl-qr");
     if (window.QRCode) new QRCode(qr, { text: v.link, width: 128, height: 128, colorDark: "#2a1018", colorLight: "#ffffff" });
     return d;

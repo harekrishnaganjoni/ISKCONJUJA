@@ -22,7 +22,7 @@
       '<p class="pp-prabtitle">ISKCON Founder-Acharya<br><b>His Divine Grace<br>A.C. Bhaktivedanta Swami Prabhupada</b></p>' +
       '<img class="pp-prab" src="images/prabhupada-sitting.webp" alt="His Divine Grace A.C. Bhaktivedanta Swami Prabhupada"></div>' +
       '<h1 class="pp-covertitle">' + nl(v.title) + '</h1>' + (v.tagline ? '<p class="pp-tagline">' + nl(v.tagline) + '</p>' : '') + (v.art.length ? ART.strip(v.art, (!v.ink && /^f[12]$/.test(v.tpl)) ? "y" : "m", "pp-art") : '') +
-      (v.mantra ? '<p class="pp-mantra">' + MANTRA + '</p>' : '');
+      '<p class="pp-mantra">' + MANTRA + '</p>';
   }
   function textPanel(h, t, withPic) {
     return (h ? '<h2 class="pp-h">' + nl(h) + '</h2>' : '') + (withPic && picture ? '<div class="pp-pic"><img src="' + esc(picture) + '" alt=""></div>' : '') + (t ? '<p class="pp-t">' + nl(t) + '</p>' : '');
@@ -33,7 +33,7 @@
       '<div class="pp-logo pp-logo-b">' + logoSvg + '</div>' +
       '<div class="pp-qr"></div><p class="pp-scan">Scan to see more</p>' +
       '<div class="pp-contact">' + (v.where ? '<p>' + nl(v.where) + '</p>' : '') + ph.map(function (x) { return '<p><b>' + x + '</b></p>'; }).join("") + '<p>' + esc((H.publicOrigin || location.origin).replace(/^https?:\/\//, "")) + '</p></div>' +
-      (v.mantra ? '<p class="pp-mantra">' + MANTRA + '</p>' : '');
+      '<p class="pp-mantra">' + MANTRA + '</p>';
   }
   function panel(cls, html) { var d = document.createElement("div"); d.className = "pp-panel " + cls; d.innerHTML = html; return d; }
   function sheet(v, label, panels, px) {

@@ -141,6 +141,7 @@
           var card = el("div", "ce-card ce-row grow");
           card.appendChild(el("div", "", "<strong>" + esc(c.title) + "</strong><br><span class='ce-muted'>" + esc(c.visibility || "") + "</span>"));
           card.appendChild(el("span", "ce-pill " + (c.published ? "live" : ""), c.published ? "Live" : "Hidden"));
+          card.appendChild(link("View as student", "course.html?view=student#/c/" + c.id, "alt"));
           card.appendChild(link("Edit", "#/c/" + c.id));
           box.appendChild(card);
         });
@@ -183,7 +184,7 @@
         var allBar = el("div", "ce-row");
         allBar.appendChild(btn("Make everything live", "alt", function () { setAllPublished(c, mods, lessons, modQuizzes, courseQuizzes, true); }));
         allBar.appendChild(btn("Hide everything", "alt", function () { setAllPublished(c, mods, lessons, modQuizzes, courseQuizzes, false); }));
-        allBar.appendChild(link("See it as a learner", "course.html#/c/" + c.id, "alt"));
+        allBar.appendChild(link("View as student", "course.html?view=student#/c/" + c.id, "alt"));
         root.appendChild(allBar);
         root.appendChild(el("p", "ce-muted", "“Make everything live” switches on the course, every module, lesson and quiz at once. Quotes still need their own VERIFIED tick."));
 
@@ -283,7 +284,7 @@
         set.appendChild(form.node);
         var r1 = el("div", "ce-row");
         r1.appendChild(btn("Save", "", function () { try { var o = form.read(); if (!o.title) throw new Error("The lesson needs a title."); run(db.from("course_lessons").update(o).eq("id", l.id)).then(function () { toast("Saved."); }).catch(fail); } catch (e) { fail(e); } }));
-        r1.appendChild(link("See it as a learner", "course.html#/l/" + l.id, "alt"));
+        r1.appendChild(link("View as student", "course.html?view=student#/l/" + l.id, "alt"));
         r1.appendChild(btn("Delete lesson", "danger", function () { confirmDo("Delete this lesson and its blocks?", function () { run(db.from("course_lessons").delete().eq("id", l.id)).then(function () { location.hash = "#/c/" + m.course_id; }).catch(fail); }); }));
         set.appendChild(r1); root.appendChild(set);
 

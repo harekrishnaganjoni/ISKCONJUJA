@@ -448,3 +448,6 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .sb-mean { font-size: 15px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 10px; }
 .sb-src { font-size: 12px; color: var(--muted); margin-top: 6px; }
 .sb-empty { color: var(--muted); }
+
+.cr-preview { background: #fff4cf; border: 1px solid #e0b93a; color: #4a2810; padding: 10px 14px; border-radius: 8px; margin: 0 0 16px; font-size: 14px; }
+.cr-preview a { color: #7a1030; font-weight: 700; }

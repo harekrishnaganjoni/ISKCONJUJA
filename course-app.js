@@ -58,7 +58,14 @@
   function go(h) { location.hash = h; }
   function loading() { root.innerHTML = '<div class="cr-wrap"><p class="cr-muted">Loading…</p></div>'; }
   function fail(msg) { root.innerHTML = '<div class="cr-wrap"><div class="cr-empty"><h2>' + esc(msg || "Something went wrong") + '</h2><p><a class="button" href="#/">Back to all courses</a></p></div></div>'; }
-  function shell() { var w = el("div", "cr-wrap"); root.innerHTML = ""; root.appendChild(w); window.scrollTo(0, 0); return w; }
+  // Admin preview: course.html?view=student shows only what is switched on (live), like a learner sees it.
+  var PREVIEW = /[?&]view=student/.test(location.search);
+  function vis(rows) { return PREVIEW ? (rows || []).filter(function (r) { return r.published !== false; }) : (rows || []); }
+  function shell() {
+    var w = el("div", "cr-wrap"); root.innerHTML = ""; root.appendChild(w); window.scrollTo(0, 0);
+    if (PREVIEW) w.appendChild(el("p", "cr-preview", "<strong>Student preview.</strong> This is how learners will see it (only parts that are switched on). Nothing you do here is saved to a student record. <a href=\"course-editor.html\">Back to the editor</a>"));
+    return w;
+  }
   function minutes(n) { return n ? n + " min" : ""; }
 
   // ---------- catalogue ----------
@@ -121,15 +128,16 @@
   function loadCourse(id) {
     return Promise.all([
       db.from("courses").select("*").eq("id", id).maybeSingle(),
-      db.from("course_modules").select("id,title,intro_text,order_index,course_lessons(id,title,est_minutes,order_index)").eq("course_id", id).order("order_index", { ascending: true }),
-      db.from("course_quizzes").select("id,kind,module_id,course_id,graded").or("course_id.eq." + id)
+      db.from("course_modules").select("id,title,intro_text,order_index,published,course_lessons(id,title,est_minutes,order_index,published)").eq("course_id", id).order("order_index", { ascending: true }),
+      db.from("course_quizzes").select("id,kind,module_id,course_id,graded,published").or("course_id.eq." + id)
     ]).then(function (res) {
-      var course = res[0].data, modules = res[1].data || [];
+      var course = res[0].data, modules = vis(res[1].data);
+      modules.forEach(function (m) { m.course_lessons = vis(m.course_lessons); });
       if (!course) return null;
       modules.sort(byOrder);
       var mids = modules.map(function (m) { return m.id; });
-      return (mids.length ? db.from("course_quizzes").select("id,kind,module_id,graded").in("module_id", mids) : Promise.resolve({ data: [] })).then(function (q) {
-        return { course: course, modules: modules, quizzes: q.data || [], finals: res[2].data || [] };
+      return (mids.length ? db.from("course_quizzes").select("id,kind,module_id,graded,published").in("module_id", mids) : Promise.resolve({ data: [] })).then(function (q) {
+        return { course: course, modules: modules, quizzes: vis(q.data), finals: vis(res[2].data) };
       });
     });
   }
@@ -273,10 +281,10 @@
       var lesson = lr.data; if (!lesson) return fail("This lesson is not available.");
       var courseId = lesson.course_modules.course_id;
       return Promise.all([
-        db.from("course_blocks").select("id,type,content,order_index").eq("lesson_id", id).order("order_index", { ascending: true }),
+        db.from("course_blocks").select("id,type,content,order_index,published").eq("lesson_id", id).order("order_index", { ascending: true }),
         loadCourse(courseId)
       ]).then(function (res) {
-        var blocks = res[0].data || [], d = res[1];
+        var blocks = vis(res[0].data), d = res[1];
         var lessons = flatLessons(d.modules);
         var idx = lessons.findIndex(function (l) { return l.id === id; });
         var prev = lessons[idx - 1], next = lessons[idx + 1];

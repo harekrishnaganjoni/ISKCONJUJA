@@ -27,7 +27,7 @@
       apply();
     })();
     // Each major section is its own page in the portal header; its sub-pages live in the side menu.
-    var SECTIONS = { overview: ["overview"], community: ["people", "responses", "aboutq", "testimonials", "registrations"], content: ["events", "quotes", "courses", "articles"], shop: ["products", "card", "flyer", "pamphlet", "settings"] };
+    var SECTIONS = { overview: ["overview"], community: ["people", "responses", "aboutq", "testimonials", "registrations"], content: ["events", "quotes", "courses", "songbook", "program", "articles"], shop: ["products", "card", "flyer", "pamphlet", "settings"] };
     var SEC_TITLES = { overview: "Overview", community: "People & community", content: "Content", shop: "Shop & site" };
     function sectionOf(tab) { for (var k in SECTIONS) if (SECTIONS[k].indexOf(tab) >= 0) return k; return "overview"; }
     function paintSection(sec) {

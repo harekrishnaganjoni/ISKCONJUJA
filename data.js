@@ -367,9 +367,10 @@
     var hero = box.closest(".home-hero");
     if (!hero) return;
     function size() {
-      if (box.hidden) { hero.style.removeProperty("--q-out"); hero.style.removeProperty("--q-in"); return; }
+      if (box.hidden) { hero.style.removeProperty("--q-out"); hero.style.removeProperty("--q-in"); document.documentElement.style.removeProperty("--q-out"); return; }
       var h = box.offsetHeight;
       hero.style.setProperty("--q-out", Math.round(h * 0.25 + 28) + "px");
+      document.documentElement.style.setProperty("--q-out", Math.round(h * 0.25 + 28) + "px");
       hero.style.setProperty("--q-in", Math.round(h * 0.75) + "px");
     }
     size();

@@ -2881,3 +2881,9 @@ body.dark-mode .qc-fill { fill: none; }
 .bc-art { height: 100%; } .bc-art img { max-width: 64px; }
 .bc-back .bcb-mantra p { font-size: 9.4px; }
 .bc-quote span { font-size: 6.6px; letter-spacing: .05em; }
+
+/* Wide screens: the sidebar starts right under the hero; the quote cloud's overhang is made room for in the content column only. */
+@media (min-width: 1101px) {
+  .home-hero { margin-bottom: 0; }
+  .toc-content { padding-top: var(--q-out, 0px); }
+}

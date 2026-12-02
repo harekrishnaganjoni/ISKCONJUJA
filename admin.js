@@ -536,8 +536,42 @@
     });
 
     wireTable("songbook", "songbook-form", "songbook-admin-list", "songbook-status", function (r) {
-      return rowShell("songbook", r.id, r.published, r.title, r.category + (r.source ? " · " + r.source : ""));
+      return rowShell("songbook", r.id, r.published, r.title, (r.author_group || r.author || "") + " · " + (r.section === "temple" ? "temple" : r.section === "pranama" ? "pranama" : "song"));
     });
+    wireTable("temple_program", "program-form", "program-admin-list", "program-status", function (r) {
+      return rowShell("temple_program", r.id, r.published, (r.time_text ? r.time_text + "  " : "") + r.title, "");
+    });
+    (function () {
+      var f = document.getElementById("songbook-filter"); if (!f) return;
+      f.addEventListener("input", function () { var q = f.value.trim().toLowerCase(); [].forEach.call(document.querySelectorAll("#songbook-admin-list > *"), function (n) { n.style.display = !q || n.textContent.toLowerCase().indexOf(q) >= 0 ? "" : "none"; }); });
+      var go = document.getElementById("sb-import-go"), st = document.getElementById("sb-import-status");
+      if (!go) return;
+      var COLS = ["title", "section", "author", "author_group", "official_name", "book", "note", "intro", "stanzas", "tr_all", "purport", "wfw", "temple_order", "sort_order", "source", "published"];
+      go.addEventListener("click", function () {
+        var file = document.getElementById("sb-import-file").files[0];
+        if (!file) { st.textContent = "Choose the songs file first."; return; }
+        st.textContent = "Reading the file...";
+        file.text().then(function (txt) {
+          var rows = JSON.parse(txt); if (!Array.isArray(rows) || !rows.length) throw new Error("The file has no songs.");
+          rows = rows.map(function (r) { var o = {}; COLS.forEach(function (c) { if (r[c] !== undefined) o[c] = r[c]; }); return o; });
+          var replace = document.getElementById("sb-import-replace").checked, src = rows[0].source;
+          var prep = replace && src ? db.from("songbook").delete().eq("source", src) : Promise.resolve({});
+          return Promise.resolve(prep).then(function (d) {
+            if (d && d.error) throw d.error;
+            return db.from("songbook").select("title");
+          }).then(function (ex) {
+            if (ex.error) throw ex.error;
+            var have = {}; (ex.data || []).forEach(function (x) { have[x.title] = 1; });
+            var todo = rows.filter(function (r) { return !have[r.title]; });
+            var skipped = rows.length - todo.length, done = 0, chain = Promise.resolve();
+            for (var i = 0; i < todo.length; i += 20) (function (part) {
+              chain = chain.then(function () { return db.from("songbook").insert(part).then(function (r) { if (r.error) throw r.error; done += part.length; st.textContent = "Imported " + done + " of " + todo.length + "..."; }); });
+            })(todo.slice(i, i + 20));
+            return chain.then(function () { st.textContent = "Done. " + done + " songs imported" + (skipped ? ", " + skipped + " skipped because they were already there." : "."); if (window.location) setTimeout(function () { location.reload(); }, 1500); });
+          });
+        }).catch(function (e) { st.textContent = "This did not work: " + (e && e.message ? e.message : e); });
+      });
+    })();
 
     var THEMES = ["Sun: Devotion and service", "Mon: The mind and self-control", "Tue: Who we are", "Wed: Knowledge and wisdom", "Thu: Peace and real happiness", "Fri: Chanting, good company and community", "Sat: Work, duty and detachment"];
     var reloadQuotes = wireTable("quotes", "quote-form", "quotes-admin-list", "quote-status", function (q) {

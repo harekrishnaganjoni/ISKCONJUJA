@@ -60,12 +60,23 @@
  <main style="background: var(--canvas); padding: 32px 20px 56px;">
   <div style="max-width: 820px; margin: 0 auto;">
    <h1 style="margin:0 0 4px;">Songs &amp; Prayers</h1>
-   <p class="sb-lead">Mantras, prayers and songs we sing together. Tap one to open it.</p>
-   <div class="sb-tools">
-    <input id="sb-search" type="search" placeholder="Search a song or prayer" aria-label="Search">
-    <div class="sb-size" role="group" aria-label="Text size"><button type="button" id="sb-minus" aria-label="Smaller text">A&minus;</button><button type="button" id="sb-plus" aria-label="Larger text">A+</button></div>
+   <p class="sb-lead">The songs and prayers we sing together, as given by the acaryas. Tap one to open it.</p>
+   <div class="sb-tabs" id="sb-tabs" role="tablist">
+    <button type="button" data-t="program" class="on">Follow the temple program</button>
+    <button type="button" data-t="temple">Temple songs</button>
+    <button type="button" data-t="author">All songs by author</button>
    </div>
-   <div id="sb-chips" class="sb-chips"></div>
+   <input id="sb-search" class="sb-search" type="search" placeholder="Search by name, author, first line or any line" aria-label="Search">
+   <details class="sb-opts"><summary>Display options</summary>
+    <div class="sb-optgrid">
+     <label>Spelling
+      <select id="sb-spell"><option value="dia">With diacritics (Kṛṣṇa)</option><option value="plain">Without diacritics (Krishna)</option></select></label>
+     <label>Translation
+      <select id="sb-tr"><option value="verse">After each verse</option><option value="whole">After the whole song</option><option value="off">Hide translation</option></select></label>
+     <label>Text size
+      <span class="sb-size" role="group"><button type="button" id="sb-minus" aria-label="Smaller text">A&minus;</button><button type="button" id="sb-plus" aria-label="Larger text">A+</button></span></label>
+    </div>
+   </details>
    <div id="sb-list"><p class="sb-empty">Loading...</p></div>
   </div>
  </main>

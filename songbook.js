@@ -85,19 +85,48 @@
   document.addEventListener("change", function (e) { var c = e.target.closest && e.target.closest("[data-pick]"); if (!c) return; var id = c.getAttribute("data-pick"); if (c.checked) picked[id] = 1; else delete picked[id]; savePicked(); });
   function byTitle(t) { var k = key(t); for (var i = 0; i < songs.length; i++) if (key(songs[i].title) === k) return songs[i]; return null; }
 
+  // Guide text markup (temple_program.details): first line "# Title"; "## Heading" = a collapsed section, "##+ Heading" = a section open by default;
+  // "@song Title" = that song from the book (collapsed); "> quote" then ">— source"; "- " bullet lines; "| a | b" table rows (first row = header); blank line = new paragraph.
+  function blockHtml(ls) {
+    var h = "", i = 0;
+    while (i < ls.length) {
+      var L = ls[i];
+      if (/^\|/.test(L)) {
+        var rows = []; while (i < ls.length && /^\|/.test(ls[i])) { rows.push(ls[i].replace(/^\|\s*/, "").split("|").map(function (c) { return c.trim(); })); i++; }
+        h += '<div class="sb-tw"><table class="sb-dt">' + rows.map(function (r, k) { return "<tr>" + r.map(function (c) { return (k === 0 ? "<th>" : "<td>") + T(c) + (k === 0 ? "</th>" : "</td>"); }).join("") + "</tr>"; }).join("") + "</table></div>";
+      } else if (/^@song\s+/.test(L)) {
+        var sg = byTitle(L.replace(/^@song\s+/, "").trim()); i++;
+        if (sg) h += cardHtml(sg, false);
+      } else if (/^>/.test(L)) {
+        var qt = [], src = ""; while (i < ls.length && /^>/.test(ls[i])) { var x = ls[i].replace(/^>\s?/, ""); if (/^[\u2014\u2013-]\s*/.test(x) && qt.length) src = x.replace(/^[\u2014\u2013-]\s*/, ""); else qt.push(x); i++; }
+        h += '<blockquote class="sb-q">' + T(qt.join(" ")) + (src ? "<cite>&mdash; " + T(src) + "</cite>" : "") + "</blockquote>";
+      } else if (/^-\s+/.test(L)) {
+        var it = []; while (i < ls.length && /^-\s+/.test(ls[i])) { it.push(ls[i].replace(/^-\s+/, "")); i++; }
+        h += '<ul class="sb-bl">' + it.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ul>";
+      } else if (!L.trim()) { i++; }
+      else {
+        var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song\s|>|-\s)/.test(ls[i])) { para.push(ls[i]); i++; }
+        h += "<p>" + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>";
+      }
+    }
+    return h;
+  }
   function detailsHtml(p) {
     var t = String(p.details || "").replace(/\r/g, "").trim(); if (!t && !p.image_url) return "";
     var ls = t.split("\n"), title = "More details";
     if (/^#\s+/.test(ls[0])) { title = ls.shift().replace(/^#\s+/, ""); }
-    var h = "", i = 0;
+    var h = "";
     if (p.image_url) h += '<img class="sb-dimg" src="' + esc(p.image_url) + '" alt="' + esc(title) + '" loading="lazy">';
-    while (i < ls.length) {
-      if (/^\|/.test(ls[i])) {
-        var rows = []; while (i < ls.length && /^\|/.test(ls[i])) { rows.push(ls[i].replace(/^\|\s*/, "").split("|").map(function (c) { return c.trim(); })); i++; }
-        h += '<div class="sb-tw"><table class="sb-dt">' + rows.map(function (r, k) { return "<tr>" + r.map(function (c) { return (k === 0 ? "<th>" : "<td>") + T(c) + (k === 0 ? "</th>" : "</td>"); }).join("") + "</tr>"; }).join("") + "</table></div>";
-      } else if (!ls[i].trim()) { i++; }
-      else { var para = []; while (i < ls.length && ls[i].trim() && !/^\|/.test(ls[i])) { para.push(ls[i]); i++; } h += "<p>" + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>"; }
-    }
+    var parts = [], cur = { head: null, open: false, lines: [] };
+    ls.forEach(function (L) {
+      var m = /^##(\+?)\s+(.*)$/.exec(L);
+      if (m) { parts.push(cur); cur = { head: m[2], open: !!m[1], lines: [] }; } else cur.lines.push(L);
+    });
+    parts.push(cur);
+    parts.forEach(function (x) {
+      if (x.head === null) h += blockHtml(x.lines);
+      else h += '<details class="sb-sub sb-sec"' + (x.open ? " open" : "") + "><summary>" + T(x.head) + "</summary>" + blockHtml(x.lines) + "</details>";
+    });
     return '<details class="sb-sub sb-det" open><summary>' + T(title) + "</summary>" + h + "</details>";
   }
   function viewProgram() {

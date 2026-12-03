@@ -489,3 +489,11 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .ov-ev-do a { font-weight: 700; color: var(--maroon, #800020); }
 @media (max-width: 700px) { .ov-ev { grid-template-columns: 1fr; } }
 .adm-panels:has(#ov-events) { display: block; }
+
+.sb-sec { margin: 8px 0; border-left: 3px solid var(--gold, #c9a227); padding-left: 10px; }
+.sb-sec > summary { font-weight: 700; cursor: pointer; }
+.sb-q { margin: 8px 0 8px 4px; padding: 6px 12px; border-left: 3px solid var(--maroon, #800020); background: transparent; font-style: italic; }
+.sb-q cite { display: block; font-style: normal; font-size: .86em; opacity: .85; margin-top: 3px; }
+.sb-bl { margin: 6px 0 8px 20px; padding: 0; }
+.sb-sec .sb-card { margin: 8px 0; }
+@media print { .sb-q { border-left: 2px solid #000; } }

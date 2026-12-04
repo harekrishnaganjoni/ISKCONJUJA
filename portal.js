@@ -69,6 +69,7 @@
         '<a href="dashboard.html"' + on("dashboard.html") + '>Home</a>' +
         '<a href="my-courses.html"' + (/^(my-courses|courses)\.html$/.test(page) ? ' class="on" aria-current="page"' : "") + '>Courses</a>' +
         '<a href="calendar.html"' + on("calendar.html") + '>Calendar</a>' +
+        '<a href="songbook.html"' + on("songbook.html") + '>Songs &amp; Prayers</a>' +
       '</nav>') +
       '<div class="ph-act">' +
         '<span class="ph-today" id="ph-today"></span>' +

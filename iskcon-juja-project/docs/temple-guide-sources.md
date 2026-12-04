@@ -1,0 +1,170 @@
+# Sources for the temple guide (check each quote against its page before showing the block to members)
+
+- "Please remove footwear upon entering any part of the Temple building. Shoe racks are provided."
+  - Bhaktivedanta Manor, Visitor Guidelines
+  - https://krishnatemple.com/?p=22073
+- "Slippers should not be worn in any areas of the temple where shoes are not allowed."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Dressing/Cleanliness
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "As with most places of worship, guests are expected to dress modestly."
+  - Bhaktivedanta Manor, Visitor Guidelines
+  - https://krishnatemple.com/?p=22073
+- "Women: saree (head covered at least in the presence of the Deities and sanyassis)."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Dressing Like a Vaisnava
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "As far as possible devotees should avoid using any items made of leather, such as shoes, bags, wallets and watchstraps."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, General Behaviour
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "Ladies and men should sit in separate areas of the Temple room during programmes and classes."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Sitting
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "Men and women should dance in separate portions of the temple."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Dancing
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "Upon entering the temple, one should first offer obeisances to Srila Prabhupada, keeping him on our left."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Offering Obeisances
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "While offering obeisances, first recite your own spiritual master's pranama-mantra, then Srila Prabhupada's."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Offering Obeisances
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "While sitting one should not expose one's feet to the Deities or point them at the spiritual master, Tulasi-devi etc."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Sitting
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "All other talks should be conducted outside the temple room."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Talking
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "Everyone should wash hands before touching anything of Kṛṣṇa's."
+  - Srila Prabhupada, letter to Nandarani and Krsna Devi, 4 October 1967 (as quoted by HH Bhakti Charu Swami, Temple Room Etiquette)
+  - https://iskcondesiretree.com/profiles/blogs/temple-room-etiquette-by-hh-bhakti-charu-swami
+- "Flowers, clothes etc. should not be placed on the floor but on a special cloth for this purpose."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Deity Worship
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "Only fragrant and uncontaminated flowers should be offered."
+  - Vaisnava Etiquette Manual, Bhaktivedanta Manor, Deity Worship
+  - https://www.krishnatemple.com/wp-content/uploads/2022/06/Vaisnava-Etiquette-Manual.pdf
+- "Whether you're a new visitor or a regular worshipper, everyone is welcome to take part."
+  - Bhaktivedanta Manor, Visitor Guidelines, Plan your visit
+  - https://www.krishnatemple.com/visit
+- "Hari bol means "the sound of Hari, or the Lord.""
+  - Srila Prabhupada, Lecture on CC Adi-lila 7.149-171, San Francisco, 18 March 1967
+  - https://vaniquotes.org/wiki/Haribol_(Lectures)
+- "That is a shortcut of Hare Kṛṣṇa."
+  - Srila Prabhupada, same lecture
+  - https://vaniquotes.org/wiki/Haribol_(Lectures)
+- "So whenever there was some greeting, Caitanya Mahāprabhu used to answer, raising His hands, "Hari bol.""
+  - Srila Prabhupada, same lecture
+  - https://vaniquotes.org/wiki/Haribol_(Lectures)
+- "The Prema-Dhvani ("Sounds of love") are glorifications typically called out (in Hindi, by the way) at the end of a kirtana."
+  - Jayadvaita Swami, Prema-dhvani
+  - https://www.jswami.info/prema-dhvani
+- "Prabhupada sometimes varied the list."
+  - Jayadvaita Swami, Prema-dhvani (the page's own note; our centre's wording may differ)
+  - https://www.jswami.info/prema-dhvani
+- "The first principle is that every devotee must try to rise early in the morning. That is first business."
+  - Srila Prabhupada, The Nectar of Devotion lecture, Vrndavana, 13 November 1972
+  - https://vaniquotes.org/wiki/Rise_early_in_the_morning_(Lectures)
+- "Everyone who is interested in advancing in Kṛṣṇa consciousness must rise early in the morning, before four."
+  - Srila Prabhupada, Lecture on SB 1.2.21, Vrndavana, 1 November 1972
+  - https://vaniquotes.org/wiki/Rise_early_in_the_morning_(Lectures)
+- "To rise early in the morning, that is also tapasya."
+  - Srila Prabhupada, Lecture on SB 5.5.1, Vrndavana, 23 October 1976
+  - https://vaniquotes.org/wiki/Rise_early_in_the_morning_(Lectures)
+- "Maṅgala-ārātrika means auspicious beginning of your day."
+  - Srila Prabhupada, The Nectar of Devotion lecture, Vrndavana, 13 November 1972
+  - https://vanisource.org/wiki/The_Nectar_of_Devotion_--_Vrndavana,_November_13,_1972
+- "Maṅgala-ārati means to get up early in the morning, take your bath, and be prepared for the maṅgala-ārati."
+  - Srila Prabhupada, Garden Conversation, Aligarh, 9 October 1976
+  - https://vanisource.org/wiki/Garden_Conversation_--_October_9,_1976,_Aligarh
+- "Morning Aratik may be performed at 4:30 until 5 am."
+  - Srila Prabhupada, letter to Jayapataka, Bombay, 26 December 1971
+  - https://vaniquotes.org/wiki/Schedule_(Letters)
+- "Just like we keep conchshell in the Deities' room. Conchshell is considered very pure, transcendental;"
+  - Srila Prabhupada, Lecture on BG 2.8-12, Los Angeles, 27 November 1968
+  - https://vanipedia.org/wiki/Prabhupada_0437_-_Conchshell_Is_Considered_Very_Pure,_Transcendental
+- "The transcendental sound of the conch purifies all who hear it, and announces the start of arati."
+  - harekrsna.com, Arati (devotee guide)
+  - https://harekrsna.com/practice/sadhana/prabhupada/arati.htm
+- "Arati is performed at 1 1/2 hour before sunrise to awaken the Deities. Each offering is made by moving it in 7 big circles, starting at the Lotus Feet of the Lord, and going clockwise round. First of all, burning camphor or ghee (5 fires if possible) is offered in this way, slowly circling them before the Lord. With left hand bell is being rung, and with right hand the offerings are made by circling. Next burning dhupa is offered. Then water is offered in a conchshell. Then a nice handkerchief is offered. Then a nice flower, as a rose. Then the Deities are offered a fan, nice peacock feather fan. And the last item is the blowing of the conch shell three times. Throughout arati there is bell ringing, cymbals, mrdanga, gong, harmonium, etc."
+  - Srila Prabhupada, letter to Aniruddha, Los Angeles, 14 November 1968
+  - https://vaniquotes.org/wiki/Training_of_Aniruddha_dasa_(Letters,_1967_-_1972)
+- "When the lamp is offered to them, devotees pass their hand through the flame and touch it to their head."
+  - harekrsna.com, Arati (devotee guide)
+  - https://harekrsna.com/practice/sadhana/prabhupada/arati.htm
+- "At the beginning of every function in preaching, especially before chanting the Hare Kṛṣṇa mahā-mantra, we must chant the Pañca-tattva's names and offer our respects to them."
+  - Srila Prabhupada, Caitanya-caritamrta Adi-lila 8.1, translation and purport (as given at the source, in fragments)
+  - https://vanisource.org/wiki/CC_Adi_8.1
+- "On August 1, 1970, Śrīla Prabhupāda taught the devotees in Los Angeles how to chant the Nṛsiṁha prayers."
+  - Jayadvaita Swami, Nrsimha kirtana
+  - https://www.jswami.info/nrsimha-kirtana
+- "because this Tulasī has very intimate connection with Kṛṣṇa and Viṣṇu, therefore we are worshiping."
+  - Srila Prabhupada, Room Conversation, New York, 4 July 1972
+  - https://vaniquotes.org/wiki/Tulasi_puja,_worshiping_the_Tulasi_plant
+- "Sri Tulasī is the eternal consort of Krishna, and the most pure devotee"
+  - Srila Prabhupada, letter to Balai, San Francisco, 22 March 1968
+  - https://vaniquotes.org/wiki/Tulasi_(Letters)
+- "tulasī-parikramā kara, tulasī-sevana / nirantara kṛṣṇa-nāma kariha kīrtana"
+  - Caitanya-caritamrta, Madhya-lila 24.261
+  - https://vedabase.io/en/library/cc/madhya/24/261
+- "All the devotees should pour water at least once in the morning before taking prasadam."
+  - Srila Prabhupada, letter to Govinda, Los Angeles, 7 April 1970
+  - https://vedabase.io/en/library/letters/letter-to-govinda-10/
+- "Their Lordships are bathed and dressed in new outfits and jewelry for the day."
+  - harekrsna.com, Sringara Arati
+  - https://harekrsna.com/practice/sadhana/morning/sringara-arati/sringara-arati.htm
+- "Therefore for our understanding, He is so merciful, He descends as arcā-mūrti."
+  - Srila Prabhupada, Lecture on SB 1.15.27, Los Angeles, 5 December 1973
+  - https://vanisource.org/wiki/731205_-_Lecture_SB_01.15.27_-_Los_Angeles
+- "It is not that Kṛṣṇa is stone or Kṛṣṇa is wood or Kṛṣṇa is metal. Kṛṣṇa is always Kṛṣṇa."
+  - Srila Prabhupada, Lecture on SB 1.8.21, New York, 13 April 1973
+  - https://vaniquotes.org/wiki/Deity_worship_(Lectures,_SB)
+- "When the curtain opens, the Deities very kindly give darsana (audience) to the assembled devotees."
+  - harekrsna.com, Sringara Arati
+  - https://harekrsna.com/practice/sadhana/morning/sringara-arati/sringara-arati.htm
+- "Guru is accepted as good as God, sākṣād-dharitvena samasta-śāstraiḥ, in all Vedic literature."
+  - Srila Prabhupada, Lecture at World Health Organization, Geneva, 6 June 1974
+  - https://vanisource.org/wiki/Lecture_at_World_Health_Organization_--_Geneva,_June_6,_1974
+- "The guru should be treated as good as God. This is stated in all the śāstras."
+  - Srila Prabhupada, letter to Karandhara, Mayapur, 29 January 1976
+  - https://vanisource.org/wiki/Letter_to_Karandhara_--_Mayapur_29_January,_1976
+- "is sung daily in all of the Hare Krishna Temples around the world."
+  - theharekrishnamovement.org, Sri Guru Carana Padma (Sri Guru Puja)
+  - https://theharekrishnamovement.org/2025/02/28/sri-guru-carana-padma-sri-guru-puja
+- "By regular attendance in classes on the Bhāgavatam and by rendering of service to the pure devotee, all that is troublesome to the heart is almost completely destroyed, and loving service unto the Personality of Godhead, who is praised with transcendental songs, is established as an irrevocable fact."
+  - Srimad-Bhagavatam 1.2.18, translation (as given at the source, in fragments)
+  - https://vedabase.io/en/library/sb/1/2/18/
+- "These classes of Bhagavad-gītā and Śrīmad-Bhāgavatam as you are now holding must be continued very rigidly."
+  - Srila Prabhupada, letter to Yamuna, Gurudasa, Los Angeles, 16 April 1970
+  - https://vanisource.org/wiki/Letter_to_Yamuna,_Gurudasa_--_Los_Angeles_16_April,_1970
+- "It is the practice of Vaiṣṇavas while taking prasādam to chant the holy name of Lord Hari at intervals"
+  - Srila Prabhupada, Caitanya-caritamrta Madhya-lila 11.209, purport (as given at the source, in fragments)
+  - https://vedabase.io/en/library/cc/madhya/11/209/
+- "Prasādam, that is also Kṛṣṇa."
+  - Srila Prabhupada, Lecture on BG 4.24, Bombay, 13 April 1974
+  - https://vaniquotes.org/wiki/Take_prasadam_(Lectures,_BG)
+- "We are meant for eating the remnants of foodstuff offered to Kṛṣṇa."
+  - Srila Prabhupada, Lecture on BG 1.21-22, London, 18 July 1973
+  - https://vaniquotes.org/wiki/Take_prasadam_(Lectures,_BG)
+- "because this Tulasī has very intimate connection with Kṛṣṇa and Viṣṇu, therefore we are worshiping."
+  - Srila Prabhupada, Room Conversation, New York, 4 July 1972
+  - https://vaniquotes.org/wiki/Tulasi_puja,_worshiping_the_Tulasi_plant
+- "This Sandhya puja, also called Gaura-arati, is a full arati and kirtana."
+  - harekrsna.com, Evening sadhana
+  - https://harekrsna.com/practice/sadhana/evening/evening.htm
+- "While in Seattle in the fall of 1968, Srila Prabhupada introduced for the first time this song"
+  - Srila Prabhupada-lilamrta, Volume Two, Gaura-arati (as given at the source, in part)
+  - https://vedabase.io/en/library/spl/2/gaura-arati/
+- "there is sometimes reading from the Kṛṣṇa Book, and/or singing of bhajans."
+  - harekrsna.com, Evening sadhana (as given at the source, in part)
+  - https://harekrsna.com/practice/sadhana/evening/evening.htm
+- "The evening class is on Bhagavad-gītā."
+  - harekrsna.com, Evening sadhana
+  - https://harekrsna.com/practice/sadhana/evening/evening.htm
+- "Finally is Sayana seva, about 9:00, when darsana closes for the day."
+  - harekrsna.com, Evening sadhana
+  - https://harekrsna.com/practice/sadhana/evening/evening.htm
+- "In every center of our institution, ISKCON, we have arranged for a love feast every Sunday"
+  - Srila Prabhupada, Caitanya-caritamrta Adi-lila 9.50, purport (as given at the source, in part)
+  - https://vanisource.org/wiki/CC_Adi_9.50
+- "So if you simply come by taking part in this feasting festival, you'll be infected with Kṛṣṇa consciousness."
+  - Srila Prabhupada, Sunday Feast lecture, Los Angeles, 19 January 1969
+  - https://vaniquotes.org/wiki/Love_feast

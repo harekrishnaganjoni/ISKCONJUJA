@@ -76,3 +76,5 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 - Casual flier/pamphlet designs removed (owner will design his own and send them).
 - Business card: list of phone numbers, each with its own name (removing a number removes its name); one small picture on the back; quote biggest, then mantra, citation smallest.
 - Prabhupada's title is fine print on fliers and pamphlets (photo stays large).
+
+- 4 Dec 2026: Temple guide v2 built: SQL 41 (14 hidden blocks: etiquette, words you will hear, wake-up extra with tilak diagram, mangala-arati step by step with songs, Tulasi arati, Deity dressing, guru-puja, class, prasadam, evening Tulasi puja, Gaura-arati, closing, Sunday feast). Page supports collapsible sections (## / ##+), @song embeds, quotes, bullets. All "why" text is quoted with sources (docs/temple-guide-sources.md). Owner must run 41 after 39, import and 40, check times/steps, then tick Show to members.

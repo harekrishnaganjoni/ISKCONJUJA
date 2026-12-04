@@ -59,6 +59,7 @@
     });
 
     openSection((location.hash || "#overview").slice(1));
+    try { var ot = sessionStorage.getItem("adm-open-tab"); if (ot) { sessionStorage.removeItem("adm-open-tab"); var otb = document.querySelector('.admin-tab-btn[data-tab="' + ot + '"]'); if (otb) otb.click(); } } catch (e) {}
 
     // ---------- Overview: counts, quick links, badges ----------
     function goTab(tab) { var b = document.querySelector('.admin-tab-btn[data-tab="' + tab + '"]'); if (b) b.click(); window.scrollTo({ top: 0 }); }
@@ -489,6 +490,7 @@
         page(0, []).then(function (r) {
           if (r.error || !r.data) return;
           rowsById = {};
+          if (table === "temple_program" && window.PROGORDER) r.data = window.PROGORDER(r.data);
           r.data.forEach(function (row) { rowsById[row.id] = row; });
           document.getElementById(listId).innerHTML = r.data.map(function (row) { return rowRenderer(row); }).join("")
             || '<p style="font-size:13px;color:var(--muted);">Nothing added yet.</p>';

@@ -58,7 +58,7 @@
  </header>
 
  <main style="background: var(--canvas); padding: 32px 20px 56px;">
-  <div style="max-width: 820px; margin: 0 auto;">
+  <div style="max-width: 1120px; margin: 0 auto;">
    <h1 style="margin:0 0 4px;">Songs &amp; Prayers</h1>
    <p class="sb-lead">The songs and prayers we sing together, as given by the acaryas. Tap one to open it.</p>
    <div class="sb-tabs" id="sb-tabs" role="tablist">
@@ -77,7 +77,7 @@
       <span class="sb-size" role="group"><button type="button" id="sb-minus" aria-label="Smaller text">A&minus;</button><button type="button" id="sb-plus" aria-label="Larger text">A+</button></span></label>
     </div>
    </details>
-   <div id="sb-list"><p class="sb-empty">Loading...</p></div>
+   <div class="sb-layout"><aside class="sb-side" id="sb-side" aria-label="Jump to"></aside><div id="sb-list" class="sb-main"><p class="sb-empty">Loading...</p></div></div>
   </div>
  </main>
 
@@ -85,6 +85,7 @@
  <script src="portal.js" data-mode="always"></script>
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <script src="plain.js"></script>
+ <script src="progorder.js"></script>
  <script src="evdate.js"></script>
  <script src="data.js"></script>
  <script src="site.js"></script>

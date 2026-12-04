@@ -78,3 +78,9 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 - Prabhupada's title is fine print on fliers and pamphlets (photo stays large).
 
 - 4 Dec 2026: Temple guide v2 built: SQL 41 (14 hidden blocks: etiquette, words you will hear, wake-up extra with tilak diagram, mangala-arati step by step with songs, Tulasi arati, Deity dressing, guru-puja, class, prasadam, evening Tulasi puja, Gaura-arati, closing, Sunday feast). Page supports collapsible sections (## / ##+), @song embeds, quotes, bullets. All "why" text is quoted with sources (docs/temple-guide-sources.md). Owner must run 41 after 39, import and 40, check times/steps, then tick Show to members.
+
+## 4 Dec (later): temple guide, round 3
+- Songs & Prayers page: side "Jump to" menu (general first, then the day by time; temple songs list); admin Temple program list now ordered the same way (progorder.js).
+- Two things at once shown side by side (@both); admin-only "Edit this block" links and "no explanation yet" hint.
+- SQL 42 (seven aratis + side-by-side) and SQL 43 (How to use this guide, Prema-dhvani block, owner-dictated Mangala-arati / Tulasi arati / Sringara / Bhagavatam sequences, caranamrta quote). Order: 39 > import songs > 41 > 42 > 43.
+- TEXT GAPS (owner to supply, not to be invented): Tulasi pranama full text, Vaisnava pranama + translation, Gurvastaka, Govinda adi purusa, Om namo bhagavate vasudevaya, SB 1.2.4 text, Sri Namamrta reading, songs for Dhupa/Sayana/Bhoga aratis, deeper per-call prema-dhvani meanings, why we sing before prasadam.

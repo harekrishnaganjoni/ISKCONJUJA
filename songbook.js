@@ -94,6 +94,15 @@
       if (/^\|/.test(L)) {
         var rows = []; while (i < ls.length && /^\|/.test(ls[i])) { rows.push(ls[i].replace(/^\|\s*/, "").split("|").map(function (c) { return c.trim(); })); i++; }
         h += '<div class="sb-tw"><table class="sb-dt">' + rows.map(function (r, k) { return "<tr>" + r.map(function (c) { return (k === 0 ? "<th>" : "<td>") + T(c) + (k === 0 ? "</th>" : "</td>"); }).join("") + "</tr>"; }).join("") + "</table></div>";
+      } else if (/^@both\s*$/.test(L)) {
+        i++; var cols = [], cur = null;
+        while (i < ls.length && !/^@endboth\s*$/.test(ls[i])) {
+          var cm = /^@(left|right)\s*(.*)$/.exec(ls[i]);
+          if (cm) { cur = { head: cm[2], lines: [] }; cols.push(cur); } else if (cur) cur.lines.push(ls[i]);
+          i++;
+        }
+        i++;
+        h += '<div class="sb-cols">' + cols.map(function (c) { return '<div class="sb-col"><h4>' + T(c.head) + "</h4>" + blockHtml(c.lines) + "</div>"; }).join("") + "</div>";
       } else if (/^@song\s+/.test(L)) {
         var sg = byTitle(L.replace(/^@song\s+/, "").trim()); i++;
         if (sg) h += cardHtml(sg, false);
@@ -105,12 +114,15 @@
         h += '<ul class="sb-bl">' + it.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ul>";
       } else if (!L.trim()) { i++; }
       else {
-        var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song\s|>|-\s)/.test(ls[i])) { para.push(ls[i]); i++; }
+        var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song\s|@both|>|-\s)/.test(ls[i])) { para.push(ls[i]); i++; }
         h += "<p>" + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>";
       }
     }
     return h;
   }
+  var isAdmin = false;
+  function editLink(label) { return isAdmin ? ' <a class="sb-edit" href="admin.html#content" data-edit="program">&#9998; ' + label + "</a>" : ""; }
+  function noWhy(p) { return isAdmin && !/^>/m.test(String(p.details || "")) ? '<p class="sb-nowhy">Admin note: this block has no explanation yet. Use Edit to add one (quote the source).</p>' : ""; }
   function detailsHtml(p) {
     var t = String(p.details || "").replace(/\r/g, "").trim(); if (!t && !p.image_url) return "";
     var ls = t.split("\n"), title = "More details";
@@ -129,12 +141,13 @@
     });
     return '<details class="sb-sub sb-det" open><summary>' + T(title) + "</summary>" + h + "</details>";
   }
+  function ordered() { return window.PROGORDER ? window.PROGORDER(program) : program; }
   function viewProgram() {
     if (!program.length) return '<p class="sb-empty">The temple program guide is being prepared.</p>';
-    return '<p class="sb-lead">Follow the day step by step. Times are the usual ranges at the centre.</p>' + program.map(function (p) {
+    return '<p class="sb-lead">Follow the day step by step. General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p>' + ordered().map(function (p) {
       var steps = String(p.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var sg = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean);
-      return '<section class="sb-prog"><div class="sb-time">' + T(p.time_text || "") + "</div><div class=\"sb-pbody\"><h3>" + T(p.title) + "</h3>" +
+      return '<section class="sb-prog" id="sbp-' + esc(p.id) + '"><div class="sb-time">' + T(p.time_text || "") + "</div><div class=\"sb-pbody\"><h3>" + T(p.title) + editLink("Edit this block") + "</h3>" + noWhy(p) +
         (steps.length ? "<ol>" + steps.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : "") + detailsHtml(p) +
         sg.map(function (s) { return cardHtml(s, false); }).join("") + "</div></section>";
     }).join("");
@@ -166,9 +179,32 @@
     if (!hits.length) return '<p class="sb-empty">Nothing matches. Try fewer letters or another spelling.</p>';
     return '<p class="sb-lead">' + hits.length + " found</p>" + hits.slice(0, 60).map(function (h) { return cardHtml(h[1], false, h[2]); }).join("");
   }
+  var side = document.getElementById("sb-side");
+  function sideHtml() {
+    if (q.trim()) return "";
+    if (tab === "program" && program.length) {
+      var o = ordered(), gen = o.filter(function (p) { return !/\d/.test(p.time_text || "") || (window.PROGORDER && window.PROGORDER.minutes(p.time_text) < 0); }), day = o.filter(function (p) { return gen.indexOf(p) < 0; });
+      function li(p) { return '<li><a href="#sbp-' + esc(p.id) + '" data-jump="sbp-' + esc(p.id) + '">' + (p.time_text && day.indexOf(p) >= 0 ? '<small>' + T(p.time_text.replace(/^[A-Z ]*(?=\d)/, "").replace(/\s*\(.*$/, "")) + "</small> " : "") + T(p.title) + "</a></li>"; }
+      return "<h4>General</h4><ul>" + gen.map(li).join("") + "</ul><h4>Through the day</h4><ul>" + day.map(li).join("") + "</ul>";
+    }
+    if (tab === "temple") {
+      var items = songs.filter(function (s) { return s.section === "pranama" || s.section === "temple"; });
+      return "<h4>Pranama mantras</h4><ul>" + items.filter(function (s) { return s.section === "pranama"; }).map(function (s) { return '<li><a href="#" data-jumpsong="' + esc(s.id) + '">' + T(s.title) + "</a></li>"; }).join("") + "</ul><h4>Temple prayers</h4><ul>" + items.filter(function (s) { return s.section === "temple"; }).map(function (s) { return '<li><a href="#" data-jumpsong="' + esc(s.id) + '">' + T(s.title) + "</a></li>"; }).join("") + "</ul>";
+    }
+    return "";
+  }
+  if (side) side.addEventListener("click", function (e) {
+    var a = e.target.closest("a"); if (!a) return; e.preventDefault();
+    var el = a.getAttribute("data-jump") ? document.getElementById(a.getAttribute("data-jump")) : list.querySelector('details.sb-card[data-id="' + a.getAttribute("data-jumpsong") + '"]');
+    if (!el) return;
+    if (el.tagName === "DETAILS") el.open = true;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    var dd = side.closest("details"); if (dd && window.innerWidth < 1000) dd.open = false;
+  });
   function paint() {
     var was = [].map.call(list.querySelectorAll("details.sb-card[open]"), function (d) { return d.getAttribute("data-id"); });
     list.style.setProperty("--sb", pref.size + "px");
+    if (side) { var sh = sideHtml(); side.innerHTML = sh ? '<details class="sb-sidebox" open><summary>Jump to</summary>' + sh + "</details>" : ""; side.hidden = !sh; var sd = side.querySelector("details"); if (sd && window.innerWidth < 1000) sd.open = false; }
     list.innerHTML = q.trim() ? viewSearch(q) : tab === "program" ? viewProgram() : tab === "temple" ? viewTemple() : viewAuthor();
     was.forEach(function (id) { var d = list.querySelector('details.sb-card[data-id="' + id + '"]'); if (d) d.open = true; });
     [].forEach.call(list.querySelectorAll("details.sb-card[open]"), fillCard);
@@ -201,5 +237,7 @@
     songs.forEach(function (s) { byId[s.id] = s; prep(s); });
     if (!program.length) { tab = "temple"; [].forEach.call(document.getElementById("sb-tabs").children, function (c) { c.classList.toggle("on", c.getAttribute("data-t") === "temple"); }); }
     paint(); bar();
+    try { D.client.rpc("is_admin").then(function (a) { if (a && a.data === true) { isAdmin = true; paint(); } }); } catch (e) {}
   });
+  document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-edit]"); if (a) { try { sessionStorage.setItem("adm-open-tab", a.getAttribute("data-edit")); } catch (x) {} } });
 })();

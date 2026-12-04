@@ -1,9 +1,9 @@
 -- ============================================================
--- Temple program guide v2 (newcomer's guide), added HIDDEN. Run after SQL 39 and after importing the songs.
+-- Temple program guide v2 (newcomer's guide), added and SHOWN to members straight away. Run after SQL 39 and after importing the songs.
 -- Everything that explains or praises (the "why") is quoted word for word from Srila Prabhupada or an ISKCON source, with the source named.
 -- The order of the program is the one you described. The TIMES are my draft: correct them in Admin > Temple program.
--- Removes the five hidden draft blocks of SQL 40 (only if still unpublished and unchanged in title), then adds the new blocks hidden.
--- Tick "Show to members" on each block once you have checked it. Safe to re-run: it adds blocks only if 'Temple etiquette (before you enter)' is not there.
+-- Removes the five hidden draft blocks of SQL 40 (only if still unpublished and unchanged in title), then adds the new blocks, shown to members.
+-- Safe to re-run: it adds blocks only if 'Temple etiquette (before you enter)' is not there.
 -- ============================================================
 delete from public.temple_program where published = false and title in ('Wake up','Mangala arati','Tulasi arati and Guru puja','Honoring prasadam','Gaura arati');
 insert into public.temple_program (sort_order, time_text, title, steps, song_titles, details, image_url, published)
@@ -57,7 +57,7 @@ Behave respectfully in the temple room$g$, null, $g$# Temple etiquette: before y
 
 ## Everyone is welcome
 > Whether you're a new visitor or a regular worshipper, everyone is welcome to take part.
->— Bhaktivedanta Manor, Visitor Guidelines, Plan your visit$g$, null, false),
+>— Bhaktivedanta Manor, Visitor Guidelines, Plan your visit$g$, null, true),
  (6, 'Any time', 'Words and calls you will hear', $g$Haribol
 Prema-dhvani (the "Jaya!" calls)$g$, null, $g$# Words and calls you will hear
 
@@ -87,7 +87,7 @@ The leader calls each line; everyone answers after it with "Jaya!" The lines, in
 - samaveta-bhakta-vṛnda kī jaya
 - All glories to the assembled devotees! (three times)
 > Prabhupada sometimes varied the list.
->— Jayadvaita Swami, Prema-dhvani (the page's own note; our centre's wording may differ)$g$, null, false),
+>— Jayadvaita Swami, Prema-dhvani (the page's own note; our centre's wording may differ)$g$, null, true),
  (10, '3:30 - 4:00 AM (extra, before the temple)', 'Waking up and getting ready', $g$Rise and relieve yourself
 Brush your teeth
 Bathe
@@ -137,7 +137,7 @@ Sometimes devotees also like to decorate their bodies with the names of the Lord
 > Everyone who is interested in advancing in Kṛṣṇa consciousness must rise early in the morning, before four.
 >— Srila Prabhupada, Lecture on SB 1.2.21, Vrndavana, 1 November 1972
 > To rise early in the morning, that is also tapasya.
->— Srila Prabhupada, Lecture on SB 5.5.1, Vrndavana, 23 October 1976$g$, 'images/tilak-marks.jpg', false),
+>— Srila Prabhupada, Lecture on SB 5.5.1, Vrndavana, 23 October 1976$g$, 'images/tilak-marks.jpg', true),
  (20, 'MORNING PROGRAM 4:30 - 5:00 AM', 'Mangala-arati', $g$The conchshell is blown
 The curtains of the Deities open and you see the Deities (darshan)
 The offerings are made to the Deities in turn (see "The order of the arati")
@@ -191,7 +191,7 @@ The calls of glorification after the kirtana. The full list and their meaning ar
 ## Narasimha prayers
 > On August 1, 1970, Śrīla Prabhupāda taught the devotees in Los Angeles how to chant the Nṛsiṁha prayers.
 >— Jayadvaita Swami, Nrsimha kirtana
-@song Namaste Narasimhaya$g$, null, false),
+@song Namaste Narasimhaya$g$, null, true),
  (30, '5:00 - 5:30 AM', 'Tulasi arati and Siksastakam', $g$Bow down (pranam) to Tulasi-devi
 Sing the Tulasi song while she is offered arati
 Circumambulate Tulasi-devi
@@ -212,7 +212,7 @@ Then chant the maha-mantra on your beads (japa)$g$, null, $g$# Tulasi arati and 
 @song Namo Namah Tulasi Krsna Preyasi
 
 ##+ Siksastakam
-@song Ceto Darpana Marjanam$g$, null, false),
+@song Ceto Darpana Marjanam$g$, null, true),
  (40, '5:30 - 7:00 AM', 'In the Deity room: dressing of the Deities', $g$The curtains stay closed while the Deities are bathed and dressed$g$, null, $g$# In the Deity room after mangala-arati
 
 ##+ The dressing of the Deities
@@ -223,7 +223,7 @@ Then chant the maha-mantra on your beads (japa)$g$, null, $g$# Tulasi arati and 
 > Therefore for our understanding, He is so merciful, He descends as arcā-mūrti.
 >— Srila Prabhupada, Lecture on SB 1.15.27, Los Angeles, 5 December 1973
 > It is not that Kṛṣṇa is stone or Kṛṣṇa is wood or Kṛṣṇa is metal. Kṛṣṇa is always Kṛṣṇa.
->— Srila Prabhupada, Lecture on SB 1.8.21, New York, 13 April 1973$g$, null, false),
+>— Srila Prabhupada, Lecture on SB 1.8.21, New York, 13 April 1973$g$, null, true),
  (50, '7:00 - 7:30 AM', 'Sringara darshan and Guru-puja', $g$The curtains open for darshan of the dressed Deities
 Sringara arati
 Guru-puja: the spiritual master is worshipped while the Guru-puja song is sung$g$, null, $g$# Sringara darshan and Guru-puja
@@ -241,14 +241,14 @@ Guru-puja: the spiritual master is worshipped while the Guru-puja song is sung$g
 >— theharekrishnamovement.org, Sri Guru Carana Padma (Sri Guru Puja)
 
 ##+ The Guru-puja song
-@song Sri Guru Carana Padma$g$, null, false),
+@song Sri Guru Carana Padma$g$, null, true),
  (60, '7:30 - 8:30 AM', 'Srimad-Bhagavatam class', $g$Sit and listen to the Bhagavatam class$g$, null, $g$# Srimad-Bhagavatam class
 
 ##+ Why we hear the Bhagavatam daily
 > By regular attendance in classes on the Bhāgavatam and by rendering of service to the pure devotee, all that is troublesome to the heart is almost completely destroyed, and loving service unto the Personality of Godhead, who is praised with transcendental songs, is established as an irrevocable fact.
 >— Srimad-Bhagavatam 1.2.18, translation (as given at the source, in fragments)
 > These classes of Bhagavad-gītā and Śrīmad-Bhāgavatam as you are now holding must be continued very rigidly.
->— Srila Prabhupada, letter to Yamuna, Gurudasa, Los Angeles, 16 April 1970$g$, null, false),
+>— Srila Prabhupada, letter to Yamuna, Gurudasa, Los Angeles, 16 April 1970$g$, null, true),
  (70, 'About 8:30 AM', 'Breakfast prasadam', $g$Sit in rows for prasadam
 Sing the prasadam songs
 Honor the prasadam$g$, null, $g$# Honoring prasadam
@@ -263,7 +263,7 @@ Honor the prasadam$g$, null, $g$# Honoring prasadam
 
 ##+ The prasadam songs
 @song Sarira Avidya Jala
-@song Maha Prasade Govinde$g$, null, false),
+@song Maha Prasade Govinde$g$, null, true),
  (100, 'EVENING PROGRAM about 6:00 PM', 'Evening Tulasi puja', $g$Bow down (pranam) to Tulasi-devi
 Sing the Tulasi song
 Circumambulate Tulasi-devi$g$, null, $g$# Evening Tulasi puja
@@ -273,7 +273,7 @@ Circumambulate Tulasi-devi$g$, null, $g$# Evening Tulasi puja
 >— Srila Prabhupada, Room Conversation, New York, 4 July 1972
 
 ##+ The Tulasi song
-@song Namo Namah Tulasi Krsna Preyasi$g$, null, false),
+@song Namo Namah Tulasi Krsna Preyasi$g$, null, true),
  (110, '6:30 - 7:30 PM', 'Gaura-arati', $g$The conchshell is blown and the curtains open
 The offerings are made in turn
 The Gaura-arati song is sung with kirtana
@@ -293,19 +293,19 @@ The offerings follow the same order as the morning arati. Open "The order of the
 @song Jaya Jaya Goracander Arotik
 
 ## Prema-dhvani
-The calls of glorification after the kirtana. See "Words and calls you will hear" at the top of this guide.$g$, null, false),
+The calls of glorification after the kirtana. See "Words and calls you will hear" at the top of this guide.$g$, null, true),
  (120, 'After Gaura-arati', 'Evening class and reading', $g$Sit and listen to the class or reading$g$, null, $g$# Evening class and reading
 
 ##+ What happens
 > there is sometimes reading from the Kṛṣṇa Book, and/or singing of bhajans.
 >— harekrsna.com, Evening sadhana (as given at the source, in part)
 > The evening class is on Bhagavad-gītā.
->— harekrsna.com, Evening sadhana$g$, null, false),
+>— harekrsna.com, Evening sadhana$g$, null, true),
  (130, 'About 9:00 PM', 'Closing of the temple', $g$The Deities are put to rest and darshan closes for the day$g$, null, $g$# Closing of the temple
 
 ##+ Sayana seva
 > Finally is Sayana seva, about 9:00, when darsana closes for the day.
->— harekrsna.com, Evening sadhana$g$, null, false),
+>— harekrsna.com, Evening sadhana$g$, null, true),
  (140, 'Sundays', 'The Sunday Love Feast', $g$Kirtan
 Class
 Prasadam$g$, null, $g$# The Sunday Love Feast
@@ -314,6 +314,9 @@ Prasadam$g$, null, $g$# The Sunday Love Feast
 > In every center of our institution, ISKCON, we have arranged for a love feast every Sunday
 >— Srila Prabhupada, Caitanya-caritamrta Adi-lila 9.50, purport (as given at the source, in part)
 > So if you simply come by taking part in this feasting festival, you'll be infected with Kṛṣṇa consciousness.
->— Srila Prabhupada, Sunday Feast lecture, Los Angeles, 19 January 1969$g$, null, false)
+>— Srila Prabhupada, Sunday Feast lecture, Los Angeles, 19 January 1969$g$, null, true)
 ) as v(sort_order,time_text,title,steps,song_titles,details,image_url,published)
 where not exists (select 1 from public.temple_program where title = 'Temple etiquette (before you enter)');
+
+-- If an earlier run of this file left these blocks hidden, show them now.
+update public.temple_program set published = true where sort_order in (5,6,10,20,30,40,50,60,70,100,110,120,130,140) and published = false;

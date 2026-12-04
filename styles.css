@@ -2887,3 +2887,23 @@ body.dark-mode .qc-fill { fill: none; }
   .home-hero { margin-bottom: 0; }
   .toc-content { padding-top: var(--q-out, 0px); }
 }
+
+/* ---- Phones (700px and under): the quote is a slim card in the page flow instead of the big cloud; tap to read all of it. The computer version is untouched. ---- */
+@media (max-width: 700px) {
+  .home-hero { margin-bottom: 0; padding-bottom: 28px; flex-wrap: wrap; align-content: center; }
+  .home-hero .section-inner { flex: 0 0 100%; }
+  .home-hero .quote-fun-card {
+    flex: 0 0 auto; position: relative; left: auto; right: auto; bottom: auto; transform: none; width: calc(100% - 32px); max-width: 520px;
+    margin: 18px auto 0; padding: 12px 16px 12px 18px; isolation: auto; text-align: left;
+    background: rgba(255, 252, 240, .92); border-left: 4px solid var(--maroon); border-radius: 10px; box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+    cursor: pointer; display: block; color: #2a0f18; text-shadow: none;
+  }
+  .home-hero .quote-fun-card * { text-shadow: none; }
+  .home-hero .quote-fun-card:hover { transform: none; }
+  .home-hero .quote-fun-card .qc-shape, .home-hero .quote-fun-card .qc-mark { display: none; }
+  .home-hero .quote-fun-sticker { margin: 0 0 4px; padding: 0; color: var(--maroon); opacity: 1; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; transform: none; }
+  .home-hero .quote-fun-text { padding: 0; font-size: 15px; line-height: 1.4; text-align: left; color: #2a0f18; background: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .home-hero .quote-fun-card.qf-open .quote-fun-text { -webkit-line-clamp: unset; display: block; overflow: visible; }
+  .home-hero .quote-fun-source { position: static; float: none; width: auto; margin: 6px 0 0; padding: 0; text-indent: 0; font-size: 13px; text-align: left; transform: none; }
+  .home-hero .quote-fun-card:not(.qf-open)::after { content: "Tap to read all"; font-family: inherit; display: block; position: static; background: none; opacity: .7; margin-top: 4px; font-size: 12px; color: var(--maroon); width: auto; height: auto; }
+}

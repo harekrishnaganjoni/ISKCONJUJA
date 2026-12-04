@@ -374,6 +374,7 @@
       hero.style.setProperty("--q-in", Math.round(h * 0.75) + "px");
     }
     size();
+    if (!box._tap) { box._tap = true; box.addEventListener("click", function (e) { if (window.matchMedia("(max-width: 700px)").matches && !e.target.closest("a")) { box.classList.toggle("qf-open"); } }); }
     if (!box._placed) { box._placed = true; window.addEventListener("resize", size); window.addEventListener("load", size); }
   }
 

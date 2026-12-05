@@ -75,7 +75,43 @@
     if (!b) { b = document.createElement("div"); b.id = "sb-printbar"; b.innerHTML = '<span id="sb-pcount"></span><button type="button" id="sb-pgo">Print the list</button><button type="button" id="sb-pall">Add all shown</button><button type="button" id="sb-pclr">Clear</button>'; document.body.appendChild(b); }
     b.style.display = n ? "flex" : "none"; document.getElementById("sb-pcount").textContent = n + " song" + (n === 1 ? "" : "s") + " in your print list";
   }
-  function helpers() { return { T: T, lines: lines, getTr: getTr, pref: pref }; }
+
+  // ---- print: a temple-guide block becomes a list of whole blocks (paragraph, quote, table, list ...) for the paginator
+  function docItem(p) { return { kind: "doc", title: p.title, time: p.time_text || "", steps: p.steps || "", details: p.details || "", image: p.image_url || "", id: p.id }; }
+  function docBlocks(d) {
+    var out = [], st = String(d.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
+    if (d.image) out.push({ h: '<img class="pp-doc-img" src="' + esc(d.image) + '" alt="">' });
+    if (st.length) out.push({ h: '<ol class="pp-ol">' + st.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" });
+    var ls = String(d.details || "").replace(/\r/g, "").trim().split("\n");
+    if (/^#\s+/.test(ls[0])) ls.shift();
+    function walk(ls) {
+      var i = 0;
+      while (i < ls.length) {
+        var L = ls[i];
+        if (/^##\+?\s+/.test(L)) { out.push({ h: '<h3 class="pp-sub">' + T(L.replace(/^##\+?\s+/, "")) + "</h3>", keepNext: true }); i++; }
+        else if (/^\|/.test(L)) {
+          var rows = []; while (i < ls.length && /^\|/.test(ls[i])) { rows.push(ls[i].replace(/^\|\s*/, "").split("|").map(function (c) { return c.trim(); })); i++; }
+          out.push({ h: '<table class="pp-tab">' + rows.map(function (r, k) { return "<tr>" + r.map(function (c) { return (k === 0 ? "<th>" : "<td>") + T(c) + (k === 0 ? "</th>" : "</td>"); }).join("") + "</tr>"; }).join("") + "</table>" });
+        } else if (/^@both\s*$/.test(L)) {
+          i++; var cols = [], cur = null;
+          while (i < ls.length && !/^@endboth\s*$/.test(ls[i])) { var cm = /^@(left|right)\s*(.*)$/.exec(ls[i]); if (cm) { cur = { head: cm[2], lines: [] }; cols.push(cur); } else if (cur) cur.lines.push(ls[i]); i++; }
+          i++;
+          out.push({ h: '<div class="pp-cols">' + cols.map(function (c) { return "<div><h4>" + T(c.head) + "</h4>" + c.lines.filter(function (x) { return x.trim(); }).map(function (x) { return '<p class="pp-p">' + T(x) + "</p>"; }).join("") + "</div>"; }).join("") + "</div>" });
+        } else if (/^@song\s+/.test(L)) { var sg = byTitle(L.replace(/^@song\s+/, "").trim()); i++; if (sg) out.push({ song: sg }); }
+        else if (/^>/.test(L)) {
+          var qt = [], src = ""; while (i < ls.length && /^>/.test(ls[i])) { var x = ls[i].replace(/^>\s?/, ""); if (/^[\u2014\u2013-]\s*/.test(x) && qt.length) src = x.replace(/^[\u2014\u2013-]\s*/, ""); else qt.push(x); i++; }
+          out.push({ h: '<blockquote class="pp-q">' + T(qt.join(" ")) + (src ? "<cite>&mdash; " + T(src) + "</cite>" : "") + "</blockquote>" });
+        } else if (/^-\s+/.test(L)) {
+          var it = []; while (i < ls.length && /^-\s+/.test(ls[i])) { it.push(ls[i].replace(/^-\s+/, "")); i++; }
+          out.push({ h: '<ul class="pp-ul">' + it.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ul>" });
+        } else if (!L.trim()) { i++; }
+        else { var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song\s|@both|>|-\s|##)/.test(ls[i])) { para.push(ls[i]); i++; } out.push({ h: '<p class="pp-p">' + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>" }); }
+      }
+    }
+    walk(ls);
+    return out;
+  }
+  function helpers() { return { T: T, lines: lines, getTr: getTr, pref: pref, docBlocks: docBlocks }; }
   document.addEventListener("click", function (e) {
     var one = e.target.closest("[data-print-one]"); if (one) { var s1 = byId[one.getAttribute("data-print-one")]; if (s1 && window.SBPrint) window.SBPrint.open([s1], helpers()); return; }
     if (e.target.id === "sb-pgo") { var ps = pickedSongs(); if (ps.length && window.SBPrint) window.SBPrint.open(ps, helpers()); }
@@ -229,10 +265,10 @@
   window.addEventListener("beforeprint", function () { if (!wasOpen.length) openAllIn(list); });
   list.addEventListener("click", function (e) {
     var pb = e.target.closest("[data-print-block]"); if (!pb) return;
-    e.preventDefault(); printScope(pb.closest(".sb-block"));
+    e.preventDefault(); var bid = pb.closest(".sb-block").id.replace("sbp-", ""), row = program.filter(function (x) { return String(x.id) === bid; })[0]; if (row && window.SBPrint) window.SBPrint.open([docItem(row)], helpers()); else printScope(pb.closest(".sb-block"));
   });
   list.addEventListener("click", function (e) {
-    if (e.target.closest("[data-print-all]")) { e.preventDefault(); printScope(null); }
+    if (e.target.closest("[data-print-all]")) { e.preventDefault(); if (window.SBPrint) window.SBPrint.open(ordered().map(docItem), helpers()); else printScope(null); }
   });
   list.addEventListener("toggle", function (e) {
     if (!side || !e.target.classList || !e.target.classList.contains("sb-block")) return;

@@ -580,3 +580,4 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .sb-cards > .sb-block > summary .sb-time { margin: 0; font-size: 11px; min-width: 0; text-transform: uppercase; letter-spacing: .04em; }
 .sb-cards > .sb-block > summary .sb-bt { font-size: 14px; line-height: 1.25; padding-right: 14px; }
 @media print { .sb-cards { display: block; } }
+.sb-cards { grid-template-columns: 1fr !important; }

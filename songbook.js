@@ -148,7 +148,7 @@
       var steps = String(p.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var sg = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean);
       return '<details class="sb-prog sb-block" id="sbp-' + esc(p.id) + '"><summary><span class="sb-time">' + T(p.time_text || "") + '</span><span class="sb-bt">' + T(p.title) + "</span></summary><div class=\"sb-pbody\"><p class=\"sb-editrow\"><button type=\"button\" class=\"sb-pbtn\" data-print-block=\"1\">Print this block</button> " + editLink("Edit this block") + "</p>" + noWhy(p) +
-        (steps.length ? "<ol>" + steps.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : "") + detailsHtml(p) +
+        (steps.length ? '<ol class="sb-printsteps">' + steps.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : "") + detailsHtml(p) +
         sg.map(function (s) { return cardHtml(s, false); }).join("") + "</div></details>";
     }).join("");
   }
@@ -184,7 +184,8 @@
     if (q.trim()) return "";
     if (tab === "program" && program.length) {
       var o = ordered(), gen = o.filter(function (p) { return !/\d/.test(p.time_text || "") || (window.PROGORDER && window.PROGORDER.minutes(p.time_text) < 0); }), day = o.filter(function (p) { return gen.indexOf(p) < 0; });
-      function li(p) { return '<li><a href="#sbp-' + esc(p.id) + '" data-jump="sbp-' + esc(p.id) + '">' + (p.time_text && day.indexOf(p) >= 0 ? '<small>' + T(p.time_text.replace(/^[A-Z ]*(?=\d)/, "").replace(/\s*\(.*$/, "")) + "</small> " : "") + T(p.title) + "</a></li>"; }
+      function stepsOf(p) { var o = document.getElementById('sbp-' + p.id); if (!o || !o.open) return ''; var st = String(p.steps || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); return st.length ? '<ol class="sb-sidesteps">' + st.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ol>' : ''; }
+      function li(p) { return '<li><a href="#sbp-' + esc(p.id) + '" data-jump="sbp-' + esc(p.id) + '">' + (p.time_text && day.indexOf(p) >= 0 ? '<small>' + T(p.time_text.replace(/^[A-Z ]*(?=\d)/, "").replace(/\s*\(.*$/, "")) + "</small> " : "") + T(p.title) + "</a>" + stepsOf(p) + "</li>"; }
       return "<h4>General</h4><ul>" + gen.map(li).join("") + "</ul><h4>Through the day</h4><ul>" + day.map(li).join("") + "</ul>";
     }
     if (tab === "temple") {
@@ -233,6 +234,10 @@
   list.addEventListener("click", function (e) {
     if (e.target.closest("[data-print-all]")) { e.preventDefault(); printScope(null); }
   });
+  list.addEventListener("toggle", function (e) {
+    if (!side || !e.target.classList || !e.target.classList.contains("sb-block")) return;
+    var top = side.scrollTop, sh = sideHtml(); if (sh) { var dd = side.querySelector("details"), op = dd ? dd.open : true; side.innerHTML = '<details class="sb-sidebox"' + (op ? " open" : "") + '><summary>Jump to</summary>' + sh + "</details>"; side.scrollTop = top; }
+  }, true);
   if (side) side.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return; e.preventDefault();
     var el = a.getAttribute("data-jump") ? document.getElementById(a.getAttribute("data-jump")) : list.querySelector('details.sb-card[data-id="' + a.getAttribute("data-jumpsong") + '"]');

@@ -571,3 +571,12 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 @media print { .sb-sidesteps { display: none; } }
 .sb-printsteps { display: none; }
 @media print { .sb-printsteps { display: block !important; margin: 4px 0 8px; padding-left: 20px; } }
+
+.sb-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; align-items: start; }
+.sb-cards > .sb-block { margin: 0; }
+.sb-cards > .sb-block[open] { grid-column: 1 / -1; }
+.sb-cards > .sb-block > summary { flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; min-height: 64px; position: relative; }
+.sb-cards > .sb-block > summary::before { position: absolute; right: 10px; top: 10px; }
+.sb-cards > .sb-block > summary .sb-time { margin: 0; font-size: 11px; min-width: 0; text-transform: uppercase; letter-spacing: .04em; }
+.sb-cards > .sb-block > summary .sb-bt { font-size: 14px; line-height: 1.25; padding-right: 14px; }
+@media print { .sb-cards { display: block; } }

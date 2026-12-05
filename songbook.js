@@ -144,13 +144,13 @@
   function ordered() { return window.PROGORDER ? window.PROGORDER(program) : program; }
   function viewProgram() {
     if (!program.length) return '<p class="sb-empty">The temple program guide is being prepared.</p>';
-    return '<p class="sb-lead">Tap a block to open it. General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p><p class="sb-allbtns"><button type="button" data-all="open">Open all</button> <button type="button" data-all="close">Close all</button> <button type="button" data-print-all="1">Print everything shown</button></p>' + ordered().map(function (p) {
+    return '<p class="sb-lead">Tap a block to open it. General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p><p class="sb-allbtns"><button type="button" data-all="open">Open all</button> <button type="button" data-all="close">Close all</button> <button type="button" data-print-all="1">Print everything shown</button></p><div class="sb-cards">' + ordered().map(function (p) {
       var steps = String(p.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var sg = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean);
       return '<details class="sb-prog sb-block" id="sbp-' + esc(p.id) + '"><summary><span class="sb-time">' + T(p.time_text || "") + '</span><span class="sb-bt">' + T(p.title) + "</span></summary><div class=\"sb-pbody\"><p class=\"sb-editrow\"><button type=\"button\" class=\"sb-pbtn\" data-print-block=\"1\">Print this block</button> " + editLink("Edit this block") + "</p>" + noWhy(p) +
         (steps.length ? '<ol class="sb-printsteps">' + steps.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : "") + detailsHtml(p) +
         sg.map(function (s) { return cardHtml(s, false); }).join("") + "</div></details>";
-    }).join("");
+    }).join("") + "</div>";
   }
   function viewTemple() {
     var a = songs.filter(function (s) { return s.section === "pranama"; }), b = songs.filter(function (s) { return s.section === "temple"; });

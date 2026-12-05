@@ -2910,3 +2910,6 @@ body.dark-mode .qc-fill { fill: none; }
 
 .ad-box { max-width: 900px; margin: 24px auto; padding: 0 16px; text-align: center; min-height: 0; }
 .ad-box small { display: block; font-size: 11px; opacity: .6; margin-bottom: 4px; }
+
+.ad-menu { margin: 16px 0 0; padding: 0; max-width: 100%; }
+@media (max-width: 1100px) { .ad-menu { display: none; } }

@@ -2913,3 +2913,11 @@ body.dark-mode .qc-fill { fill: none; }
 
 .ad-menu { margin: 16px 0 0; padding: 0; max-width: 100%; }
 @media (max-width: 1100px) { .ad-menu { display: none; } }
+
+/* event cards: the call-to-action sits at the bottom of every card, on one line across the row */
+.event-cards { align-items: stretch; }
+.event-cards > .card { display: flex; flex-direction: column; }
+.event-cards > .card > .button { margin-top: auto; align-self: flex-start; }
+.event-cards > .card > [data-signup-weekly], .event-cards > .card > [data-signup-event] { margin-top: auto; }
+.event-cards > .card > [data-signup-weekly] + .button, .event-cards > .card > [data-signup-event] + .button { margin-top: 10px; }
+.event-cards > .card > .sun-fold { margin-bottom: 12px; }

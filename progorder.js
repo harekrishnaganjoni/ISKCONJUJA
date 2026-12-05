@@ -2,6 +2,7 @@
 (function () {
   function minutes(t) {
     t = String(t || "");
+    if (/^\s*after gaura/i.test(t)) return 1200;
     var all = t.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/gi) || [];
     var parts = [];
     all.forEach(function (m) {

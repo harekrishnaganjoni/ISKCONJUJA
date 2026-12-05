@@ -137,19 +137,19 @@
     parts.push(cur);
     parts.forEach(function (x) {
       if (x.head === null) h += blockHtml(x.lines);
-      else h += '<details class="sb-sub sb-sec"' + (x.open ? " open" : "") + "><summary>" + T(x.head) + "</summary>" + blockHtml(x.lines) + "</details>";
+      else h += '<details class="sb-sub sb-sec"' + "" + "><summary>" + T(x.head) + "</summary>" + blockHtml(x.lines) + "</details>";
     });
     return '<details class="sb-sub sb-det" open><summary>' + T(title) + "</summary>" + h + "</details>";
   }
   function ordered() { return window.PROGORDER ? window.PROGORDER(program) : program; }
   function viewProgram() {
     if (!program.length) return '<p class="sb-empty">The temple program guide is being prepared.</p>';
-    return '<p class="sb-lead">Follow the day step by step. General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p>' + ordered().map(function (p) {
+    return '<p class="sb-lead">Tap a block to open it. General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p><p class="sb-allbtns"><button type="button" data-all="open">Open all</button> <button type="button" data-all="close">Close all</button></p>' + ordered().map(function (p) {
       var steps = String(p.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var sg = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean);
-      return '<section class="sb-prog" id="sbp-' + esc(p.id) + '"><div class="sb-time">' + T(p.time_text || "") + "</div><div class=\"sb-pbody\"><h3>" + T(p.title) + editLink("Edit this block") + "</h3>" + noWhy(p) +
+      return '<details class="sb-prog sb-block" id="sbp-' + esc(p.id) + '"><summary><span class="sb-time">' + T(p.time_text || "") + '</span><span class="sb-bt">' + T(p.title) + "</span></summary><div class=\"sb-pbody\"><p class=\"sb-editrow\">" + editLink("Edit this block") + "</p>" + noWhy(p) +
         (steps.length ? "<ol>" + steps.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : "") + detailsHtml(p) +
-        sg.map(function (s) { return cardHtml(s, false); }).join("") + "</div></section>";
+        sg.map(function (s) { return cardHtml(s, false); }).join("") + "</div></details>";
     }).join("");
   }
   function viewTemple() {
@@ -193,6 +193,11 @@
     }
     return "";
   }
+  list.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-all]"); if (!b) return;
+    var o = b.getAttribute("data-all") === "open";
+    list.querySelectorAll("details.sb-block, details.sb-sec").forEach(function (d) { d.open = o; });
+  });
   if (side) side.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return; e.preventDefault();
     var el = a.getAttribute("data-jump") ? document.getElementById(a.getAttribute("data-jump")) : list.querySelector('details.sb-card[data-id="' + a.getAttribute("data-jumpsong") + '"]');

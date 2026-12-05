@@ -84,3 +84,8 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 - Two things at once shown side by side (@both); admin-only "Edit this block" links and "no explanation yet" hint.
 - SQL 42 (seven aratis + side-by-side) and SQL 43 (How to use this guide, Prema-dhvani block, owner-dictated Mangala-arati / Tulasi arati / Sringara / Bhagavatam sequences, caranamrta quote). Order: 39 > import songs > 41 > 42 > 43.
 - TEXT GAPS (owner to supply): Sri Namamrta reading, meanings of remaining prema-dhvani terms (astottara-sata, ananta-koti, dhama names, Yamuna, Ganga, Bhakti-devi etc.), why we sing before prasadam. SQL 45 added SB 1.2.4 + 1.2.18, paramahamsa/parivrajakacarya/Visnupada/namacarya quotes, Raja-bhoga (Yasomati Nandana), Sayana (Radhe Jaya Jaya = Sri Radhika Stava).
+
+## 5 Dec: Songs & Prayers compact + future app
+- Temple program blocks are now collapsed rows (time + title); tap to open; "Open all / Close all"; side menu opens the block.
+- AdSense: ads.txt added; ads only via ads-config.js slot numbers (public pages, above footer or bottom of side menu), Auto ads OFF. TODO when owner sends slot numbers: consent banner + privacy note.
+- OWNER PLAN: Songs/Prayers/Temple guide to become a true app (online + offline, like Gitabase Reader, more comprehensive). Keep data in Supabase tables (songbook, temple_program) read through one loader so it can later be cached (service worker + IndexedDB / app wrapper). Do not hard-code content in pages.

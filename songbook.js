@@ -144,10 +144,10 @@
   function ordered() { return window.PROGORDER ? window.PROGORDER(program) : program; }
   function viewProgram() {
     if (!program.length) return '<p class="sb-empty">The temple program guide is being prepared.</p>';
-    return '<p class="sb-lead">Tap a block to open it. General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p><p class="sb-allbtns"><button type="button" data-all="open">Open all</button> <button type="button" data-all="close">Close all</button></p>' + ordered().map(function (p) {
+    return '<p class="sb-lead">Tap a block to open it. General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p><p class="sb-allbtns"><button type="button" data-all="open">Open all</button> <button type="button" data-all="close">Close all</button> <button type="button" data-print-all="1">Print everything shown</button></p>' + ordered().map(function (p) {
       var steps = String(p.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var sg = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean);
-      return '<details class="sb-prog sb-block" id="sbp-' + esc(p.id) + '"><summary><span class="sb-time">' + T(p.time_text || "") + '</span><span class="sb-bt">' + T(p.title) + "</span></summary><div class=\"sb-pbody\"><p class=\"sb-editrow\">" + editLink("Edit this block") + "</p>" + noWhy(p) +
+      return '<details class="sb-prog sb-block" id="sbp-' + esc(p.id) + '"><summary><span class="sb-time">' + T(p.time_text || "") + '</span><span class="sb-bt">' + T(p.title) + "</span></summary><div class=\"sb-pbody\"><p class=\"sb-editrow\"><button type=\"button\" class=\"sb-pbtn\" data-print-block=\"1\">Print this block</button> " + editLink("Edit this block") + "</p>" + noWhy(p) +
         (steps.length ? "<ol>" + steps.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : "") + detailsHtml(p) +
         sg.map(function (s) { return cardHtml(s, false); }).join("") + "</div></details>";
     }).join("");
@@ -197,6 +197,41 @@
     var b = e.target.closest("[data-all]"); if (!b) return;
     var o = b.getAttribute("data-all") === "open";
     list.querySelectorAll("details.sb-block, details.sb-sec").forEach(function (d) { d.open = o; });
+  });
+
+  // ---- printing: any part or the whole page; closed sections are opened for the printout and put back afterwards
+  var printHead = document.createElement("div");
+  printHead.className = "sb-printhead";
+  printHead.innerHTML = '<img src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"><div><div class="sb-ph1">ISKCON Juja</div><div class="sb-ph2">Founder-Acharya of the International Society for Krishna Consciousness<br><strong>His Divine Grace A.C. Bhaktivedanta Swami Prabhupada</strong></div></div>';
+  var printFoot = document.createElement("div");
+  printFoot.className = "sb-printfoot";
+  printFoot.textContent = "Hare Krishna Hare Krishna Krishna Krishna Hare Hare \u00b7 Hare Rama Hare Rama Rama Rama Hare Hare";
+  document.body.insertBefore(printHead, document.body.firstChild);
+  document.body.appendChild(printFoot);
+  var wasOpen = [];
+  function openAllIn(root) {
+    wasOpen = [];
+    root.querySelectorAll("details").forEach(function (d) { wasOpen.push([d, d.open]); d.open = true; });
+  }
+  function restore() {
+    wasOpen.forEach(function (x) { x[0].open = x[1]; });
+    wasOpen = [];
+    document.body.removeAttribute("data-printing");
+    list.querySelectorAll(".sb-print-target").forEach(function (e) { e.classList.remove("sb-print-target"); });
+  }
+  function printScope(target) {
+    if (target) { document.body.setAttribute("data-printing", "part"); target.classList.add("sb-print-target"); openAllIn(target); }
+    else { document.body.setAttribute("data-printing", "all"); openAllIn(list); }
+    setTimeout(function () { window.print(); }, 150);
+  }
+  window.addEventListener("afterprint", restore);
+  window.addEventListener("beforeprint", function () { if (!wasOpen.length) openAllIn(list); });
+  list.addEventListener("click", function (e) {
+    var pb = e.target.closest("[data-print-block]"); if (!pb) return;
+    e.preventDefault(); printScope(pb.closest(".sb-block"));
+  });
+  list.addEventListener("click", function (e) {
+    if (e.target.closest("[data-print-all]")) { e.preventDefault(); printScope(null); }
   });
   if (side) side.addEventListener("click", function (e) {
     var a = e.target.closest("a"); if (!a) return; e.preventDefault();

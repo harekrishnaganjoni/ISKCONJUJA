@@ -89,3 +89,4 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 - Temple program blocks are now collapsed rows (time + title); tap to open; "Open all / Close all"; side menu opens the block.
 - AdSense: ads.txt added; ads only via ads-config.js slot numbers (public pages, above footer or bottom of side menu), Auto ads OFF. TODO when owner sends slot numbers: consent banner + privacy note.
 - OWNER PLAN: Songs/Prayers/Temple guide to become a true app (online + offline, like Gitabase Reader, more comprehensive). Keep data in Supabase tables (songbook, temple_program) read through one loader so it can later be cached (service worker + IndexedDB / app wrapper). Do not hard-code content in pages.
+- Printing: every temple-guide block has Print this block; Print everything shown; browser print (Ctrl+P) opens all sections; print header (Srila Prabhupada) and maha-mantra footer on every page. Songs print via the existing print list.

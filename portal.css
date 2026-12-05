@@ -536,3 +536,28 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .sb-allbtns button { font-size: 13px; padding: 4px 10px; border-radius: 8px; border: 1px solid rgba(128, 0, 32, .3); background: transparent; color: inherit; cursor: pointer; }
 .sb-sec > summary { font-size: .95em; }
 @media (max-width: 520px) { .sb-block > summary { flex-wrap: wrap; gap: 2px 8px; } .sb-block .sb-time { min-width: 0; } }
+
+.sb-printhead, .sb-printfoot { display: none; }
+.sb-pbtn { font-size: 12px; padding: 3px 9px; border-radius: 8px; border: 1px solid rgba(128, 0, 32, .3); background: transparent; color: inherit; cursor: pointer; }
+@media print {
+  @page { margin: 14mm; }
+  body { background: #fff !important; color: #000 !important; }
+  .ph, .gc-top, .gc-banner, .site-header, .nav-container, .menu-drawer, #mobile-nav-drawer, footer, .footer, .sb-tabs, #sb-tabs, #sb-search, .sb-opts, .sb-side, .sb-allbtns, .sb-editrow, .sb-lead, #sb-printbar, .sb-acts, h1 { display: none !important; }
+  .sb-printhead { display: flex !important; gap: 12px; align-items: center; margin: 0 0 10px; border-bottom: 1px solid #000; padding-bottom: 6px; }
+  .sb-printhead img { width: 90px; height: auto; }
+  .sb-ph1 { font-weight: 700; font-size: 16px; }
+  .sb-ph2 { font-size: 11px; }
+  .sb-printfoot { display: block !important; position: fixed; left: 0; right: 0; bottom: 0; background: #fff; text-align: center; font-size: 9px; border-top: 1px solid #000; padding-top: 3px; }
+  body { padding-bottom: 20px; }
+  .sb-layout { display: block !important; }
+  body[data-printing="part"] .sb-block:not(.sb-print-target) { display: none !important; }
+  .sb-block { border: 0 !important; background: none !important; break-inside: auto; margin: 0 0 10px !important; }
+  .sb-block > summary { padding: 0 !important; font-size: 15px; border-bottom: 1px solid #999; }
+  .sb-block > summary::before { content: "" !important; }
+  .sb-block .sb-pbody { padding: 4px 0 0 !important; }
+  .sb-block .sb-det > summary { display: none; }
+  details > summary { list-style: none; }
+  details > summary::-webkit-details-marker { display: none; }
+  .sb-card, .sb-q, .sb-cols, table { break-inside: avoid; }
+  * { background-image: none !important; box-shadow: none !important; }
+}

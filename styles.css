@@ -2907,3 +2907,6 @@ body.dark-mode .qc-fill { fill: none; }
   .home-hero .quote-fun-source { position: static; float: none; width: auto; margin: 6px 0 0; padding: 0; text-indent: 0; font-size: 13px; text-align: left; transform: none; }
   .home-hero .quote-fun-card:not(.qf-open)::after { content: "Tap to read all"; font-family: inherit; display: block; position: static; background: none; opacity: .7; margin-top: 4px; font-size: 12px; color: var(--maroon); width: auto; height: auto; }
 }
+
+.ad-box { max-width: 900px; margin: 24px auto; padding: 0 16px; text-align: center; min-height: 0; }
+.ad-box small { display: block; font-size: 11px; opacity: .6; margin-bottom: 4px; }

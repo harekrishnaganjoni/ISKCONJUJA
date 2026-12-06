@@ -7,38 +7,45 @@
   var H = null, root = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
 
-  function blocksFor(s, o, sub) { // [{h: html, keepNext}] in reading order
-    var b = [], T = H.T, tr = o.tr;
-    if (s.kind === "doc") return docFor(s, o);
-    b.push({ h: '<' + (sub ? "h3" : "h2") + ' class="' + (sub ? "pp-sub" : "pp-title") + '">' + T(s.title) + (o.trOnly ? " (translation)" : "") + "</" + (sub ? "h3" : "h2") + ">", keepNext: true, top: !sub });
-    var meta = [s.author, s.official_name, s.book, s.note].filter(Boolean);
-    if (meta.length && !sub && !o.trOnly) b.push({ h: '<p class="pp-meta">' + meta.map(T).join("<br>") + "</p>", keepNext: true, top: true });
-    if (s.intro && !o.trOnly) b.push({ h: '<p class="pp-intro">' + H.lines(s.intro) + "</p>", keepNext: true, top: true });
-    var any = false;
+  function metaOf(s) { // line 1: name (+ section); line 2: author and names; line 3: book and note
+    var T = H.T, book = s.book || "", sect = "", mm = /\(Section:\s*([^)]*)\)/.exec(book);
+    if (mm) { sect = mm[1].trim(); book = book.replace(mm[0], "").trim(); }
+    return { sect: sect, l2: [s.author, s.official_name].filter(Boolean).map(T).join(" · "), l3: [book, s.note].filter(Boolean).map(T).join(" · ") };
+  }
+  function songSec(s, o, sub) { // {kind:"song", head, blocks[]}: the title block is centred and never in a column
+    var T = H.T, tr = o.tr, meta = metaOf(s), head = "";
+    if (sub) head = '<h3 class="pp-sub">' + T(s.title) + (o.trOnly ? " (translation)" : "") + "</h3>";
+    else {
+      head = '<h2 class="pp-title">' + T(s.title) + (o.trOnly ? " (translation)" : "") + (meta.sect && !o.trOnly ? ' <span class="pp-sect">· ' + T(meta.sect) + "</span>" : "") + "</h2>";
+      if (!o.trOnly) { if (meta.l2) head += '<p class="pp-meta">' + meta.l2 + "</p>"; if (meta.l3) head += '<p class="pp-meta">' + meta.l3 + "</p>"; }
+      if (s.intro && !o.trOnly) head += '<p class="pp-intro">' + H.lines(s.intro) + "</p>";
+    }
+    var b = [], any = false;
     s._st.forEach(function (x) {
-      var t = H.getTr(x.tr);
-      var h = o.trOnly ? "" : '<div class="pp-stz">' + (x.n ? '<span class="pp-n">' + esc(x.n) + "</span>" : "") + '<div class="pp-text">' + H.lines(x.text) + "</div></div>";
-      if (o.trOnly) { if (t) h = '<div class="pp-stz">' + (x.n ? '<span class="pp-n">' + esc(x.n) + "</span>" : "") + '<div class="pp-text pp-trtext">' + T(t) + "</div></div>"; else return; }
-      else if (tr === "verse" && t) { h += '<p class="pp-tr">' + T(t) + "</p>"; any = true; }
-      b.push({ h: h });
+      var t = H.getTr(x.tr), h;
+      if (o.trOnly) { if (!t) return; h = '<div class="pp-stz">' + (x.n ? '<span class="pp-n">' + esc(x.n) + "</span>" : "") + '<div class="pp-text pp-trtext">' + T(t) + "</div></div>"; }
+      else { h = '<div class="pp-stz">' + (x.n ? '<span class="pp-n">' + esc(x.n) + "</span>" : "") + '<div class="pp-text">' + H.lines(x.text) + "</div></div>"; if (tr === "verse" && t) { h += '<p class="pp-tr">' + T(t) + "</p>"; any = true; } }
+      b.push(h);
     });
+    var nst = b.length;
     if (!o.trOnly && tr !== "off" && (tr === "whole" || !any)) {
       var w = H.getTr(s.tr_all) || s.translation_text || (tr === "whole" ? s._st.map(function (x) { return H.getTr(x.tr) ? (x.n ? x.n + ") " : "") + H.getTr(x.tr) : ""; }).filter(Boolean).join("\n") : "");
-      if (w) b.push({ h: '<p class="pp-tr pp-whole"><strong>Translation</strong><br>' + T(w).replace(/\n/g, "<br>") + "</p>" });
+      if (w) b.push('<p class="pp-tr pp-whole"><strong>Translation</strong><br>' + T(w).replace(/\n/g, "<br>") + "</p>");
     }
-    if (!o.trOnly && o.extras && s.wfw && s.wfw.length) b.push({ h: '<p class="pp-tr"><strong>Word for word</strong></p>' + s.wfw.map(function (w) { return '<p class="pp-tr">' + (w.n ? esc(w.n) + ") " : "") + T(w.text) + "</p>"; }).join("") });
-    if (!o.trOnly && o.extras && s.purport) splitSentences(s.purport).forEach(function (c, i) { b.push({ h: '<p class="pp-tr">' + (i === 0 ? "<strong>Purport</strong><br>" : "") + T(c) + "</p>" }); });
-    return b;
+    if (!o.trOnly && o.extras && s.wfw && s.wfw.length) b.push('<p class="pp-tr"><strong>Word for word</strong></p>' + s.wfw.map(function (w) { return '<p class="pp-tr">' + (w.n ? esc(w.n) + ") " : "") + T(w.text) + "</p>"; }).join(""));
+    if (!o.trOnly && o.extras && s.purport) splitSentences(s.purport).forEach(function (c, i) { b.push('<p class="pp-tr">' + (i === 0 ? "<strong>Purport</strong><br>" : "") + T(c) + "</p>"); });
+    return { kind: "song", sub: !!sub, head: head, blocks: b, nst: nst, plain: nst === b.length };
   }
-  function docFor(d, o) { // a temple-guide block: blocks come from the page (helpers.docBlocks)
-    var out = [], T = H.T;
-    out.push({ h: '<h2 class="pp-title">' + T(d.title) + "</h2>", keepNext: true, top: true });
-    if (d.time) out.push({ h: '<p class="pp-meta">' + T(d.time) + "</p>", keepNext: true, top: true });
+  function docSecs(d, o) { // a temple-guide block: text sections and song sections, in order
+    var T = H.T, out = [], cur = { kind: "text", head: '<h2 class="pp-title">' + T(d.title) + "</h2>" + (d.time ? '<p class="pp-meta">' + T(d.time) + "</p>" : ""), blocks: [] };
+    function flush() { if (cur && (cur.blocks.length || cur.head)) out.push(cur); cur = null; }
     H.docBlocks(d).forEach(function (b) {
-      if (b.song) blocksFor(b.song, o, true).forEach(function (x) { out.push(x); }); else out.push(b);
+      if (b.song) { flush(); out.push(songSec(b.song, o, true)); }
+      else { if (!cur) cur = { kind: "text", head: "", blocks: [] }; cur.blocks.push(b); }
     });
-    return out;
+    flush(); return out;
   }
+  function secsFor(item, o) { return item.kind === "doc" ? docSecs(item, o) : [songSec(item, o, false)]; }
   function splitSentences(t) { var out = [], cur = ""; String(t).split(/(?<=[.!?”"])\s+/).forEach(function (x) { if ((cur + " " + x).length > 600 && cur) { out.push(cur); cur = x; } else cur = cur ? cur + " " + x : x; }); if (cur) out.push(cur); return out; }
 
   function header(scale) { // two short lines, picture of Srila Prabhupada larger than the logo
@@ -57,64 +64,134 @@
     m.innerHTML = "<style>#sb-measure .pp{width:" + size[0] + "mm;height:" + size[1] + "mm}</style>";
     document.body.appendChild(m);
     var booklet = o.mode === "booklet", useHead = o.title && !booklet, canTwo = size[0] >= 190;
-    var pages = []; // finished page elements (cover pages included)
-    var objs = [];  // page objects of the text pages, in order
-    function mkPage(fs, nc, hs, hdr) {
-      var p = document.createElement("div"); p.className = "pp"; p.style.fontSize = fs + "pt";
-      p.innerHTML = '<div class="pp-in">' + (hdr ? header(hs) : "") + '<div class="pp-ttl"></div><div class="pp-body"></div></div><div class="pp-foot"></div>';
-      var body = p.querySelector(".pp-body"), cols = [];
-      for (var i = 0; i < nc; i++) { var c = document.createElement("div"); c.className = "pp-col"; body.appendChild(c); cols.push(c); }
-      m.appendChild(p);
-      return { el: p, top: p.querySelector(".pp-ttl"), cols: cols, ci: 0, fs: fs, nc: nc, items: [] };
-    }
-    function tryAdd(pg, h) { // put a block into the current column, else the next one; false = page is full
-      for (;;) {
-        var col = pg.cols[pg.ci], d = document.createElement("div"); d.innerHTML = h; col.appendChild(d);
-        if (col.scrollHeight <= col.clientHeight + 1) { pg.items.push(h); return true; }
-        col.removeChild(d);
-        if (!col.children.length) { col.appendChild(d); pg.items.push(h); return true; } // bigger than a whole column: accept
-        if (pg.ci + 1 < pg.nc) { pg.ci++; continue; }
-        return false;
-      }
-    }
-    function snap(pg) { return { ci: pg.ci, items: pg.items.slice(), cols: pg.cols.map(function (c) { return c.innerHTML; }), top: pg.top.innerHTML }; }
-    function restore(pg, s) { pg.ci = s.ci; pg.items = s.items.slice(); pg.cols.forEach(function (c, i) { c.innerHTML = s.cols[i]; }); pg.top.innerHTML = s.top; }
+    var pages = [], objs = [];
     function clean(h) { return String(h).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ""); }
     function merge(bl) { var out = []; for (var i = 0; i < bl.length; i++) { var h = bl[i].h, k = bl[i].keepNext; while (k && i + 1 < bl.length) { i++; h += bl[i].h; k = bl[i].keepNext; } out.push(clean(h)); } return out; }
-    // lay one item out (onto startPg, or on new pages); {pages: new pages, last}
-    function run(item, oo, fs, hs, nc, first, startPg) {
-      var made = [], pg = startPg, bl = blocksFor(item, oo), i = 0;
-      function np() { pg = mkPage(fs, nc, hs, useHead && (o.repeat || (first && !made.length && !startPg))); made.push(pg); return pg; }
+    function mkPage(fs, hs, hdr) {
+      var p = document.createElement("div"); p.className = "pp"; p.style.fontSize = fs + "pt";
+      p.innerHTML = '<div class="pp-in">' + (hdr ? header(hs) : "") + '<div class="pp-flow"></div></div><div class="pp-foot"></div>';
+      m.appendChild(p);
+      return { el: p, flow: p.querySelector(".pp-flow"), fs: fs, empty: true };
+    }
+    function fits(pg) { return pg.flow.scrollHeight <= pg.flow.clientHeight + 1; }
+    function run(item, oo, fs, hs, first, startPg) {
+      var made = [], pg = startPg;
+      function np() { pg = mkPage(fs, hs, useHead && (o.repeat || (first && !made.length && !startPg))); made.push(pg); return pg; }
+      function dropLast() { var d = made.pop(); if (d && d.el.parentNode) d.el.parentNode.removeChild(d.el); pg = made.length ? made[made.length - 1] : startPg; }
       if (!pg) np();
-      if (!startPg) while (i < bl.length && bl[i].top) { pg.top.insertAdjacentHTML("beforeend", clean(bl[i].h)); i++; }
-      merge(bl.slice(i)).forEach(function (h) { if (!tryAdd(pg, h)) { np(); tryAdd(pg, h); } });
+      function mkPart(cls, html, nc) {
+        var el = document.createElement("div"); el.className = "pp-part " + cls;
+        el.innerHTML = html + (nc === 0 ? "" : nc === 1 ? '<div class="pp-one pp-colb"></div>' : '<div class="pp-cc"><div class="pp-col pp-colb"></div><div class="pp-col pp-colb"></div></div>');
+        pg.flow.appendChild(el);
+        return { el: el, cols: [].slice.call(el.querySelectorAll(".pp-colb")), body: el.querySelector(".pp-one,.pp-cc") };
+      }
+      function colAvail(part) { var pb = parseFloat(getComputedStyle(part.el).paddingBottom) || 0; return pg.flow.clientHeight - part.body.offsetTop - pb; }
+      function freeH() { var l = pg.flow.lastElementChild; return pg.flow.clientHeight - (l ? l.offsetTop + l.offsetHeight : 0); }
+      // ---- text: full width, blocks never split
+      function placeText(sec) {
+        var blocks = merge(sec.blocks.map(function (b) { return b; })), part = null, has = false;
+        function open(withHead) { part = mkPart("pp-txt", withHead ? sec.head : "", 0); has = false; return part; }
+        open(true);
+        if (!sec.head) { pg.flow.removeChild(part.el); open(false); }
+        if (!fits(pg) && !pg.empty) { pg.flow.removeChild(part.el); np(); open(true); }
+        blocks.forEach(function (h) {
+          var d = document.createElement("div"); d.innerHTML = h; part.el.appendChild(d);
+          if (!fits(pg)) {
+            part.el.removeChild(d);
+            if (!has && !pg.empty && sec.head) { pg.flow.removeChild(part.el); np(); open(true); part.el.appendChild(d); }
+            else if (!has && pg.empty) part.el.appendChild(d);
+            else { np(); open(false); part.el.appendChild(d); }
+          }
+          has = true; pg.empty = false;
+        });
+        pg.empty = false;
+      }
+      // ---- song: centred title, columns below, balanced and symmetrical
+      function arrange(part, blocks, nc) {
+        var cols = part.cols, n = blocks.length;
+        cols.forEach(function (c) { c.innerHTML = ""; });
+        var cum = [];
+        blocks.forEach(function (h) { var d = document.createElement("div"); d.innerHTML = h; cols[0].appendChild(d); cum.push(cols[0].scrollHeight); });
+        if (nc === 1 || n < 2) return fits(pg);
+        var avail = colAvail(part), total = cum[n - 1], ks = [], k;
+        function mx(k) { return Math.max(cum[k - 1], total - cum[k - 1]); }
+        for (k = 1; k < n; k++) if (mx(k) <= avail + 1) ks.push(k);
+        if (!ks.length) { return false; }
+        var sym = Math.ceil(n / 2);
+        ks.sort(function (x, y) { return mx(x) - mx(y); });
+        if (ks.indexOf(sym) >= 0 && mx(sym) <= 1.6 * Math.min(cum[sym - 1], total - cum[sym - 1])) ks = [sym].concat(ks.filter(function (x) { return x !== sym; }));
+        for (var i = 0; i < ks.length && i < 6; i++) {
+          cols.forEach(function (c) { c.innerHTML = ""; });
+          blocks.forEach(function (h, j) { var d = document.createElement("div"); d.innerHTML = h; cols[j < ks[i] ? 0 : 1].appendChild(d); });
+          if (cols.every(function (c) { return c.scrollHeight <= avail + 1; }) && fits(pg)) return true;
+        }
+        return false;
+      }
+      function seqFill(part, blocks, nc) { // columns filled one after the other; returns how many blocks were placed
+        var avail = colAvail(part), i = 0, c = 0;
+        cols_loop: for (c = 0; c < part.cols.length; c++) {
+          var col = part.cols[c], any = false;
+          for (; i < blocks.length; i++) {
+            var d = document.createElement("div"); d.innerHTML = blocks[i]; col.appendChild(d);
+            if (col.scrollHeight > avail + 1) { col.removeChild(d); if (!any && c === 0 && part.wasEmpty && !i) { col.appendChild(d); i++; } break; }
+            any = true;
+          }
+          if (i >= blocks.length) break;
+        }
+        return i;
+      }
+      function ncFor(sec) {
+        var n = sec.nst;
+        if (o.cols === "1" || !canTwo && o.cols !== "2" || booklet && o.cols !== "2" || n < 2) return 1;
+        if (o.cols === "2") return 2;
+        // automatic: short songs stay in one centred column; longer ones go into two
+        var probe = mkPart("pp-song pp-cen", sec.head, 1); sec.blocks.forEach(function (h) { var d = document.createElement("div"); d.innerHTML = h; probe.cols[0].appendChild(d); });
+        var hh = probe.cols[0].scrollHeight; pg.flow.removeChild(probe.el);
+        return hh > 0.42 * pg.flow.clientHeight ? 2 : 1;
+      }
+      function placeSong(sec) {
+        var nc = ncFor(sec), rest = sec.blocks.slice(), first = true, guard = 0;
+        function build(withHead) { var demark = first && !pg.empty; var p = mkPart("pp-song" + (nc === 1 ? " pp-cen" : "") + (demark ? " pp-demark" : ""), withHead ? sec.head : "", nc); p.wasEmpty = pg.empty; return p; }
+        function balanced() { var p = build(first); if (arrange(p, rest, nc)) { pg.empty = false; return p; } pg.flow.removeChild(p.el); return null; }
+        while (rest.length && guard++ < 60) {
+          var prev = pg, otherStuff = pg.flow.children.length > 0, part = balanced();
+          if (part && sec.sub && first && otherStuff && part.el.offsetHeight > 0.55 * pg.flow.clientHeight) { // a big song inside a text block gets a page of its own
+            pg.flow.removeChild(part.el); np(); part = balanced();
+          }
+          if (part) { rest = []; break; }
+          if (first && !pg.empty) {
+            var free = freeH(), back = pg;
+            np(); part = balanced();
+            if (part) { rest = []; break; }
+            if (free >= 0.35 * pg.flow.clientHeight) { dropLast(); pg = back; } // long song: carry on in the space that is left
+          }
+          var wasEmpty = pg.empty, p2 = build(first), k = seqFill(p2, rest, nc);
+          if (!k) { pg.flow.removeChild(p2.el); if (!wasEmpty) { np(); continue; } rest = []; break; }
+          pg.empty = false; rest = rest.slice(k); first = false;
+          if (rest.length) np();
+        }
+      }
+      secsFor(item, oo).forEach(function (sec) { sec.head = clean(sec.head || ""); if (sec.kind === "song") sec.blocks = sec.blocks.map(clean); if (sec.kind === "text") placeText(sec); else placeSong(sec); });
       return { pages: made, last: pg, n: made.length };
     }
     function drop(r) { if (r) r.pages.forEach(function (p) { if (p.el.parentNode) p.el.parentNode.removeChild(p.el); }); }
-    function colsFor(item) {
-      if (o.cols === "1") return [1];
-      if (o.cols === "2") return [2];
-      if (!canTwo || booklet) return [1];
-      return item.kind === "doc" ? [1, 2] : [2, 1];
-    }
-    function choose(item, oo, first) { // largest letters (down to 10 pt), fewest columns trouble, one page if at all possible
-      var ncs = colsFor(item), multi = null, f, i, r;
-      var fsl = []; if (o.fit) for (f = o.fs; f >= MINFS; f -= 0.5) fsl.push([f, 1]); else fsl.push([o.fs, 1]);
-      if (o.fit) [0.8, 0.65].forEach(function (z) { fsl.push([MINFS, z]); });
-      for (var k = 0; k < fsl.length; k++) for (i = 0; i < ncs.length; i++) {
-        r = run(item, oo, fsl[k][0], fsl[k][1], ncs[i], first, null);
+    function choose(item, oo, first) { // largest letters (down to 10 pt), then a smaller title block, one page if at all possible
+      var multi = null, k, r, steps = [];
+      if (o.fit) { for (var f = o.fs; f >= MINFS; f -= 0.5) steps.push([f, 1]); [0.8, 0.65].forEach(function (z) { steps.push([MINFS, z]); }); } else steps.push([o.fs, 1]);
+      for (k = 0; k < steps.length; k++) {
+        r = run(item, oo, steps[k][0], steps[k][1], first, null);
         if (r.n === 1) { drop(multi); return r; }
-        if (k === 0) { if (!multi || r.n < multi.n) { drop(multi); multi = r; } else drop(r); } else drop(r);
+        if (k === 0) multi = r; else drop(r);
       }
       return multi;
     }
     function hasTr(s) { return s.kind !== "doc" && s._st && s._st.some(function (x) { return H.getTr(x.tr); }); }
     function place(s, first, cur) {
       var oo = { tr: o.tr, extras: o.extras, repeat: o.repeat, trOnly: false }, r = choose(s, oo, first);
-      if (cur && !o.newpage && !booklet) { // fill the current page when the item fits there at the same letter size and columns
-        var sn = snap(cur), tmp = run(s, oo, cur.fs, 1, cur.nc, false, cur);
-        if (r.n === 1 && tmp.n === 0 || (r.n > 1 && tmp.n <= r.n - 1)) { drop(r); return { pages: tmp.pages, last: tmp.last, joined: true }; }
-        drop(tmp); restore(cur, sn);
+      if (cur && !o.newpage && !booklet) { // fill the page we are on when the item fits there at the same letter size
+        var html = cur.flow.innerHTML, emp = cur.empty, tmp = run(s, oo, cur.fs, 1, false, cur);
+        if (r.n === 1 && tmp.n === 0 || (r.n > 1 && tmp.n <= r.n - 1)) { drop(r); return { pages: tmp.pages, last: tmp.last }; }
+        drop(tmp); cur.flow.innerHTML = html; cur.empty = emp;
       }
       if (r.n > 1 && o.fit && o.tr !== "off" && hasTr(s)) { // original on one page, translation on the next
         var a = choose(s, { tr: "off", extras: false, repeat: o.repeat }, first), b = a.n === 1 ? choose(s, { tr: "off", extras: false, repeat: o.repeat, trOnly: true }, false) : null;
@@ -123,30 +200,13 @@
       }
       return r;
     }
-    function balance(pg) { // spread the page's blocks evenly over its columns, nothing split
-      if (pg.nc < 2 || !pg.items.length) return;
-      function fill(maxH) {
-        pg.cols.forEach(function (c) { c.innerHTML = ""; });
-        var ci = 0;
-        for (var i = 0; i < pg.items.length; i++) {
-          var col = pg.cols[ci], d = document.createElement("div"); d.innerHTML = pg.items[i]; col.appendChild(d);
-          if (col.scrollHeight > maxH + 1 && col.children.length > 1) { col.removeChild(d); ci++; if (ci >= pg.nc) return false; pg.cols[ci].appendChild(d); }
-        }
-        return true;
-      }
-      var lo = 0, hi = pg.cols[0].clientHeight;
-      for (var it = 0; it < 14 && hi - lo > 1; it++) { var mid = (lo + hi) / 2; if (fill(mid)) hi = mid; else lo = mid; }
-      fill(hi);
-    }
     if (o.cover) { var cp = document.createElement("div"); cp.className = "pp pp-" + o.fs + " pp-iscover"; cp.style.fontSize = o.fs + "pt"; cp.innerHTML = '<div class="pp-in">' + coverPage() + "</div>"; m.appendChild(cp); pages.push(cp); }
     var cur = null;
     songs.forEach(function (s) {
-      var first = !objs.length;
-      var res = place(s, first, o.newpage || booklet ? null : cur);
+      var res = place(s, !objs.length, o.newpage || booklet ? null : cur);
       res.pages.forEach(function (p) { objs.push(p); pages.push(p.el); });
       cur = res.last;
     });
-    objs.forEach(balance);
     var total = pages.length;
     pages.forEach(function (p, i) {
       if (p.classList.contains("pp-iscover")) { p.insertAdjacentHTML("beforeend", '<div class="pp-mm">Hare Krishna Hare Krishna Krishna Krishna Hare Hare \u00b7 Hare Rama Hare Rama Rama Rama Hare Hare</div>'); return; }
@@ -195,8 +255,8 @@
     + '.sheet{display:flex;background:#fff}.pp{box-sizing:border-box;position:relative;overflow:hidden;background:#fff;color:#000;font-family:Georgia,"Times New Roman",serif;line-height:1.35}.pp-in{position:absolute;inset:11mm 11mm 15mm 11mm;overflow:hidden}.pp-foot{position:absolute;left:11mm;right:11mm;bottom:5mm;display:flex;flex-wrap:wrap;justify-content:space-between;gap:1mm 8px;font-size:7pt;color:#444}.pp-mm{width:100%;text-align:center;font-size:6pt;letter-spacing:.02em;color:#555}.pp-cover .pp-mm,.pp-iscover>.pp-mm{position:absolute;left:11mm;right:11mm;bottom:6mm;width:auto}.pp-title{font-size:1.35em;margin:0 0 .15em}.pp-meta{font-size:.78em;color:#333;margin:0 0 .5em}.pp-intro{font-size:.85em;margin:0 0 .6em}.pp-stz{display:flex;gap:.5em;margin:.45em 0 0}.pp-n{flex:none;width:1.5em;font-size:.75em;color:#444;padding-top:.3em}.pp-text{font-size:1.05em}.pp-tr{font-size:.82em;margin:.1em 0 .5em 2em;color:#222}.pp-whole{margin-left:0;border-top:1px solid #999;padding-top:.4em}.pp-gap{height:1.6em}.pp-head{display:flex;gap:3mm;align-items:center;border-bottom:1px solid #777;padding-bottom:2mm;margin-bottom:3mm}.pp-head img{width:22mm;height:22mm;object-fit:cover;border-radius:50%}.pp-hd1{font-weight:700;font-size:1.1em}.pp-hd2{font-size:.72em}.pp-cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14mm;gap:4mm}.pp-cover img{width:62%;max-width:100%;border-radius:50%;aspect-ratio:1;object-fit:cover}.pp-c1{font-size:.9em}.pp-c2{font-size:1.5em;font-weight:700}.pp-c3{font-size:1.8em;margin-top:6mm}.pp-c4{font-size:1em;letter-spacing:.12em;text-transform:uppercase}.pp-blank .pp-in{display:none}'
     + '#sb-print{display:none}@media print{body.sb-printing>*:not(#sb-print){display:none!important}body.sb-printing #sb-print{display:block!important}body.sb-printing{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}html:has(body.sb-printing){height:auto!important}.sheet{break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}}';
 
-  var CSS2 = '.pp-in{inset:9mm 10mm 13mm 10mm;display:flex;flex-direction:column}.pp-foot{left:10mm;right:10mm;bottom:4mm}.pp-ttl{flex:none}.pp-body{flex:1;min-height:0;display:flex;gap:6mm}.pp-col{flex:1 1 0;min-width:0;overflow:hidden}.pp-col+.pp-col{border-left:.2mm solid #777;padding-left:3mm}.pp-head{flex:none;gap:2.5mm;padding-bottom:1mm;margin-bottom:2mm}.pp-head img.pp-logo{width:9mm}.pp-head img.pp-pic{width:14mm;height:14mm}.pp-hd1{font-size:1em;line-height:1.2}.pp-hd2{font-size:.7em;line-height:1.2}.pp-stz{margin:.3em 0 0}.pp-tr{margin:.05em 0 .4em 1.6em}'
-    + '.sb-pm-opts label.sb-pm-chk{flex-direction:row;align-items:center;gap:8px;flex:1 1 100%;color:#333}.sb-pm-opts label.sb-pm-chk input{width:auto;flex:none;margin:0}.pp-head{display:flex;gap:3mm;align-items:center;border-bottom:1px solid #777;padding-bottom:2mm;margin-bottom:3mm}.pp-head img.pp-logo{width:15mm;height:auto;border-radius:0;flex:none}.pp-head img.pp-pic{width:17mm;height:17mm;border-radius:50%;object-fit:cover;flex:none}.pp-hdt{flex:1;min-width:0}.pp-hd1{font-size:1.1em;font-weight:700}'
+  var CSS2 = '.pp-in{inset:9mm 10mm 13mm 10mm;display:flex;flex-direction:column}.pp-foot{left:10mm;right:10mm;bottom:4mm}.pp-flow{flex:1;min-height:0;position:relative;overflow:hidden}.pp-part{padding-bottom:3.5mm}.pp-demark{border-top:.35mm solid #000;padding-top:2.5mm;margin-top:.5mm}.pp-title,.pp-sub,.pp-meta,.pp-intro{text-align:center}.pp-title{margin:0 0 .1em}.pp-sect{font-size:.7em;font-weight:400;color:#333}.pp-meta{margin:0 0 .15em;font-size:.85em}.pp-cc{display:flex;gap:6mm;align-items:flex-start;margin-top:1.5mm}.pp-col{flex:1 1 0;min-width:0}.pp-col+.pp-col{border-left:.2mm solid #777;padding-left:3mm;align-self:stretch}.pp-one{margin-top:1.5mm}.pp-cen{text-align:center}.pp-cen .pp-stz{display:block;margin:.5em 0 0}.pp-cen .pp-n{display:block;width:auto;font-size:.7em;padding:0}.pp-cen .pp-tr{margin:.1em auto .5em;max-width:90%}.pp-txt .pp-title{margin-bottom:.1em}.pp-head{flex:none;gap:2.5mm;padding-bottom:1mm;margin-bottom:2mm}.pp-head img.pp-logo{width:9mm}.pp-head img.pp-pic{width:14mm;height:14mm}.pp-hd1{font-size:1em;line-height:1.2}.pp-hd2{font-size:.7em;line-height:1.2}.pp-stz{margin:.3em 0 0}.pp-tr{margin:.05em 0 .4em 1.6em}'
+    + '.sb-pm-opts label.sb-pm-chk{flex-direction:row;align-items:center;gap:8px;flex:1 1 100%;color:#333}.sb-pm-opts label.sb-pm-chk input{width:auto;flex:none;margin:0}.pp-head{display:flex;gap:3mm;align-items:center;border-bottom:1px solid #777;padding-bottom:2mm;margin-bottom:3mm}.pp-head img.pp-logo{width:15mm;height:auto;border-radius:0;flex:none}.pp-head img.pp-pic{width:17mm;height:17mm;border-radius:50%;object-fit:cover;flex:none}.pp-hdt{flex:1;min-width:0;text-align:right}.pp-hd1{font-size:1.1em;font-weight:700}'
     + '.pp-tr,.pp-meta,.pp-intro,.pp-n{font-size:1em}.pp-sub{font-size:1.1em;margin:.5em 0 .15em}.pp-q{margin:.4em 0 .4em .6em;padding-left:.6em;border-left:2px solid #000;font-style:italic}.pp-q cite{display:block;font-style:normal;font-size:.95em}'
     + '.pp-p{margin:.35em 0}.pp-ul,.pp-ol{margin:.3em 0;padding-left:1.4em}.pp-tab{border-collapse:collapse;width:100%;font-size:1em}.pp-tab td,.pp-tab th{border:1px solid #666;padding:.15em .4em;text-align:left;vertical-align:top}.pp-cols{display:flex;gap:4mm;margin:.4em 0}.pp-cols>div{flex:1;min-width:0;border:1px solid #666;padding:.2em .5em}.pp-cols h4{margin:0 0 .2em;font-size:1em}.pp-trtext{font-size:1.05em}.pp-doc-img{max-width:100%;max-height:150mm}';
   function open(songs, helpers) {

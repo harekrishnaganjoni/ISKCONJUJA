@@ -70,6 +70,7 @@
         '<a href="my-courses.html"' + (/^(my-courses|courses)\.html$/.test(page) ? ' class="on" aria-current="page"' : "") + '>Courses</a>' +
         '<a href="calendar.html"' + on("calendar.html") + '>Calendar</a>' +
         '<a href="songbook.html"' + on("songbook.html") + '>Songs &amp; Prayers</a>' +
+        '<a href="books.html"' + on("books.html") + '>Books</a>' +
       '</nav>') +
       '<div class="ph-act">' +
         '<span class="ph-today" id="ph-today"></span>' +

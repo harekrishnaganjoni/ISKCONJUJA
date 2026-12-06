@@ -90,3 +90,7 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 - AdSense: ads.txt added; ads only via ads-config.js slot numbers (public pages, above footer or bottom of side menu), Auto ads OFF. TODO when owner sends slot numbers: consent banner + privacy note.
 - OWNER PLAN: Songs/Prayers/Temple guide to become a true app (online + offline, like Gitabase Reader, more comprehensive). Keep data in Supabase tables (songbook, temple_program) read through one loader so it can later be cached (service worker + IndexedDB / app wrapper). Do not hard-code content in pages.
 - Printing: every temple-guide block has Print this block; Print everything shown; browser print (Ctrl+P) opens all sections; print header (Srila Prabhupada) and maha-mantra footer on every page. Songs print via the existing print list.
+
+## 6 Dec: Books library (owner: "add all the books to our site")
+- Built: SQL 47 (tables books + book_items, member-read RLS), books.html + books.js reader (library, contents, sections, search, spelling/size/word-for-word/purport options), Books link in member nav, Admin > Books import (one JSON file per book, hidden until ticked) - format in docs/books-import-format.md.
+- NOT done: the book TEXTS. They cannot be fetched from this workspace (vedabase/vanisource blocked; copyright of the BBT editions). Owner to supply files or tell which source/licence to use. Then: convert to the import format, import, check. Also later: print from the reader, offline copy for the app, Sri Namamrta.

@@ -581,3 +581,22 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .sb-cards > .sb-block > summary .sb-bt { font-size: 14px; line-height: 1.25; padding-right: 14px; }
 @media print { .sb-cards { display: block; } }
 .sb-cards { grid-template-columns: 1fr !important; }
+
+/* Books reader */
+.bk-body { --bk: 20px; margin-top: 14px; }
+.bk-crumb { margin: 0 0 4px; font-size: 14px; }
+.bk-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.bk-card, .bk-toc a, .bk-hit { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid rgba(128, 0, 32, .2); border-radius: 12px; background: rgba(255, 252, 240, .7); color: inherit; text-decoration: none; }
+.bk-card small, .bk-toc small { opacity: .7; }
+.bk-card span, .bk-hit span { font-size: 14px; opacity: .85; }
+.bk-toc { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.bk-item { margin: 0 0 22px; padding: 0 0 14px; border-bottom: 1px solid rgba(128, 0, 32, .15); font-size: var(--bk); line-height: 1.5; }
+.bk-item h3 { margin: 0 0 4px; }
+.bk-ref { font-weight: 700; color: var(--accent, #7a1030); font-size: .8em; }
+.bk-san { font-size: 1.15em; margin: 6px 0; }
+.bk-tl { font-style: italic; margin: 6px 0; }
+.bk-syn, .bk-tr, .bk-pu, .bk-bd { margin: 8px 0; }
+.bk-syn { font-size: .92em; }
+.bk-item p { margin: 2px 0 8px; }
+.bk-pn { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0 16px; }
+.bk-hit { margin: 0 0 8px; }

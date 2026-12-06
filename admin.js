@@ -27,7 +27,7 @@
       apply();
     })();
     // Each major section is its own page in the portal header; its sub-pages live in the side menu.
-    var SECTIONS = { overview: ["overview"], community: ["people", "responses", "aboutq", "testimonials", "registrations"], content: ["events", "quotes", "courses", "songbook", "program", "articles"], shop: ["products", "card", "flyer", "pamphlet", "settings"] };
+    var SECTIONS = { overview: ["overview"], community: ["people", "responses", "aboutq", "testimonials", "registrations"], content: ["events", "quotes", "courses", "songbook", "books", "program", "articles"], shop: ["products", "card", "flyer", "pamphlet", "settings"] };
     var SEC_TITLES = { overview: "Overview", community: "People & community", content: "Content", shop: "Shop & site" };
     function sectionOf(tab) { for (var k in SECTIONS) if (SECTIONS[k].indexOf(tab) >= 0) return k; return "overview"; }
     function paintSection(sec) {
@@ -589,6 +589,41 @@
               chain = chain.then(function () { return client.from("songbook").insert(part).then(function (r) { if (r.error) throw r.error; done += part.length; st.textContent = "Imported " + done + " of " + todo.length + "..."; }); });
             })(todo.slice(i, i + 20));
             return chain.then(function () { st.textContent = "Done. " + done + " songs imported" + (skipped ? ", " + skipped + " skipped because they were already there." : "."); if (window.location) setTimeout(function () { location.reload(); }, 1500); });
+          });
+        }).catch(function (e) { st.textContent = "This did not work: " + (e && e.message ? e.message : e); });
+      });
+    })();
+
+
+    (function () { // Books: import one book per file, list, show/hide, remove
+      var go = document.getElementById("bk-import-go"), st = document.getElementById("bk-import-status"), box = document.getElementById("books-admin-list");
+      if (!go || !box) return;
+      var ICOLS = ["section", "ref", "heading", "sanskrit", "translit", "synonyms", "translation", "purport", "body"];
+      function listBooks() {
+        client.from("books").select("id,slug,title,author,published,sort_order").order("sort_order").order("title").then(function (r) {
+          if (r.error) { box.textContent = "Run SQL 47 first (" + r.error.message + ")."; return; }
+          box.innerHTML = (r.data || []).map(function (b) { return '<div class="card" style="padding:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong style="flex:1;min-width:160px;">' + String(b.title).replace(/</g, "&lt;") + '</strong><small>' + String(b.author || "").replace(/</g, "&lt;") + '</small><label style="font-size:13px;display:flex;gap:6px;align-items:center;"><input type="checkbox" data-bk-pub="' + b.id + '" ' + (b.published ? "checked" : "") + ' style="width:auto;"> Show to members</label><button class="button secondary" type="button" data-bk-del="' + b.id + '">Remove</button></div>'; }).join("") || "<p>No books yet.</p>";
+        });
+      }
+      box.addEventListener("change", function (e) { var id = e.target.getAttribute("data-bk-pub"); if (id) client.from("books").update({ published: e.target.checked }).eq("id", id).then(function () {}); });
+      box.addEventListener("click", function (e) { var id = e.target.getAttribute("data-bk-del"); if (!id) return; if (e.target.getAttribute("data-sure") !== "1") { e.target.setAttribute("data-sure", "1"); e.target.textContent = "Tap again to remove the book and all its text"; return; } client.from("books").delete().eq("id", id).then(function (r) { if (r.error) alert(r.error.message); listBooks(); }); });
+      listBooks();
+      go.addEventListener("click", function () {
+        var file = document.getElementById("bk-import-file").files[0];
+        if (!file) { st.textContent = "Choose the book file first."; return; }
+        st.textContent = "Reading the file...";
+        file.text().then(function (txt) {
+          var b = JSON.parse(txt); if (!b.slug || !b.title || !Array.isArray(b.items) || !b.items.length) throw new Error("The file needs slug, title and items.");
+          var replace = document.getElementById("bk-import-replace").checked;
+          return client.from("books").select("id").eq("slug", b.slug).maybeSingle().then(function (ex) {
+            if (ex.data && !replace) throw new Error("This book is already there. Tick Replace to import it again.");
+            var prep = ex.data ? client.from("book_items").delete().eq("book_id", ex.data.id).then(function () { return ex.data.id; }) : client.from("books").insert({ slug: b.slug, title: b.title, author: b.author || null, description: b.description || null, source: b.source || null, sort_order: b.sort_order || 100, published: false }).select("id").single().then(function (r) { if (r.error) throw r.error; return r.data.id; });
+            return Promise.resolve(prep);
+          }).then(function (bookId) {
+            var rows = b.items.map(function (it, i) { var o = { book_id: bookId, sort_order: i + 1 }; ICOLS.forEach(function (c) { if (it[c] != null && it[c] !== "") o[c] = it[c]; }); return o; });
+            var done = 0, chain = Promise.resolve();
+            for (var i = 0; i < rows.length; i += 200) (function (part) { chain = chain.then(function () { return client.from("book_items").insert(part).then(function (r) { if (r.error) throw r.error; done += part.length; st.textContent = "Imported " + done + " of " + rows.length + "..."; }); }); })(rows.slice(i, i + 200));
+            return chain.then(function () { st.textContent = "Done. " + done + " texts imported. The book is hidden until you tick Show to members."; listBooks(); });
           });
         }).catch(function (e) { st.textContent = "This did not work: " + (e && e.message ? e.message : e); });
       });

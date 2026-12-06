@@ -98,6 +98,7 @@
        <button type="button" class="admin-tab-btn" data-tab="quotes">Quotes</button>
        <button type="button" class="admin-tab-btn" data-tab="courses">Courses</button>
        <button type="button" class="admin-tab-btn" data-tab="songbook">Songs &amp; prayers</button>
+       <button type="button" class="admin-tab-btn" data-tab="books">Books</button>
        <button type="button" class="admin-tab-btn" data-tab="program">Temple program</button>
        <button type="button" class="admin-tab-btn" data-tab="articles">Articles <small class="adm-later">later</small></button>
        <div class="admin-group-label">Shop &amp; site</div>
@@ -316,6 +317,21 @@
       </div>
      </details>
       <div id="articles-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+     </section>
+
+     <section class="admin-tab-panel" data-tab-panel="books" hidden>
+      <h2 class="adm-title">Books</h2>
+      <p style="font-size:13px;color:var(--muted);max-width:680px;">Shown to signed-in members on the Books page. Texts must stay exactly as the author gave them. Run SQL 47 first. Each book is one file (see books-import-format.md).</p>
+      <details class="admin-drawer card" open>
+       <summary>Import a book from a file<small></small></summary>
+       <div class="admin-drawer-body">
+        <input id="bk-import-file" type="file" accept=".json,application/json">
+        <label style="font-size:13px;display:flex;align-items:center;gap:8px;margin-top:8px;"><input id="bk-import-replace" type="checkbox" style="width:auto;"> Replace: if this book is already there, remove its text first and import again</label>
+        <button class="button" type="button" id="bk-import-go" style="margin-top:10px;">Import</button>
+        <p id="bk-import-status" style="font-size:13px;"></p>
+       </div>
+      </details>
+      <div id="books-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
      </section>
 
      <section class="admin-tab-panel" data-tab-panel="songbook" hidden>

@@ -102,3 +102,4 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 ## 6 Dec (afternoon): SQL 49
 - Raja-bhoga and Sayana arati are their own blocks at their time; Waking-up steps back in the block body; Prema-dhvani = owner's form (songbook entry "Prema-dhvani" with translations; guide block with 3 subtopics: regular form, word for word table, departed acaryas); full text opens (@songopen) wherever it is called (Mangala-arati, Bhagavatam class, Gaura-arati); Tulasi arati (morning + evening): pradaksina mantra, maha-mantra, closing calls (Jaya Tulasi Maharani/Devi, Jaya Vrnda Devi, Jaya Vrnde), pranams again - no Prabhupada pranati/Pancatattva; Siksastakam commentary as given; stone/wood quotes added.
 - Note: the owner's prema-dhvani line 9/18 etc. kept verbatim; lines 13-16 are joined in pairs (as numbered in his file).
+- SQL 50: Vaisnava pranama separated from the Ten Offenses (English by a senior, Sanskrit by all, short prema-dhvani after).

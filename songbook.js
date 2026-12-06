@@ -99,7 +99,7 @@
           out.push({ h: '<div class="pp-cols">' + cols.map(function (c) { return "<div><h4>" + T(c.head) + "</h4>" + c.lines.filter(function (x) { return x.trim(); }).map(function (x) { return '<p class="pp-p">' + T(x) + "</p>"; }).join("") + "</div>"; }).join("") + "</div>" });
         } else if (/^@song\s+/.test(L)) { var sg = byTitle(L.replace(/^@song\s+/, "").trim()); i++; if (sg) out.push({ song: sg }); }
         else if (/^>/.test(L)) {
-          var qt = [], src = ""; while (i < ls.length && /^>/.test(ls[i])) { var x = ls[i].replace(/^>\s?/, ""); if (/^[\u2014\u2013-]\s*/.test(x) && qt.length) src = x.replace(/^[\u2014\u2013-]\s*/, ""); else qt.push(x); i++; }
+          var qt = [], src = ""; while (i < ls.length && /^>/.test(ls[i])) { var x = ls[i].replace(/^>\s?/, ""); if (/^[\u2014\u2013-]\s*/.test(x) && qt.length) { src = x.replace(/^[\u2014\u2013-]\s*/, ""); i++; break; } else qt.push(x); i++; }
           out.push({ h: '<blockquote class="pp-q">' + T(qt.join(" ")) + (src ? "<cite>&mdash; " + T(src) + "</cite>" : "") + "</blockquote>" });
         } else if (/^-\s+/.test(L)) {
           var it = []; while (i < ls.length && /^-\s+/.test(ls[i])) { it.push(ls[i].replace(/^-\s+/, "")); i++; }
@@ -143,7 +143,7 @@
         var sg = byTitle(L.replace(/^@song\s+/, "").trim()); i++;
         if (sg) h += cardHtml(sg, false);
       } else if (/^>/.test(L)) {
-        var qt = [], src = ""; while (i < ls.length && /^>/.test(ls[i])) { var x = ls[i].replace(/^>\s?/, ""); if (/^[\u2014\u2013-]\s*/.test(x) && qt.length) src = x.replace(/^[\u2014\u2013-]\s*/, ""); else qt.push(x); i++; }
+        var qt = [], src = ""; while (i < ls.length && /^>/.test(ls[i])) { var x = ls[i].replace(/^>\s?/, ""); if (/^[\u2014\u2013-]\s*/.test(x) && qt.length) { src = x.replace(/^[\u2014\u2013-]\s*/, ""); i++; break; } else qt.push(x); i++; }
         h += '<blockquote class="sb-q">' + T(qt.join(" ")) + (src ? "<cite>&mdash; " + T(src) + "</cite>" : "") + "</blockquote>";
       } else if (/^-\s+/.test(L)) {
         var it = []; while (i < ls.length && /^-\s+/.test(ls[i])) { it.push(ls[i].replace(/^-\s+/, "")); i++; }
@@ -219,7 +219,7 @@
   function sideHtml() {
     if (q.trim()) return "";
     if (tab === "program" && program.length) {
-      var o = ordered(), gen = o.filter(function (p) { return !/\d/.test(p.time_text || "") || (window.PROGORDER && window.PROGORDER.minutes(p.time_text) < 0); }), day = o.filter(function (p) { return gen.indexOf(p) < 0; });
+      var o = ordered(), gen = o.filter(function (p) { return window.PROGORDER ? window.PROGORDER.minutes(p.time_text) < 0 : !/\d/.test(p.time_text || ""); }), day = o.filter(function (p) { return gen.indexOf(p) < 0; });
       function stepsOf(p) { var o = document.getElementById('sbp-' + p.id); if (!o || !o.open) return ''; var st = String(p.steps || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); return st.length ? '<ol class="sb-sidesteps">' + st.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ol>' : ''; }
       function li(p) { return '<li><a href="#sbp-' + esc(p.id) + '" data-jump="sbp-' + esc(p.id) + '">' + (p.time_text && day.indexOf(p) >= 0 ? '<small>' + T(p.time_text.replace(/^[A-Z ]*(?=\d)/, "").replace(/\s*\(.*$/, "")) + "</small> " : "") + T(p.title) + "</a>" + stepsOf(p) + "</li>"; }
       return "<h4>General</h4><ul>" + gen.map(li).join("") + "</ul><h4>Through the day</h4><ul>" + day.map(li).join("") + "</ul>";

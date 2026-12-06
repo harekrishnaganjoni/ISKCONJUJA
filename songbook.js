@@ -97,7 +97,7 @@
           while (i < ls.length && !/^@endboth\s*$/.test(ls[i])) { var cm = /^@(left|right)\s*(.*)$/.exec(ls[i]); if (cm) { cur = { head: cm[2], lines: [] }; cols.push(cur); } else if (cur) cur.lines.push(ls[i]); i++; }
           i++;
           out.push({ h: '<div class="pp-cols">' + cols.map(function (c) { return "<div><h4>" + T(c.head) + "</h4>" + c.lines.filter(function (x) { return x.trim(); }).map(function (x) { return '<p class="pp-p">' + T(x) + "</p>"; }).join("") + "</div>"; }).join("") + "</div>" });
-        } else if (/^@song\s+/.test(L)) { var sg = byTitle(L.replace(/^@song\s+/, "").trim()); i++; if (sg) out.push({ song: sg }); }
+        } else if (/^@song(open)?\s+/.test(L)) { var sg = byTitle(L.replace(/^@song(open)?\s+/, "").trim()); i++; if (sg) out.push({ song: sg }); }
         else if (/^>/.test(L)) {
           var qt = [], src = ""; while (i < ls.length && /^>/.test(ls[i])) { var x = ls[i].replace(/^>\s?/, ""); if (/^[\u2014\u2013-]\s*/.test(x) && qt.length) { src = x.replace(/^[\u2014\u2013-]\s*/, ""); i++; break; } else qt.push(x); i++; }
           out.push({ h: '<blockquote class="pp-q">' + T(qt.join(" ")) + (src ? "<cite>&mdash; " + T(src) + "</cite>" : "") + "</blockquote>" });
@@ -105,7 +105,7 @@
           var it = []; while (i < ls.length && /^-\s+/.test(ls[i])) { it.push(ls[i].replace(/^-\s+/, "")); i++; }
           out.push({ h: '<ul class="pp-ul">' + it.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ul>" });
         } else if (!L.trim()) { i++; }
-        else { var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song\s|@both|>|-\s|##)/.test(ls[i])) { para.push(ls[i]); i++; } out.push({ h: '<p class="pp-p">' + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>" }); }
+        else { var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song|@both|>|-\s|##)/.test(ls[i])) { para.push(ls[i]); i++; } out.push({ h: '<p class="pp-p">' + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>" }); }
       }
     }
     walk(ls);
@@ -139,9 +139,9 @@
         }
         i++;
         h += '<div class="sb-cols">' + cols.map(function (c) { return '<div class="sb-col"><h4>' + T(c.head) + "</h4>" + blockHtml(c.lines) + "</div>"; }).join("") + "</div>";
-      } else if (/^@song\s+/.test(L)) {
-        var sg = byTitle(L.replace(/^@song\s+/, "").trim()); i++;
-        if (sg) h += cardHtml(sg, false);
+      } else if (/^@song(open)?\s+/.test(L)) {
+        var op = /^@songopen/.test(L), sg = byTitle(L.replace(/^@song(open)?\s+/, "").trim()); i++;
+        if (sg) h += cardHtml(sg, op);
       } else if (/^>/.test(L)) {
         var qt = [], src = ""; while (i < ls.length && /^>/.test(ls[i])) { var x = ls[i].replace(/^>\s?/, ""); if (/^[\u2014\u2013-]\s*/.test(x) && qt.length) { src = x.replace(/^[\u2014\u2013-]\s*/, ""); i++; break; } else qt.push(x); i++; }
         h += '<blockquote class="sb-q">' + T(qt.join(" ")) + (src ? "<cite>&mdash; " + T(src) + "</cite>" : "") + "</blockquote>";
@@ -150,7 +150,7 @@
         h += '<ul class="sb-bl">' + it.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ul>";
       } else if (!L.trim()) { i++; }
       else {
-        var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song\s|@both|>|-\s)/.test(ls[i])) { para.push(ls[i]); i++; }
+        var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song|@both|>|-\s)/.test(ls[i])) { para.push(ls[i]); i++; }
         h += "<p>" + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>";
       }
     }
@@ -158,7 +158,7 @@
   }
   var isAdmin = false;
   function editLink(label) { return isAdmin ? ' <a class="sb-edit" href="admin.html#content" data-edit="program">&#9998; ' + label + "</a>" : ""; }
-  function noWhy(p) { return isAdmin && !/^>/m.test(String(p.details || "")) ? '<p class="sb-nowhy">Admin note: this block has no explanation yet. Use Edit to add one (quote the source).</p>' : ""; }
+  function noWhy(p) { return isAdmin && !/^>/m.test(String(p.details || "")) && !/^[^>#@|\-\n][^\n]{120,}/m.test(String(p.details || "")) ? '<p class="sb-nowhy">Admin note: this block has no explanation yet. Use Edit to add one (quote the source).</p>' : ""; }
   function detailsHtml(p) {
     var t = String(p.details || "").replace(/\r/g, "").trim(); if (!t && !p.image_url) return "";
     var ls = t.split("\n"), title = "More details";

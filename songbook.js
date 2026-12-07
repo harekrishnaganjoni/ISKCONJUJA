@@ -11,7 +11,13 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
   function sp(s) { s = String(s == null ? "" : s); return pref.spell === "plain" && window.PLAIN ? window.PLAIN(s) : s; }
   function T(s) { return esc(sp(s)); }
-  function lines(s) { return T(s).replace(/\n/g, "<br>"); }
+  function lines(s) { // lines that start with "~ " are a refrain: spaced and in italic
+    var out = "", norm = [], ref = [];
+    function fn() { if (norm.length) { out += norm.join("<br>"); norm = []; } }
+    function fr() { if (ref.length) { out += '<span class="sb-refrain">' + ref.join("<br>") + "</span>"; ref = []; } }
+    T(s).split("\n").forEach(function (l) { if (/^~\s?/.test(l)) { fn(); ref.push(l.replace(/^~\s?/, "")); } else { fr(); norm.push(l); } });
+    fn(); fr(); return out;
+  }
   // search key: forgives diacritics, spelling variants (Krsna / Krishna / Krisna), v/b, doubled letters
   function key(s) {
     s = String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -104,7 +110,7 @@
         } else if (/^-\s+/.test(L)) {
           var it = []; while (i < ls.length && /^-\s+/.test(ls[i])) { it.push(ls[i].replace(/^-\s+/, "")); i++; }
           out.push({ h: '<ul class="pp-ul">' + it.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ul>" });
-        } else if (!L.trim()) { i++; }
+        } else if (!L.trim() || /^(after|before) the songs?\s*:?\s*$/i.test(L.trim())) { i++; }
         else { var para = []; while (i < ls.length && ls[i].trim() && !/^(\||@song|@both|>|-\s|##)/.test(ls[i])) { para.push(ls[i]); i++; } out.push({ h: '<p class="pp-p">' + T(para.join("\n")).replace(/\n/g, "<br>") + "</p>" }); }
       }
     }

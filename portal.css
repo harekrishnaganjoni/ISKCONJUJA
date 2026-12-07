@@ -600,3 +600,5 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .bk-item p { margin: 2px 0 8px; }
 .bk-pn { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0 16px; }
 .bk-hit { margin: 0 0 8px; }
+
+.sb-refrain{display:block;font-style:italic;margin:.45em 0 .2em 1.2em}

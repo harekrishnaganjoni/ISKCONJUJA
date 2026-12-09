@@ -33,7 +33,8 @@
   }
   function prep(s) {
     var st = stanzasOf(s), txt = [s.title, s.official_name, s.author, s.author_group, s.book].join(" ");
-    s._st = st; s._k_title = key(s.title + " " + (s.official_name || "")); s._k_auth = key((s.author || "") + (s.author_group || ""));
+    if (s.official_name && !s._orig) { s._orig = s.title; s.title = s.official_name; } // show songs by their official name; the first line stays searchable
+    s._st = st; s._k_title = key(s.title + " " + (s._orig || "") + " " + (s.official_name || "")); s._k_auth = key((s.author || "") + (s.author_group || ""));
     s._k_lines = key(st.map(function (x) { return x.text; }).join(" "));
     s._k_tr = key(st.map(function (x) { return getTr(x.tr); }).join(" ") + getTr(s.tr_all) + (s.translation_text || ""));
     s._first = st.length ? String(st[0].text).split("\n")[0] : "";
@@ -43,7 +44,7 @@
     var st = s._st, h = "", mode = pref.tr, any = false;
     var meta = [];
     if (s.author) meta.push(s.author);
-    if (s.official_name) meta.push(s.official_name);
+    if (s._orig) meta.push(s._orig);
     if (s.book) meta.push(s.book);
     if (s.note) meta.push(s.note);
     if (meta.length) h += '<div class="sb-meta">' + meta.map(function (m) { return "<span>" + T(m) + "</span>"; }).join("") + "</div>";
@@ -64,7 +65,7 @@
     return h;
   }
   function cardHtml(s, open, snippet) {
-    return '<details class="sb-card" data-id="' + esc(s.id) + '"' + (open ? " open" : "") + '><summary><span class="sb-t">' + T(s.title) + '</span><span class="sb-c">' + T(s.author_group || "") + "</span>" + (snippet ? '<span class="sb-snip">' + T(snippet) + "</span>" : "") + '</summary><div class="sb-body"></div></details>';
+    return '<details class="sb-card" data-id="' + esc(s.id) + '"' + (open ? " open" : "") + '><summary><span class="sb-t">' + T(s.title) + '</span><span class="sb-c">' + T(s.author_group || "") + "</span>" + (snippet || s._orig ? '<span class="sb-snip">' + T(snippet || s._orig) + "</span>" : "") + '</summary><div class="sb-body"></div></details>';
   }
   function fillCard(d) { // draw a song's body the first time it opens (keeps the page fast)
     var b = d.querySelector(".sb-body"); if (!b || b.getAttribute("data-done") === pref.spell + pref.tr) return;
@@ -125,7 +126,7 @@
     if (e.target.id === "sb-pall") { [].forEach.call(list.querySelectorAll("details.sb-card"), function (d) { picked[d.getAttribute("data-id")] = 1; }); savePicked(); [].forEach.call(document.querySelectorAll("[data-pick]"), function (c) { c.checked = !!picked[c.getAttribute("data-pick")]; }); }
   });
   document.addEventListener("change", function (e) { var c = e.target.closest && e.target.closest("[data-pick]"); if (!c) return; var id = c.getAttribute("data-pick"); if (c.checked) picked[id] = 1; else delete picked[id]; savePicked(); });
-  function byTitle(t) { var k = key(t); for (var i = 0; i < songs.length; i++) if (key(songs[i].title) === k) return songs[i]; return null; }
+  function byTitle(t) { var k = key(t); for (var i = 0; i < songs.length; i++) if (key(songs[i].title) === k || (songs[i]._orig && key(songs[i]._orig) === k)) return songs[i]; return null; }
 
   // Guide text markup (temple_program.details): first line "# Title"; "## Heading" = a collapsed section, "##+ Heading" = a section open by default;
   // "@song Title" = that song from the book (collapsed); "> quote" then ">— source"; "- " bullet lines; "| a | b" table rows (first row = header); blank line = new paragraph.

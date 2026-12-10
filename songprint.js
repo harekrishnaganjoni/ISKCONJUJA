@@ -154,10 +154,10 @@
       }
       function placeSong(sec) {
         var nc = ncFor(sec), rest = sec.blocks.slice(), first = true, guard = 0;
-        function build(withHead, sc) { var demark = first && !pg.empty; var p = mkPart("pp-song" + (nc === 1 ? " pp-cen" : "") + (demark ? " pp-demark" : ""), withHead ? sec.head : "", nc); p.wasEmpty = pg.empty; if (sc && sc !== 1) { p.el.style.fontSize = (sc * 100) + "%"; p.el.classList.add("pp-tight"); } return p; }
-        function balanced(sc) { var p = build(first, sc); if (arrange(p, rest, nc)) { pg.empty = false; sec.startedOn = pg; return p; } pg.flow.removeChild(p.el); return null; }
+        function build(withHead, sc) { var demark = first && !pg.empty, unc = rest.length < 2 ? 1 : nc; var p = mkPart("pp-song" + (unc === 1 ? " pp-cen" : "") + (demark ? " pp-demark" : ""), withHead ? sec.head : "", unc); p.wasEmpty = pg.empty; if (sc && sc !== 1) { p.el.style.fontSize = (sc * 100) + "%"; p.el.classList.add("pp-tight"); } return p; }
+        function balanced(sc) { var p = build(first, sc); if (arrange(p, rest, p.cols.length)) { pg.empty = false; sec.startedOn = pg; return p; } pg.flow.removeChild(p.el); return null; }
         function grow(part, cur) { // a big song that has a page to itself is made larger to fill it
-          if (part.el.offsetHeight < 0.5 * pg.flow.clientHeight) return;
+          if (part.el.offsetHeight < 0.2 * pg.flow.clientHeight) return;
           var base = cur || 1, sc;
           for (sc = base + 0.1; sc <= 1.5; sc += 0.1) { part.el.style.fontSize = (sc * 100) + "%"; if (arrange(part, rest, nc)) base = sc; else break; }
           part.el.style.fontSize = base === 1 ? "" : (base * 100) + "%"; arrange(part, rest, nc);
@@ -166,7 +166,7 @@
         while (rest.length && guard++ < 60) {
           var otherStuff = pg.flow.children.length > 0, part = balanced(1);
           if (part && sec.sub && first && otherStuff && part.el.offsetHeight > 0.55 * pg.flow.clientHeight) { pg.flow.removeChild(part.el); np(); part = null; }
-          else if (part) { if (sec.sub && first && alone(part)) grow(part, 1); rest = []; break; }
+          else if (part) { if (first && alone(part)) grow(part, 1); rest = []; break; }
           if (!part && first && !pg.empty) { // not enough room here: a fresh page
             var free = freeH(), back = pg;
             np();
@@ -176,9 +176,9 @@
             var used = 1;
             for (var sc = 0.98; !part && sc >= MINFS / pg.fs - 0.001; sc -= 0.04) { used = Math.max(sc, MINFS / pg.fs); part = balanced(used); }
             if (part) { if (alone(part) && used === 1) grow(part, 1); rest = []; break; }
-          } else if (!part && first && pg.empty) { part = balanced(1); if (part) { rest = []; break; } if (free >= 0.35 * pg.flow.clientHeight && back !== pg) { dropLast(); pg = back; } }
+          } else if (!part && first && pg.empty) { part = balanced(1); if (part) { if (alone(part)) grow(part, 1); rest = []; break; } if (free >= 0.35 * pg.flow.clientHeight && back !== pg) { dropLast(); pg = back; } }
           if (sec.startedOn === undefined || first) sec.startedOn = pg;
-          var wasEmpty = pg.empty, p2 = build(first), k = seqFill(p2, rest, nc);
+          var wasEmpty = pg.empty, p2 = build(first), k = seqFill(p2, rest, p2.cols.length);
           if (!k) { pg.flow.removeChild(p2.el); if (!wasEmpty) { np(); continue; } rest = []; break; }
           pg.empty = false; rest = rest.slice(k); first = false;
           if (rest.length) np();
@@ -199,15 +199,24 @@
       return { pages: made, last: pg, n: made.length };
     }
     function drop(r) { if (r) r.pages.forEach(function (p) { if (p.el.parentNode) p.el.parentNode.removeChild(p.el); }); }
-    function choose(item, oo, first) { // largest letters (down to 10 pt), then tighter spacing, then a smaller title block: one page if at all possible
-      var multi = null, k, r, steps = [];
+    function choose1(item, oo, first) { // fewest pages; among those the largest letters (down to 10 pt), then tighter spacing, then a smaller title block
+      var best = null, k, r, steps = [];
       if (o.fit) { for (var f = o.fs; f >= MINFS; f -= 0.5) { steps.push([f, 1, false]); steps.push([f, 1, true]); } [0.8, 0.65].forEach(function (z) { steps.push([MINFS, z, true]); }); } else steps.push([o.fs, 1, false]);
       for (k = 0; k < steps.length; k++) {
         r = run(item, oo, steps[k][0], steps[k][1], first, null, steps[k][2]);
-        if (r.n === 1) { drop(multi); return r; }
-        if (k === 0) multi = r; else drop(r);
+        if (r.n === 1) { drop(best); return r; }
+        if (!best || r.n < best.n) { drop(best); best = r; } else drop(r);
       }
-      return multi;
+      return best;
+    }
+    function choose(item, oo, first) { // one column whenever the song fits the page that way, otherwise two columns
+      var saved = o.cols;
+      if (saved === "2" || booklet || item.kind === "doc") return choose1(item, oo, first);
+      o.cols = "1"; var r1 = choose1(item, oo, first); o.cols = saved;
+      if (r1.n === 1) return r1;
+      var r2 = choose1(item, oo, first);
+      if (r2.n < r1.n) { drop(r1); return r2; }
+      drop(r2); return r1;
     }
     function hasTr(s) { return s.kind !== "doc" && s._st && s._st.some(function (x) { return H.getTr(x.tr); }); }
     function place(s, first, cur) {

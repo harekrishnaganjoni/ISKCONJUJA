@@ -119,6 +119,31 @@
     return out;
   }
   function helpers() { return { T: T, lines: lines, getTr: getTr, pref: pref, docBlocks: docBlocks }; }
+  // ---- each song opens on its own screen; lyric lines never wrap (the letters shrink to fit instead)
+  var viewEl = null, viewId = null;
+  function fitView() {
+    if (!viewEl) return; var body = viewEl.querySelector(".sb-vbody"); if (!body) return;
+    var base = pref.size || 20; body.style.setProperty("--sb", base + "px");
+    var cs = getComputedStyle(body), avail = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, widest = 0;
+    [].forEach.call(body.querySelectorAll(".sb-text"), function (t) { var st = t.closest(".sb-stz"), n = st ? st.querySelector(".sb-n") : null; var w = t.scrollWidth + (n ? n.offsetWidth + 10 : 0); if (w > widest) widest = w; });
+    if (widest > avail) body.style.setProperty("--sb", Math.max(7, Math.floor(base * avail / widest * 10) / 10) + "px");
+  }
+  function openView(id, push) {
+    var s = byId[id]; if (!s) return; closeView(true);
+    viewId = id; viewEl = document.createElement("div"); viewEl.id = "sb-view";
+    viewEl.innerHTML = '<div class="sb-vbar"><button type="button" class="sb-vback" data-vclose>&larr; Back</button><span class="sb-vtitle">' + T(s.title) + '</span><span class="sb-size"><button type="button" data-vsize="-3" aria-label="Smaller text">A&minus;</button><button type="button" data-vsize="3" aria-label="Larger text">A+</button></span></div><div class="sb-vbody"><div class="sb-acts"><label class="sb-pick"><input type="checkbox" data-pick="' + esc(s.id) + '"' + (picked[s.id] ? " checked" : "") + '> Add to print list</label><button type="button" class="sb-pbtn" data-print-one="' + esc(s.id) + '">Print this song</button></div>' + songHtml(s) + "</div>";
+    document.body.appendChild(viewEl); document.body.classList.add("sb-viewing"); viewEl.scrollTop = 0;
+    if (push !== false) { try { history.pushState({ sbv: id }, ""); } catch (e) {} }
+    fitView();
+  }
+  function closeView(quiet) { if (!viewEl) return; viewEl.remove(); viewEl = null; viewId = null; document.body.classList.remove("sb-viewing"); }
+  window.addEventListener("popstate", function () { if (viewEl) closeView(true); });
+  window.addEventListener("resize", fitView);
+  document.addEventListener("click", function (e) {
+    var sm = e.target.closest("#sb-list details.sb-card > summary"); if (sm) { e.preventDefault(); openView(sm.parentNode.getAttribute("data-id")); return; }
+    if (e.target.closest("[data-vclose]")) { if (history.state && history.state.sbv) history.back(); else closeView(); return; }
+    var z = e.target.closest("[data-vsize]"); if (z) { pref.size = Math.max(12, Math.min(40, (pref.size || 20) + Number(z.getAttribute("data-vsize")))); save(); fitView(); }
+  }, true);
   document.addEventListener("click", function (e) {
     var one = e.target.closest("[data-print-one]"); if (one) { var s1 = byId[one.getAttribute("data-print-one")]; if (s1 && window.SBPrint) window.SBPrint.open([s1], helpers()); return; }
     if (e.target.id === "sb-pgo") { var ps = pickedSongs(); if (ps.length && window.SBPrint) window.SBPrint.open(ps, helpers()); }
@@ -285,6 +310,7 @@
     var a = e.target.closest("a"); if (!a) return; e.preventDefault();
     var el = a.getAttribute("data-jump") ? document.getElementById(a.getAttribute("data-jump")) : list.querySelector('details.sb-card[data-id="' + a.getAttribute("data-jumpsong") + '"]');
     if (!el) return;
+    if (el.classList.contains("sb-card")) { openView(el.getAttribute("data-id")); return; }
     if (el.tagName === "DETAILS") el.open = true;
     el.scrollIntoView({ behavior: "smooth", block: "start" });
     var dd = side.closest("details"); if (dd && window.innerWidth < 1000) dd.open = false;

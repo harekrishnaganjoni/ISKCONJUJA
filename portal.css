@@ -602,3 +602,15 @@ html.in-portal body.dark-mode .da-t { color: var(--gold-2); }
 .bk-hit { margin: 0 0 8px; }
 
 .sb-refrain{display:block;font-style:italic;margin:.45em 0 .2em 1.2em}
+
+/* song screen: every song opens on its own screen, lyric lines never wrap */
+#sb-view { position: fixed; inset: 0; z-index: 900; background: var(--canvas, #fffdf6); color: var(--body-text, #222); overflow: auto; }
+.sb-vbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: var(--card, #fff); border-bottom: 1px solid var(--line, #ddd); }
+.sb-vtitle { flex: 1; font-weight: 700; font-size: 17px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sb-vback { padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line, #bbb); background: var(--card, #fff); font: inherit; font-weight: 700; cursor: pointer; }
+.sb-vbody { max-width: 1100px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
+body.sb-viewing { overflow: hidden; }
+.sb-text { white-space: nowrap; }
+.sb-text .sb-refrain { white-space: nowrap; }
+@media print { #sb-view { display: none !important; } }
+.sb-vbody .sb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .sb-vbody .sb-pick { white-space: nowrap; }

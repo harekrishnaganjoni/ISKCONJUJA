@@ -88,6 +88,7 @@
         pg.flow.appendChild(el);
         return { el: el, cols: [].slice.call(el.querySelectorAll(".pp-colb")), body: el.querySelector(".pp-one,.pp-cc") };
       }
+      function wide(part) { return part.cols.some(function (c) { return c.scrollWidth > c.clientWidth + 1; }); } // a lyric line must never wrap or be cut
       function colAvail(part) { var pb = parseFloat(getComputedStyle(part.el).paddingBottom) || 0; return pg.flow.clientHeight - part.body.offsetTop - pb; }
       function freeH() { var l = pg.flow.lastElementChild; return pg.flow.clientHeight - (l ? l.offsetTop + l.offsetHeight : 0); }
       // ---- text: full width, blocks never split
@@ -115,7 +116,7 @@
         cols.forEach(function (c) { c.innerHTML = ""; });
         var cum = [];
         blocks.forEach(function (h) { var d = document.createElement("div"); d.innerHTML = h; cols[0].appendChild(d); cum.push(cols[0].scrollHeight); });
-        if (nc === 1 || n < 2) return fits(pg);
+        if (nc === 1 || n < 2) return fits(pg) && !wide(part);
         var avail = colAvail(part), total = cum[n - 1], ks = [], k;
         function mx(k) { return Math.max(cum[k - 1], total - cum[k - 1]); }
         for (k = 1; k < n; k++) if (mx(k) <= avail + 1) ks.push(k);
@@ -126,7 +127,7 @@
         for (var i = 0; i < ks.length && i < 6; i++) {
           cols.forEach(function (c) { c.innerHTML = ""; });
           blocks.forEach(function (h, j) { var d = document.createElement("div"); d.innerHTML = h; cols[j < ks[i] ? 0 : 1].appendChild(d); });
-          if (cols.every(function (c) { return c.scrollHeight <= avail + 1; }) && fits(pg)) return true;
+          if (cols.every(function (c) { return c.scrollHeight <= avail + 1; }) && fits(pg) && !wide(part)) return true;
         }
         return false;
       }
@@ -136,7 +137,7 @@
           var col = part.cols[c], any = false;
           for (; i < blocks.length; i++) {
             var d = document.createElement("div"); d.innerHTML = blocks[i]; col.appendChild(d);
-            if (col.scrollHeight > avail + 1) { col.removeChild(d); if (!any && c === 0 && part.wasEmpty && !i) { col.appendChild(d); i++; } break; }
+            if (col.scrollHeight > avail + 1 || col.scrollWidth > col.clientWidth + 1) { col.removeChild(d); if (!any && c === 0 && part.wasEmpty && !i) { col.appendChild(d); i++; } break; }
             any = true;
           }
           if (i >= blocks.length) break;
@@ -199,34 +200,38 @@
         }
         if (sec.kind === "text") placeText(sec); else placeSong(sec);
       }
-      return { pages: made, last: pg, n: made.length };
+      var bad = made.some(function (p) { return [].some.call(p.flow.querySelectorAll(".pp-colb"), function (c) { return c.scrollWidth > c.clientWidth + 1; }); });
+      return { pages: made, last: pg, n: made.length, bad: bad };
     }
     function drop(r) { if (r) r.pages.forEach(function (p) { if (p.el.parentNode) p.el.parentNode.removeChild(p.el); }); }
-    function choose1(item, oo, first) { // fewest pages; among those the largest letters (down to 10 pt), then tighter spacing, then a smaller title block
+    function choose1(item, oo, first, small) { // fewest pages; among those the largest letters (down to 10 pt), then tighter spacing, then a smaller title block
       var best = null, k, r, steps = [];
-      if (o.fit) { for (var f = o.fs; f >= MINFS; f -= 0.5) { steps.push([f, 1, false]); steps.push([f, 1, true]); } [0.8, 0.65].forEach(function (z) { steps.push([MINFS, z, true]); }); } else steps.push([o.fs, 1, false]);
+      if (o.fit) { for (var f = o.fs; f >= MINFS; f -= 0.5) { steps.push([f, 1, false]); steps.push([f, 1, true]); } [0.8, 0.65].forEach(function (z) { steps.push([MINFS, z, true]); }); if (small) for (var f2 = MINFS - 0.5; f2 >= 6; f2 -= 0.5) steps.push([f2, 1, true]); } else steps.push([o.fs, 1, false]);
       for (k = 0; k < steps.length; k++) {
         r = run(item, oo, steps[k][0], steps[k][1], first, null, steps[k][2]);
+        if (r.bad) { drop(r); continue; }
         if (r.n === 1) { drop(best); return r; }
         if (!best || r.n < best.n) { drop(best); best = r; } else drop(r);
       }
       return best;
     }
-    function choose(item, oo, first) { // one column whenever the song fits the page that way, otherwise two columns
-      var saved = o.cols;
-      if (saved === "2" || booklet || item.kind === "doc") return choose1(item, oo, first);
-      o.cols = "1"; var r1 = choose1(item, oo, first); o.cols = saved;
-      if (r1.n === 1) return r1;
-      var r2 = choose1(item, oo, first);
-      if (r2.n < r1.n) { drop(r1); return r2; }
-      drop(r2); return r1;
+    function choose(item, oo, first) { // one column whenever the song fits the page that way, otherwise two columns; lyric lines are never broken
+      var saved = o.cols, r1 = null, r2 = null, res;
+      if (saved === "2" || booklet || item.kind === "doc") { res = choose1(item, oo, first) || choose1(item, oo, first, true); return res || run(item, oo, MINFS, 1, first, null, true); }
+      o.cols = "1"; r1 = choose1(item, oo, first); o.cols = saved;
+      if (r1 && r1.n === 1) return r1;
+      r2 = choose1(item, oo, first);
+      if (r1 && r2) { if (r2.n < r1.n) { drop(r1); return r2; } drop(r2); return r1; }
+      if (r1 || r2) return r1 || r2;
+      o.cols = "1"; res = choose1(item, oo, first, true); o.cols = saved; // last resort: a very long line needs letters under 10 pt
+      return res || run(item, oo, MINFS, 1, first, null, true);
     }
     function hasTr(s) { return s.kind !== "doc" && s._st && s._st.some(function (x) { return H.getTr(x.tr); }); }
     function place(s, first, cur) {
       var oo = { tr: o.tr, extras: o.extras, repeat: o.repeat, trOnly: false }, r = choose(s, oo, first);
       if (cur && !o.newpage && !booklet) { // fill the page we are on when the item fits there at the same letter size
         var html = cur.flow.innerHTML, emp = cur.empty, tmp = run(s, oo, cur.fs, 1, false, cur);
-        if (r.n === 1 && tmp.n === 0 || (r.n > 1 && tmp.n <= r.n - 1)) { drop(r); return { pages: tmp.pages, last: tmp.last }; }
+        if (!tmp.bad && (r.n === 1 && tmp.n === 0 || (r.n > 1 && tmp.n <= r.n - 1))) { drop(r); return { pages: tmp.pages, last: tmp.last }; }
         drop(tmp); cur.flow.innerHTML = html; cur.empty = emp;
       }
       if (r.n > 1 && o.fit && o.tr !== "off" && hasTr(s)) { // original on one page, translation on the next
@@ -292,7 +297,7 @@
     + '#sb-print{display:none}@media print{body.sb-printing>*:not(#sb-print){display:none!important}body.sb-printing #sb-print{display:block!important}body.sb-printing{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important}html:has(body.sb-printing){height:auto!important}.sheet{break-after:page;page-break-after:always}.sheet:last-child{break-after:auto;page-break-after:auto}}';
 
   var CSS2 = '.pp-tight{line-height:1.2}.pp-tight .pp-stz{margin-top:.25em!important}.pp-tight .pp-tr{margin-bottom:.25em!important}.pp-tight .pp-n{font-size:.65em!important;line-height:1}.pp-tight .pp-cc{gap:4mm}.pp-tight h3.pp-sub{margin:.1em 0}.pp-stz{display:block!important;margin:.45em 0 0!important}.pp-n{display:block!important;width:auto!important;font-size:.72em!important;padding:0!important;margin:0 0 .05em!important}.pp-text.pp-b{font-weight:700}.pp-tr{font-weight:400;margin:.1em 0 .45em 0!important}.pp-text .sb-refrain{display:block;font-style:italic;margin:.4em 0 .15em 1.2em}.pp-cen .pp-text .sb-refrain{margin-left:0}.pp-cen .pp-n{margin:0 auto .05em}'
-    + '.pp-in{inset:9mm 10mm 13mm 10mm;display:flex;flex-direction:column}.pp-foot{left:10mm;right:10mm;bottom:4mm}.pp-flow{flex:1;min-height:0;position:relative;overflow:hidden}.pp-part{padding-bottom:3.5mm}.pp-demark{border-top:.35mm solid #000;padding-top:2.5mm;margin-top:.5mm}.pp-title,.pp-sub,.pp-meta,.pp-intro{text-align:center}.pp-title{margin:0 0 .1em}.pp-sect{font-size:.7em;font-weight:400;color:#333}.pp-meta{margin:0 0 .15em;font-size:.85em}.pp-cc{display:flex;gap:6mm;align-items:flex-start;margin-top:1.5mm}.pp-col{flex:1 1 0;min-width:0}.pp-col+.pp-col{border-left:.2mm solid #777;padding-left:3mm;align-self:stretch}.pp-one{margin-top:1.5mm}.pp-cen{text-align:center}.pp-cen .pp-stz{display:block;margin:.5em 0 0}.pp-cen .pp-n{display:block;width:auto;font-size:.7em;padding:0}.pp-cen .pp-tr{margin:.1em auto .5em;max-width:90%}.pp-txt .pp-title{margin-bottom:.1em}.pp-head{flex:none;gap:2.5mm;padding-bottom:1mm;margin-bottom:2mm}.pp-head img.pp-logo{width:9mm}.pp-head img.pp-pic{width:14mm;height:14mm}.pp-hd1{font-size:1em;line-height:1.2}.pp-hd2{font-size:.7em;line-height:1.2}.pp-stz{margin:.3em 0 0}.pp-song[style*="--sg"] .pp-stz{margin-top:var(--sg)!important}.pp-tr{margin:.05em 0 .4em 1.6em}'
+    + '.pp-in{inset:9mm 10mm 13mm 10mm;display:flex;flex-direction:column}.pp-foot{left:10mm;right:10mm;bottom:4mm}.pp-flow{flex:1;min-height:0;position:relative;overflow:hidden}.pp-part{padding-bottom:3.5mm}.pp-demark{border-top:.35mm solid #000;padding-top:2.5mm;margin-top:.5mm}.pp-title,.pp-sub,.pp-meta,.pp-intro{text-align:center}.pp-title{margin:0 0 .1em}.pp-sect{font-size:.7em;font-weight:400;color:#333}.pp-meta{margin:0 0 .15em;font-size:.85em}.pp-cc{display:flex;gap:6mm;align-items:flex-start;margin-top:1.5mm}.pp-col{flex:1 1 0;min-width:0}.pp-col+.pp-col{border-left:.2mm solid #777;padding-left:3mm;align-self:stretch}.pp-one{margin-top:1.5mm}.pp-cen{text-align:center}.pp-cen .pp-stz{display:block;margin:.5em 0 0}.pp-cen .pp-n{display:block;width:auto;font-size:.7em;padding:0}.pp-cen .pp-tr{margin:.1em auto .5em;max-width:90%}.pp-txt .pp-title{margin-bottom:.1em}.pp-head{flex:none;gap:2.5mm;padding-bottom:1mm;margin-bottom:2mm}.pp-head img.pp-logo{width:9mm}.pp-head img.pp-pic{width:14mm;height:14mm}.pp-hd1{font-size:1em;line-height:1.2}.pp-hd2{font-size:.7em;line-height:1.2}.pp-stz{margin:.3em 0 0}.pp-song .pp-text{white-space:nowrap}.pp-song .pp-trtext{white-space:normal}.pp-song[style*="--sg"] .pp-stz{margin-top:var(--sg)!important}.pp-tr{margin:.05em 0 .4em 1.6em}'
     + '.sb-pm-opts label.sb-pm-chk{flex-direction:row;align-items:center;gap:8px;flex:1 1 100%;color:#333}.sb-pm-opts label.sb-pm-chk input{width:auto;flex:none;margin:0}.pp-head{display:flex;gap:3mm;align-items:center;border-bottom:1px solid #777;padding-bottom:2mm;margin-bottom:3mm}.pp-head img.pp-logo{width:15mm;height:auto;border-radius:0;flex:none}.pp-head img.pp-pic{width:17mm;height:17mm;border-radius:50%;object-fit:cover;flex:none}.pp-hdt{flex:1;min-width:0;text-align:right}.pp-hd1{font-size:1.1em;font-weight:700}'
     + '.pp-tr,.pp-meta,.pp-intro,.pp-n{font-size:1em}.pp-sub{font-size:1.1em;margin:.5em 0 .15em}.pp-q{margin:.4em 0 .4em .6em;padding-left:.6em;border-left:2px solid #000;font-style:italic}.pp-q cite{display:block;font-style:normal;font-size:.95em}'
     + '.pp-p{margin:.35em 0}.pp-ul,.pp-ol{margin:.3em 0;padding-left:1.4em}.pp-tab{border-collapse:collapse;width:100%;font-size:1em}.pp-tab td,.pp-tab th{border:1px solid #666;padding:.15em .4em;text-align:left;vertical-align:top}.pp-cols{display:flex;gap:4mm;margin:.4em 0}.pp-cols>div{flex:1;min-width:0;border:1px solid #666;padding:.2em .5em}.pp-cols h4{margin:0 0 .2em;font-size:1em}.pp-trtext{font-size:1.05em}.pp-doc-img{max-width:100%;max-height:150mm}';
@@ -304,16 +309,9 @@
     back.innerHTML = '<div class="sb-pm-box"><h2>Print ' + songs.length + (songs.every(function (x) { return x.kind === "doc"; }) ? " guide block" : songs.some(function (x) { return x.kind === "doc"; }) ? " item" : " song") + (songs.length > 1 ? "s" : "") + '</h2><div class="sb-pm-opts">' +
       '<label>Layout<select id="pm-mode"><option value="pages">Page by page</option><option value="booklet">Booklet (folded sheets)</option></select></label>' +
       '<label>Page size<select id="pm-size"></select></label>' +
-      '<label>Letter size (pt, at most)<input id="pm-fs" type="number" min="10" max="24" value="12" style="width:70px"></label>' +
-      '<label>Columns<select id="pm-cols"><option value="auto">Automatic</option><option value="1">One</option><option value="2">Two</option></select></label>' +
       '<label>Translation<select id="pm-tr"><option value="verse">After each verse</option><option value="whole">After the whole song</option><option value="off">None</option></select></label>' +
       '<label>Spelling<select id="pm-sp"><option value="dia">With diacritics</option><option value="plain">Without diacritics</option></select></label>' +
-      '<label class="sb-pm-chk"><input id="pm-fit" type="checkbox" checked> Try to fit each item on one page (letters never below 10 pt)</label>' +
-      '<label class="sb-pm-chk"><input id="pm-new" type="checkbox"> Start each item on a new page (otherwise short items share a page; nothing is split)</label>' +
       '<label class="sb-pm-chk"><input id="pm-meta" type="checkbox"> Author, book and other details under the song name</label>' +
-      '<label class="sb-pm-chk"><input id="pm-title" type="checkbox" checked> Title block (logo and Srila Prabhupada)</label>' +
-      '<label class="sb-pm-chk"><input id="pm-rep" type="checkbox" checked> Repeat the title block on every page</label>' +
-      '<label class="sb-pm-chk"><input id="pm-cover" type="checkbox"> Cover page</label>' +
       '<label class="sb-pm-chk"><input id="pm-x" type="checkbox"> Include purports and word for word</label></div>' +
       '<div id="pm-info" style="font-size:13px;color:#555;margin:4px 0"></div><div id="pm-ins"></div><div class="sb-pm-prev" id="pm-prev"></div>' +
       '<div class="sb-pm-btns"><button type="button" id="pm-go">Print / Save as PDF</button><button type="button" class="alt" id="pm-close">Close</button></div></div>';
@@ -326,8 +324,8 @@
     var lastRes = null, printRoot = document.getElementById("sb-print");
     if (!printRoot) { printRoot = document.createElement("div"); printRoot.id = "sb-print"; document.body.appendChild(printRoot); }
     function render() {
-      o.mode = q("pm-mode").value; o.size = q("pm-size").value; o.fs = Math.max(10, Math.min(24, Number(q("pm-fs").value) || 12)); o.fit = q("pm-fit").checked; o.title = q("pm-title").checked; o.repeat = q("pm-rep").checked;
-      o.newpage = q("pm-new").checked; o.cols = q("pm-cols").value; o.meta = q("pm-meta").checked; o.cover = q("pm-cover").checked || o.mode === "booklet"; o.extras = q("pm-x").checked; o.tr = q("pm-tr").value;
+      o.mode = q("pm-mode").value; o.size = q("pm-size").value; o.fs = 12; o.fit = true; o.title = true; o.repeat = true;
+      o.newpage = true; o.cols = "auto"; o.meta = q("pm-meta").checked; o.cover = o.mode === "booklet"; o.extras = q("pm-x").checked; o.tr = q("pm-tr").value;
       var savedSpell = helpers.pref.spell; helpers.pref.spell = q("pm-sp").value;
       var old = document.getElementById("sb-measure"); if (old) old.remove();
       var res; try { res = paginate(songs, o); } finally { helpers.pref.spell = savedSpell; }
@@ -338,7 +336,7 @@
       q("pm-prev").innerHTML = '<style>.sb-pm-prev .sheet{width:' + out.sheetW + "mm;height:" + out.sheetH + "mm;zoom:" + scale.toFixed(3) + '}.sb-pm-prev .pp{width:' + res.size[0] + "mm;height:" + res.size[1] + "mm}</style>" + out.html;
       printRoot.innerHTML = '<style id="sb-page-style">@page{size:' + out.sheetW + "mm " + out.sheetH + 'mm;margin:0}#sb-print .sheet{width:' + out.sheetW + "mm;height:calc(" + out.sheetH + "mm - 0.6mm);overflow:hidden}#sb-print .pp{width:" + res.size[0] + "mm;height:" + res.size[1] + "mm}</style>" + out.html;
     }
-    ["pm-meta", "pm-cols", "pm-new", "pm-size", "pm-fs", "pm-tr", "pm-sp", "pm-cover", "pm-x", "pm-fit", "pm-title", "pm-rep"].forEach(function (id) { q(id).addEventListener("change", render); });
+    ["pm-meta", "pm-size", "pm-tr", "pm-sp", "pm-x"].forEach(function (id) { q(id).addEventListener("change", render); });
     q("pm-mode").addEventListener("change", function () { sizes(); render(); });
     q("pm-close").addEventListener("click", function () { back.remove(); document.body.classList.remove("sb-printing"); });
     q("pm-go").addEventListener("click", function () { document.body.classList.add("sb-printing"); window.print(); setTimeout(function () { document.body.classList.remove("sb-printing"); }, 600); });

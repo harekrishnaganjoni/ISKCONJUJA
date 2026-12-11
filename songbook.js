@@ -225,6 +225,17 @@
     return '<details class="sb-sub sb-det" open><summary>' + T(title) + "</summary>" + h + "</details>";
   }
   function ordered() { return window.PROGORDER ? window.PROGORDER(program) : program; }
+  // the whole temple program is a ready, designed booklet (A4 sheets, print double-sided, fold and staple)
+  function bookletDialog() {
+    var old = document.getElementById("sb-bk"); if (old) old.remove();
+    var d = document.createElement("div"); d.id = "sb-bk";
+    d.innerHTML = '<div class="sb-bk-box"><h3>Print the temple program booklet</h3><p>A ready, designed booklet: Mangala-arati, Guru-puja and the evening program. Print it on A4, <b>double-sided, flip on the short edge</b>, at 100% (not &ldquo;fit to page&rdquo;). Then fold the sheets in half and staple.</p><label class="sb-bk-chk"><input type="checkbox" id="sb-bk-logo" checked> Include the ISKCON Juja logo (untick it if you are from another temple)</label><p class="sb-bk-btns"><button type="button" id="sb-bk-open">Open the booklet (PDF)</button><button type="button" id="sb-bk-close">Close</button></p></div>';
+    document.body.appendChild(d);
+    d.addEventListener("click", function (e) {
+      if (e.target === d || e.target.id === "sb-bk-close") d.remove();
+      if (e.target.id === "sb-bk-open") { window.open("booklets/temple-program-booklet" + (document.getElementById("sb-bk-logo").checked ? "" : "-no-logo") + ".pdf", "_blank"); }
+    });
+  }
   function viewProgram() {
     if (!program.length) return '<p class="sb-empty">The temple program guide is being prepared.</p>';
     return '<p class="sb-lead">Tap a block to open it. General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p><p class="sb-allbtns"><button type="button" data-all="open">Open all</button> <button type="button" data-all="close">Close all</button> <button type="button" data-print-all="1">Print everything shown</button></p><div class="sb-cards">' + ordered().map(function (p) {
@@ -312,10 +323,12 @@
   window.addEventListener("beforeprint", function () { if (!wasOpen.length) openAllIn(list); });
   list.addEventListener("click", function (e) {
     var pb = e.target.closest("[data-print-block]"); if (!pb) return;
-    e.preventDefault(); var bid = pb.closest(".sb-block").id.replace("sbp-", ""), row = program.filter(function (x) { return String(x.id) === bid; })[0]; if (row && window.SBPrint) window.SBPrint.open([docItem(row)], helpers()); else printScope(pb.closest(".sb-block"));
+    e.preventDefault(); var bid = pb.closest(".sb-block").id.replace("sbp-", ""), row = program.filter(function (x) { return String(x.id) === bid; })[0]; var bs = row ? String(row.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean) : [];
+    if (bs.length && window.SBPrint) window.SBPrint.open(bs, helpers()); // a block with songs prints only its songs, in order, without the general information
+    else if (row && window.SBPrint) window.SBPrint.open([docItem(row)], helpers()); else printScope(pb.closest(".sb-block"));
   });
   list.addEventListener("click", function (e) {
-    if (e.target.closest("[data-print-all]")) { e.preventDefault(); if (window.SBPrint) window.SBPrint.open(ordered().map(docItem), helpers()); else printScope(null); }
+    if (e.target.closest("[data-print-all]")) { e.preventDefault(); bookletDialog(); }
   });
   list.addEventListener("toggle", function (e) {
     if (!side || !e.target.classList || !e.target.classList.contains("sb-block")) return;

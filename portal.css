@@ -614,3 +614,9 @@ body.sb-viewing { overflow: hidden; }
 .sb-text .sb-refrain { white-space: nowrap; }
 @media print { #sb-view { display: none !important; } }
 .sb-vbody .sb-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .sb-vbody .sb-pick { white-space: nowrap; }
+
+#sb-bk { position: fixed; inset: 0; z-index: 950; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.sb-bk-box { background: var(--card, #fff); color: var(--body-text, #222); border-radius: 14px; padding: 20px; max-width: 480px; width: 100%; box-sizing: border-box; }
+.sb-bk-box h3 { margin: 0 0 10px; } .sb-bk-chk { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; }
+.sb-bk-btns { display: flex; gap: 10px; flex-wrap: wrap; } .sb-bk-btns button { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--maroon, #7a1f33); background: var(--maroon, #7a1f33); color: #fff; font: inherit; font-weight: 700; cursor: pointer; } .sb-bk-btns button:last-child { background: transparent; color: var(--maroon, #7a1f33); }
+@media print { #sb-bk { display: none !important; } }

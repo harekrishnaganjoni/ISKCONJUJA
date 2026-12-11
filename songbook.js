@@ -26,6 +26,21 @@
     return s;
   }
   function getTr(x) { if (!x) return ""; if (typeof x === "string") return x; return x.en || ""; }
+  // a lyric line that was broken in the middle (a lone continuation word on its own line) is joined back, so lines never split
+  function fixBroken(s) {
+    var st = s.stanzas; if (!st || st.length < 2 || /Jaya Radha Madhava/i.test(s.title + " " + (s._orig || ""))) return;
+    var cnt = {}, mode = 0, best = 0;
+    st.forEach(function (x) { var n = String(x.text || "").split("\n").filter(function (l) { return l.trim(); }).length; cnt[n] = (cnt[n] || 0) + 1; if (cnt[n] > best) { best = cnt[n]; mode = n; } });
+    st.forEach(function (x) {
+      var ls = String(x.text || "").split("\n").filter(function (l) { return l.trim(); });
+      if (ls.length <= mode) return;
+      var avg = ls.reduce(function (a, l) { return a + l.length; }, 0) / ls.length, join = {}, left = ls.length;
+      ls.map(function (l, i) { return { i: i, n: l.length }; }).filter(function (o) { return o.i > 0 && o.n < 0.6 * avg && !/…|\.\.\./.test(ls[o.i]); }).sort(function (a, b) { return a.n - b.n; }).forEach(function (o) { if (left > mode) { join[o.i] = 1; left--; } });
+      var out = [];
+      ls.forEach(function (l, i) { if (join[i]) out[out.length - 1] += " " + l.trim(); else out.push(l); });
+      x.text = out.join("\n");
+    });
+  }
   function stanzasOf(s) {
     if (s.stanzas && s.stanzas.length) return s.stanzas;
     if (s.body_text) return String(s.body_text).split(/\n\s*\n/).map(function (t, i) { return { n: "", text: t.trim(), tr: null }; });
@@ -347,6 +362,7 @@
   ]).then(function (r) {
     if (r[0].error) { list.innerHTML = '<p class="sb-empty">This could not be loaded right now. Please try again later.</p>'; return; }
     songs = r[0].data || []; program = (r[1] && r[1].data) || [];
+    songs.forEach(fixBroken);
     songs.sort(function (a, b) { return (a.temple_order == null ? 9999 : a.temple_order) - (b.temple_order == null ? 9999 : b.temple_order) || (a.sort_order - b.sort_order); });
     songs.forEach(function (s) { byId[s.id] = s; prep(s); });
     if (!program.length) { tab = "temple"; [].forEach.call(document.getElementById("sb-tabs").children, function (c) { c.classList.toggle("on", c.getAttribute("data-t") === "temple"); }); }

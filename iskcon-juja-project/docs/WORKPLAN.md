@@ -113,3 +113,10 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 - 9 Dec: songbook shows songs by official name (first line kept as sub-line and still searchable); search already matches any lyric text anywhere in the song. Booklet v8 (24 pages) sent.
 - 10 Dec: print window reduced to layout/size/translation/spelling/details; lyric lines never wrap (letters shrink to fit, under 10 pt only as a last resort); letters max 12 pt, extra space goes between stanzas; songs open on their own screen online (songbook.js #sb-view); SQL 55 (Radha Tattva translation) and 56 (join broken lyric lines) to run in Supabase.
 - 11 Dec: whole temple program prints as the ready designed booklet PDF (booklets/temple-program-booklet.pdf, plus -no-logo version for other temples; Prabhupada kept); a block with songs (e.g. Mangala-arati) prints only its songs in order, no general information. Booklet sources are in the session workspace only (/tmp/bk build22.py) - rebuild needed if the booklet text changes.
+
+## 12 Dec: Books on a media site (owner plan)
+- Book files live on media.iskconjuja.co.ke (separate from the site, so the site's loading is not slowed). Public links, no login check (owner: "if someone gets the link, lucky them"). Only books with permission / public domain.
+- Format: media/books/index.json (library list), media/books/<slug>/book.json (title, author, chapter list, version), media/books/<slug>/<n>.json (one file per chapter/section, small). Versioned file names or a version field so caches refresh.
+- The site's reader (books.js) loads the index and then one chapter at a time; Supabase keeps only small things (members' bookmarks, notes, last position).
+- Offline app (owner, later): same files, so the app downloads index + chosen books into IndexedDB; the reader uses one loader function (online fetch or local copy). CORS on the media host must allow the site and the future app. Keep ids stable; add a manifest with file sizes/hash so the app can update only what changed.
+- Next: owner creates the storage + media address in Cloudflare (steps to be written), then I change books.js to load from it and convert the first book.

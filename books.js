@@ -3,7 +3,7 @@
   "use strict";
   var D = window.ISKCON_DATA, body = document.getElementById("bk-body");
   if (!body || !D || !D.READY) return;
-  var C = D.client, books = [], cache = {}, pref = { spell: "dia", size: 20, syn: false, pur: true };
+  var books = [], cache = {}, pref = { spell: "dia", size: 20, syn: false, pur: true };
   try { var sv = JSON.parse(localStorage.getItem("bk_pref") || "{}"); for (var k in sv) pref[k] = sv[k]; } catch (e) {}
   function save() { try { localStorage.setItem("bk_pref", JSON.stringify(pref)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
@@ -31,75 +31,67 @@
     if (it.body) h += '<div class="bk-bd"><p>' + P(it.body) + "</p></div>";
     return h + "</article>";
   }
+
+  // ---- Book files live on the media site (not in the database), so the portal stays fast.
+  // One loader for everything: the future offline app can replace window.ISKCON_BOOKLOADER to read from the phone instead.
+  var BASE = (window.ISKCON_MEDIA_BOOKS || "https://media.iskconjuja.co.ke/books/"), files = {};
+  function load(path, ver) {
+    var key = path + "|" + (ver || ""); if (files[key]) return files[key];
+    var p = window.ISKCON_BOOKLOADER ? Promise.resolve(window.ISKCON_BOOKLOADER(path, ver)) : fetch(BASE + path + (ver ? "?v=" + encodeURIComponent(ver) : "")).then(function (r) { if (!r.ok) throw new Error(path + " " + r.status); return r.json(); });
+    files[key] = p; p.catch(function () { delete files[key]; }); return p;
+  }
+  function bookOf(slug) { return books.filter(function (x) { return x.slug === slug; })[0]; }
+  function meta(book) { return load(book.slug + "/book.json", book.v); } // {sections:[{name,file,count}]}
+  function sectionFile(book, s) { return load(book.slug + "/" + s.file, book.v); } // [items]
+
   function library() {
     crumb.innerHTML = ""; h1.textContent = "Books"; lead.textContent = "Read the books of Srila Prabhupada and the acaryas here, as they were given."; sbox.value = "";
     body.innerHTML = books.length ? '<div class="bk-shelf">' + books.map(function (b) { return '<a class="bk-card" href="#b/' + esc(b.slug) + '"><strong>' + T(b.title) + "</strong>" + (b.author ? "<small>" + T(b.author) + "</small>" : "") + (b.description ? "<span>" + T(b.description) + "</span>" : "") + "</a>"; }).join("") + "</div>" : '<p class="sb-empty">The library is being prepared. Books will appear here.</p>';
   }
-  function contents(book) { // [{name, first, items:[{id,ref,heading}]}] in book order
-    if (cache[book.id]) return Promise.resolve(cache[book.id]);
-    var all = [], from = 0;
-    function page() {
-      return C.from("book_items").select("id,sort_order,section,ref,heading").eq("book_id", book.id).order("sort_order").range(from, from + 999).then(function (r) {
-        if (r.error) throw r.error; all = all.concat(r.data || []); if ((r.data || []).length === 1000) { from += 1000; return page(); }
-      });
-    }
-    return page().then(function () {
-      var secs = [], by = {};
-      all.forEach(function (x) { var n = x.section || "Contents"; if (!by[n]) { by[n] = { name: n, items: [] }; secs.push(by[n]); } by[n].items.push(x); });
-      return (cache[book.id] = secs);
-    });
-  }
   function bookPage(book) {
     crumb.innerHTML = '<a href="#">Books</a>'; h1.textContent = book.title; lead.textContent = book.author || ""; sbox.value = "";
     body.innerHTML = '<p class="sb-empty">Loading...</p>';
-    contents(book).then(function (secs) {
+    meta(book).then(function (m) {
+      var secs = m.sections || [];
       if (!secs.length) { body.innerHTML = '<p class="sb-empty">This book has no text yet.</p>'; return; }
-      body.innerHTML = '<ul class="bk-toc">' + secs.map(function (s, i) { return '<li><a href="#b/' + esc(book.slug) + "/" + i + '"><strong>' + T(s.name) + "</strong><small>" + s.items.length + " text" + (s.items.length > 1 ? "s" : "") + "</small></a></li>"; }).join("") + "</ul>";
+      body.innerHTML = '<ul class="bk-toc">' + secs.map(function (s, i) { return '<li><a href="#b/' + esc(book.slug) + "/" + i + '"><strong>' + T(s.name) + "</strong><small>" + s.count + " text" + (s.count > 1 ? "s" : "") + "</small></a></li>"; }).join("") + "</ul>";
     }).catch(fail);
   }
   function sectionPage(book, idx, jump) {
     body.innerHTML = '<p class="sb-empty">Loading...</p>'; sbox.value = "";
-    contents(book).then(function (secs) {
-      var s = secs[idx]; if (!s) { bookPage(book); return; }
+    meta(book).then(function (m) {
+      var secs = m.sections || [], s = secs[idx]; if (!s) { bookPage(book); return; }
       crumb.innerHTML = '<a href="#">Books</a> &rsaquo; <a href="#b/' + esc(book.slug) + '">' + T(book.title) + "</a>"; h1.textContent = s.name; lead.textContent = "";
-      return C.from("book_items").select("*").eq("book_id", book.id).eq("section", s.name === "Contents" ? "" : s.name).order("sort_order").then(function (r) {
-        if (r.error) throw r.error;
-        var rows = r.data || [];
-        if (!rows.length && s.name === "Contents") return C.from("book_items").select("*").eq("book_id", book.id).is("section", null).order("sort_order").then(function (r2) { return r2.data || []; });
-        return rows;
-      }).then(function (rows) {
+      return sectionFile(book, s).then(function (rows) {
         var nav = '<nav class="bk-pn">' + (idx > 0 ? '<a href="#b/' + esc(book.slug) + "/" + (idx - 1) + '">&lsaquo; ' + T(secs[idx - 1].name) + "</a>" : "<span></span>") + (idx < secs.length - 1 ? '<a href="#b/' + esc(book.slug) + "/" + (idx + 1) + '">' + T(secs[idx + 1].name) + " &rsaquo;</a>" : "<span></span>") + "</nav>";
-        body.innerHTML = nav + rows.map(itemHtml).join("") + nav;
+        body.innerHTML = nav + rows.map(function (it, i) { it.id = idx + "-" + i; return itemHtml(it); }).join("") + nav;
         if (jump) { var el = document.getElementById("bki-" + jump); if (el) el.scrollIntoView(); } else window.scrollTo(0, 0);
       });
     }).catch(fail);
   }
   var st = null;
+  function fold(s) { s = String(s == null ? "" : s); try { s = s.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch (e) {} return s.toLowerCase(); }
   function search(q) {
     q = q.trim(); if (q.length < 3) { route(); return; }
-    var pat = "%" + q.replace(/[%,()]/g, " ") + "%", plain = window.PLAIN ? window.PLAIN(q) : q;
+    var fq = fold(q);
     body.innerHTML = '<p class="sb-empty">Searching...</p>';
-    C.from("book_items").select("id,book_id,section,ref,heading,translation,body").or("translation.ilike." + pat + ",heading.ilike." + pat + ",ref.ilike." + pat + ",body.ilike." + pat + ",translit.ilike." + pat).limit(40).then(function (r) {
-      if (r.error) { fail(); return; }
-      var rows = r.data || [], bk = {}; books.forEach(function (b) { bk[b.id] = b; });
-      body.innerHTML = '<p class="sb-lead">' + rows.length + (rows.length === 40 ? "+" : "") + " found</p>" + rows.map(function (x) {
-        var b = bk[x.book_id]; if (!b) return "";
-        var txt = x.translation || x.body || x.heading || "";
-        return '<a class="bk-hit" href="#h/' + esc(b.slug) + "/" + x.id + '"><strong>' + T(b.title) + (x.ref ? " " + T(x.ref) : "") + "</strong><span>" + T(txt.length > 220 ? txt.slice(0, 220) + "…" : txt) + "</span></a>";
+    Promise.all(books.map(function (b) { return load(b.slug + "/search.json", b.v).then(function (rows) { return { b: b, rows: rows }; }, function () { return { b: b, rows: [] }; }); })).then(function (all) {
+      var hits = [];
+      all.forEach(function (x) { x.rows.forEach(function (r) { if (hits.length < 40 && fold([r.ref, r.heading, r.translit, r.translation, r.body].join(" ")).indexOf(fq) >= 0) hits.push({ b: x.b, r: r }); }); });
+      body.innerHTML = '<p class="sb-lead">' + hits.length + (hits.length === 40 ? "+" : "") + " found</p>" + hits.map(function (h) {
+        var txt = h.r.translation || h.r.body || h.r.heading || "";
+        return '<a class="bk-hit" href="#h/' + esc(h.b.slug) + "/" + h.r.s + "-" + h.r.i + '"><strong>' + T(h.b.title) + (h.r.ref ? " " + T(h.r.ref) : "") + "</strong><span>" + T(txt.length > 220 ? txt.slice(0, 220) + "…" : txt) + "</span></a>";
       }).join("");
     });
   }
   sbox.addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { search(sbox.value); }, 350); });
   function route() {
-    var h = location.hash.replace(/^#/, ""), m;
-    if ((m = /^b\/([^/]+)\/(\d+)$/.exec(h))) { var b = books.filter(function (x) { return x.slug === m[1]; })[0]; if (b) return sectionPage(b, +m[2]); }
-    if ((m = /^b\/([^/]+)$/.exec(h))) { var b2 = books.filter(function (x) { return x.slug === m[1]; })[0]; if (b2) return bookPage(b2); }
-    if ((m = /^h\/([^/]+)\/(\d+)$/.exec(h))) { var b3 = books.filter(function (x) { return x.slug === m[1]; })[0]; if (b3) return contents(b3).then(function (secs) { for (var i = 0; i < secs.length; i++) for (var j = 0; j < secs[i].items.length; j++) if (String(secs[i].items[j].id) === m[2]) return sectionPage(b3, i, m[2]); }).catch(fail); }
+    var h = location.hash.replace(/^#/, ""), m, b;
+    if ((m = /^b\/([^/]+)\/(\d+)$/.exec(h)) && (b = bookOf(m[1]))) return sectionPage(b, +m[2]);
+    if ((m = /^b\/([^/]+)$/.exec(h)) && (b = bookOf(m[1]))) return bookPage(b);
+    if ((m = /^h\/([^/]+)\/(\d+)-(\d+)$/.exec(h)) && (b = bookOf(m[1]))) return sectionPage(b, +m[2], m[2] + "-" + m[3]);
     library();
   }
   window.addEventListener("hashchange", route);
-  C.from("books").select("id,slug,title,author,description,sort_order").eq("published", true).order("sort_order").order("title").then(function (r) {
-    if (r.error) { fail(); return; }
-    books = r.data || []; route();
-  });
+  load("index.json").then(function (r) { books = (r && r.books) || []; route(); }).catch(function () { books = []; library(); });
 })();

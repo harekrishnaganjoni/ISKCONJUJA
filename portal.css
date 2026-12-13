@@ -622,7 +622,10 @@ body.sb-viewing { overflow: hidden; }
 @media print { #sb-bk { display: none !important; } }
 
 /* Books reader: a plain solid page, so the portal's background pattern does not distract from reading */
-html.in-portal .bk-body { background: var(--card, #fff); color: var(--body-text, #222); border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 14px; padding: 18px 20px; }
+html.in-portal .bk-body { background: #f3efe4; color: #26231e; border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 14px; padding: 18px 20px; }
 html.in-portal .bk-card, html.in-portal .bk-toc a, html.in-portal .bk-hit { background: var(--row-tint, rgba(14,35,71,.045)); border-color: var(--line, rgba(0,0,0,.15)); }
 html.in-portal .bk-item { border-bottom-color: var(--line, rgba(0,0,0,.15)); }
 @media (max-width: 600px) { html.in-portal .bk-body { padding: 14px 12px; border-radius: 10px; } }
+html.in-portal body.dark-mode .bk-body { background: #141a28; color: #e4dfd2; }
+html.in-portal .bk-body .bk-ref { color: #7a1030; } html.in-portal body.dark-mode .bk-body .bk-ref { color: #e8c46a; }
+html.in-portal .bk-body a { color: inherit; }

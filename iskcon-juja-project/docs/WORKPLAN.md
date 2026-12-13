@@ -120,3 +120,5 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 - The site's reader (books.js) loads the index and then one chapter at a time; Supabase keeps only small things (members' bookmarks, notes, last position).
 - Offline app (owner, later): same files, so the app downloads index + chosen books into IndexedDB; the reader uses one loader function (online fetch or local copy). CORS on the media host must allow the site and the future app. Keep ids stable; add a manifest with file sizes/hash so the app can update only what changed.
 - Next: owner creates the storage + media address in Cloudflare (steps to be written), then I change books.js to load from it and convert the first book.
+
+- 13 Dec: Books converted from the Vedabase library (38 books, 1,234 files, 216 MB) and published at media.iskconjuja.co.ke/books/index.json. Next: check portal Books page on live site, then WORKPLAN items on book texts. Obsolete: Admin > Books importer.

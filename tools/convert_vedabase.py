@@ -146,6 +146,7 @@ def chapter_book(folder, slug, title, source):
     for f, b in parsed:
         try: items += convert_pages(b, os.path.basename(f), None, names)
         except Exception as e: say('  PROBLEM in', f, e)
+    items = [i for i in items if i.get('ref') or len(json.dumps(i, ensure_ascii=False)) < 100000]   # drop any whole-chapter copy (no verse reference, huge)
     book_from(slug, title, items, source)
 
 def month_key(dated):

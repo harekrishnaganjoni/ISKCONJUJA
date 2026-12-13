@@ -620,3 +620,9 @@ body.sb-viewing { overflow: hidden; }
 .sb-bk-box h3 { margin: 0 0 10px; } .sb-bk-chk { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; }
 .sb-bk-btns { display: flex; gap: 10px; flex-wrap: wrap; } .sb-bk-btns button { padding: 10px 16px; border-radius: 8px; border: 1px solid var(--maroon, #7a1f33); background: var(--maroon, #7a1f33); color: #fff; font: inherit; font-weight: 700; cursor: pointer; } .sb-bk-btns button:last-child { background: transparent; color: var(--maroon, #7a1f33); }
 @media print { #sb-bk { display: none !important; } }
+
+/* Books reader: a plain solid page, so the portal's background pattern does not distract from reading */
+html.in-portal .bk-body { background: var(--card, #fff); color: var(--body-text, #222); border: 1px solid var(--line, rgba(0,0,0,.12)); border-radius: 14px; padding: 18px 20px; }
+html.in-portal .bk-card, html.in-portal .bk-toc a, html.in-portal .bk-hit { background: var(--row-tint, rgba(14,35,71,.045)); border-color: var(--line, rgba(0,0,0,.15)); }
+html.in-portal .bk-item { border-bottom-color: var(--line, rgba(0,0,0,.15)); }
+@media (max-width: 600px) { html.in-portal .bk-body { padding: 14px 12px; border-radius: 10px; } }

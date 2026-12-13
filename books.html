@@ -64,12 +64,18 @@
    <h1 style="margin:0 0 4px;" id="bk-h1">Books</h1>
    <p class="sb-lead" id="bk-lead">Read the books of Srila Prabhupada and the acaryas here, as they were given.</p>
    <input id="bk-search" class="sb-search" type="search" placeholder="Search this library (translation, heading, text number)" aria-label="Search">
-   <details class="sb-opts"><summary>Display options</summary>
+   <details class="sb-opts"><summary>Reading options</summary>
     <div class="sb-optgrid">
-     <label>Spelling
-      <select id="bk-spell"><option value="dia">With diacritics (Kṛṣṇa)</option><option value="plain">Without diacritics (Krishna)</option></select></label>
+     <label>How to read
+      <select id="bk-mode"><option value="cont">Continuously (scroll)</option><option value="step">Verse by verse (Next button, swipe)</option></select></label>
+     <label class="sb-pm-chk"><input id="bk-tronly" type="checkbox"> Translations only</label>
+     <label class="sb-pm-chk"><input id="bk-san" type="checkbox" checked> Show Sanskrit / Bengali</label>
+     <label class="sb-pm-chk"><input id="bk-tl" type="checkbox" checked> Show Roman verse text</label>
      <label class="sb-pm-chk"><input id="bk-syn" type="checkbox"> Show word for word</label>
      <label class="sb-pm-chk"><input id="bk-pur" type="checkbox" checked> Show purports</label>
+     <label class="sb-pm-chk"><input id="bk-img" type="checkbox" checked> Show pictures (when a book has them)</label>
+     <label>Spelling
+      <select id="bk-spell"><option value="dia">With diacritics (Kṛṣṇa)</option><option value="plain">Without diacritics (Krishna)</option></select></label>
      <label>Text size
       <span class="sb-size" role="group"><button type="button" id="bk-minus" aria-label="Smaller text">A&minus;</button><button type="button" id="bk-plus" aria-label="Larger text">A+</button></span></label>
     </div>

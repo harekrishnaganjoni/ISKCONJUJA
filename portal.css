@@ -629,3 +629,47 @@ html.in-portal .bk-item { border-bottom-color: var(--line, rgba(0,0,0,.15)); }
 html.in-portal body.dark-mode .bk-body { background: #141a28; color: #e4dfd2; }
 html.in-portal .bk-body .bk-ref { color: #7a1030; } html.in-portal body.dark-mode .bk-body .bk-ref { color: #e8c46a; }
 html.in-portal .bk-body a { color: inherit; }
+
+/* ===== Books reader: Times-style reading face, and four clearly different styles (Sanskrit, word for word, translation, purport) ===== */
+html.in-portal .bk-body { --bk-san: #7a1030; --bk-tl: #5b4a2c; --bk-wfw-bg: rgba(40, 90, 130, .08); --bk-wfw-bar: #3b6e8f; --bk-wfw-lab: #2f5d7c; --bk-tr-bar: #b8860b; --bk-tr-lab: #8a6508; --bk-pu-lab: #6b6558; --bk-pu-bar: rgba(0, 0, 0, .18);
+  font-family: "Times New Roman", Times, "Liberation Serif", "Nirmala UI", "Noto Serif Devanagari", "Noto Serif Bengali", serif; }
+html.in-portal body.dark-mode .bk-body { --bk-san: #f0c97a; --bk-tl: #cdbf9e; --bk-wfw-bg: rgba(120, 170, 210, .10); --bk-wfw-bar: #6fa3c7; --bk-wfw-lab: #8fbbd9; --bk-tr-bar: #e0b44c; --bk-tr-lab: #e8c46a; --bk-pu-lab: #aaa392; --bk-pu-bar: rgba(255, 255, 255, .22); }
+html.in-portal .bk-body .bk-item { line-height: 1.55; }
+html.in-portal .bk-body h3 { font-family: inherit; text-align: center; font-size: 1.15em; margin: 0 0 6px; }
+html.in-portal .bk-body .bk-ref { text-align: center; font-size: .85em; letter-spacing: .06em; text-transform: uppercase; color: var(--bk-tr-lab); font-weight: 700; margin-bottom: 8px; }
+/* 1. Sanskrit / Bengali: large, centred, bold, deep colour */
+html.in-portal .bk-body .bk-san { text-align: center; font-size: 1.3em; font-weight: 700; line-height: 1.7; color: var(--bk-san); margin: 10px 0; }
+/* 2. Roman verse text: centred italic */
+html.in-portal .bk-body .bk-tl { text-align: center; font-style: italic; font-size: 1.02em; color: var(--bk-tl); margin: 8px 0 14px; }
+/* 3. Word for word: smaller, tinted box with a blue bar */
+html.in-portal .bk-body .bk-syn { font-size: .85em; line-height: 1.5; background: var(--bk-wfw-bg); border-left: 4px solid var(--bk-wfw-bar); border-radius: 0 8px 8px 0; padding: 8px 12px; margin: 12px 0; }
+html.in-portal .bk-body .bk-syn strong { color: var(--bk-wfw-lab); }
+/* 4. Translation: bold, larger, gold bar */
+html.in-portal .bk-body .bk-tr { font-weight: 700; font-size: 1.07em; border-left: 4px solid var(--bk-tr-bar); padding: 4px 0 4px 14px; margin: 14px 0; }
+html.in-portal .bk-body .bk-tr strong { color: var(--bk-tr-lab); font-weight: 700; }
+/* 5. Purport: plain running text, indented, with a thin rule above */
+html.in-portal .bk-body .bk-pu { font-weight: 400; text-align: justify; hyphens: auto; border-top: 1px dotted var(--bk-pu-bar); padding-top: 10px; margin: 16px 0 4px; }
+html.in-portal .bk-body .bk-pu p { text-indent: 1.4em; }
+html.in-portal .bk-body .bk-pu strong { color: var(--bk-pu-lab); }
+html.in-portal .bk-body .bk-syn strong, html.in-portal .bk-body .bk-tr strong, html.in-portal .bk-body .bk-pu strong { display: block; font-size: .72em; letter-spacing: .12em; text-transform: uppercase; margin-bottom: 2px; text-indent: 0; }
+html.in-portal .bk-body .bk-tr p, html.in-portal .bk-body .bk-syn p { margin: 2px 0; }
+html.in-portal .bk-body .bk-bd { text-align: justify; }
+html.in-portal .bk-body .bk-bd p { text-indent: 1.4em; }
+/* translations only, read on and on */
+html.in-portal .bk-body.bk-only .bk-item { margin: 0 0 12px; padding: 0 0 10px; }
+html.in-portal .bk-body.bk-only .bk-tr { border-left: 0; padding-left: 0; font-weight: 400; font-size: 1em; margin: 2px 0; }
+html.in-portal .bk-body.bk-only .bk-ref { text-align: left; margin-bottom: 2px; }
+/* pictures */
+.bk-fig { margin: 12px auto; text-align: center; } .bk-fig img { max-width: 100%; height: auto; border-radius: 8px; } .bk-fig figcaption { font-size: .8em; opacity: .75; margin-top: 4px; }
+.bk-cover { width: 100%; max-height: 220px; object-fit: contain; border-radius: 6px; margin-bottom: 4px; }
+.bk-resume { display: inline-block; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--gold, #b8860b); text-decoration: none; font-weight: 700; margin-bottom: 8px; }
+/* verse-by-verse bar and floating buttons */
+.bk-step { align-items: center; margin: 6px 0 14px; }
+.bk-step .bk-sb { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--gold, #b8860b); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.bk-step .bk-sb:disabled { opacity: .35; cursor: default; }
+.bk-step .bk-cnt { font-weight: 700; opacity: .75; }
+#bk-float { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; z-index: 40; }
+#bk-float[hidden] { display: none; }
+#bk-float button { min-width: 52px; height: 52px; padding: 0 18px; border-radius: 26px; border: 2px solid var(--gold, #b8860b); background: var(--navy, #0b1a38); color: var(--gold-2, #f0cf75); font: inherit; font-size: 18px; font-weight: 700; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); cursor: pointer; opacity: .93; }
+#bk-float button[hidden] { display: none; }
+@media print { #bk-float { display: none !important; } }

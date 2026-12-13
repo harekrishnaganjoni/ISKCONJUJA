@@ -46,6 +46,32 @@ def blocks(text):
         while L and NAV.match(L[-1]): L.pop()
     return out
 
+SEED = ['Dedication', 'Introduction', 'Preface', 'Foreword', 'Contents', 'Table of Contents', 'Acknowledgements', 'Acknowledgments', 'Appendix', 'Appendices', 'Glossary', 'Index', 'Epilogue', 'Prologue', 'Preface to the Second Edition', 'Publishers Note', 'Bhagavad-gītā As It Is', 'Śrīmad-Bhāgavatam', 'Śrī Caitanya-caritāmṛta']
+def known_names(pages_list):
+    names = set(SEED)
+    for pages in pages_list:
+        for _, L in pages:
+            if L and not is_verse(L):
+                t = L[0]; names.add(t)
+                m = re.match(r'^((?:Chapter|CHAPTER)\s+\w+(?:-\w+)?)\b', t)
+                if m: names.add(m.group(1))
+    names.discard('')
+    return sorted(names, key=len, reverse=True)
+
+def only_names(line, names):
+    """True if the line is nothing but page names run together (the previous/next links at the end of a page)"""
+    def go(rest):
+        if not rest: return True
+        for n in names:
+            if rest == n or rest.startswith(n + ' '):
+                if go(rest[len(n):].strip()): return True
+        return False
+    return len(line) <= 200 and go(line.strip())
+
+def strip_nav(pages, names):
+    for _, L in pages:
+        while len(L) > 1 and only_names(L[-1], names): L.pop()
+
 def is_verse(L):
     return any(LABEL.match(x) and LABEL.match(x).group(1) in ('Translation', 'Verse text', 'Synonyms') for x in L)
 
@@ -68,7 +94,8 @@ def verse_item(L):
         if txt and key not in it: it[key] = txt
     return it
 
-def convert_pages(pages, label, default_section=None):
+def convert_pages(pages, label, default_section=None, names=None):
+    if names is not None: strip_nav(pages, names)
     """pages of one chapter file (or a small book) -> items with section names"""
     items, sec, pending = [], default_section, None
     sections_seen = []
@@ -110,8 +137,13 @@ def book_from(slug, title, items, source, desc=''):
 def chapter_book(folder, slug, title, source):
     files = sorted(glob.glob(os.path.join(folder, 'chapter_*.txt')), key=numkey)
     items = []
+    parsed = []
     for f in files:
-        try: items += convert_pages(blocks(read(f)), os.path.basename(f))
+        try: parsed.append((f, blocks(read(f))))
+        except Exception as e: say('  PROBLEM in', f, e)
+    names = known_names([b for _, b in parsed])
+    for f, b in parsed:
+        try: items += convert_pages(b, os.path.basename(f), None, names)
         except Exception as e: say('  PROBLEM in', f, e)
     book_from(slug, title, items, source)
 
@@ -172,7 +204,7 @@ def run(src, out, only=None):
                     pages = blocks(read(f)); first = pages[0][1][0] if pages and pages[0][1] else ''
                     title = first if first and not re.match(r'^(Chapter|CHAPTER|\d)', first) and len(first) < 80 else stem
                     say('  ', stem, '->', title)
-                    book_from(slugify(stem), title, convert_pages(pages, stem), 'vedabase')
+                    book_from(slugify(stem), title, convert_pages(pages, stem, None, known_names([pages])), 'vedabase')
                 except Exception as e: say('  PROBLEM in', f, e)
         else: say('  (left out)')
     open(os.path.join(out, 'report.txt'), 'w', encoding='utf-8').write('\n'.join(report))

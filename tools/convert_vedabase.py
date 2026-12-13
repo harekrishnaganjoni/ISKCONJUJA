@@ -18,6 +18,7 @@ NAV = re.compile(r'^(?:(?:CHAPTER|Chapter)\s+\w+(?:-\w+)?\s+)?(?:TEXTS?|Texts?)\
 TEXTLINE = re.compile(r'^(TEXTS?|Texts?)\s+([\d\-–]+)\s*:\s*(.*)$')
 WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10}
 report = []
+TITLES = {'cabh': 'Chant and Be Happy', 'cat': 'Civilization and Transcendence'}
 
 def say(*a):
     t = ' '.join(str(x) for x in a); print(t); report.append(t)
@@ -134,6 +135,12 @@ def numkey(path):
 def book_from(slug, title, items, source, desc=''):
     if not items: say('  (no text found for', slug + ')'); return
     M.write_book({'slug': slug, 'title': title, 'author': AUTHOR, 'description': desc, 'source': source, 'items': items}, OUT, slug)
+    secs = []
+    for i in items:
+        n = i.get('section', '')
+        if not secs or secs[-1][0] != n: secs.append([n, 0])
+        secs[-1][1] += 1
+    say('  book %s: %d texts in %d sections (first: %s | last: %s)' % (slug, len(items), len(secs), secs[0][0][:40], secs[-1][0][:40]))
 
 def chapter_book(folder, slug, title, source):
     files = sorted(glob.glob(os.path.join(folder, 'chapter_*.txt')), key=numkey)
@@ -204,7 +211,7 @@ def run(src, out, only=None):
                 if only and only not in (d, stem): continue
                 try:
                     pages = blocks(read(f)); first = pages[0][1][0] if pages and pages[0][1] else ''
-                    title = first if first and not re.match(r'^(Chapter|CHAPTER|\d)', first) and len(first) < 80 else stem
+                    title = TITLES.get(stem) or re.sub(r'\s*\([^)]*\)\s*$', '', stem).strip()   # book name = file name (without the bracket code)
                     say('  ', stem, '->', title)
                     book_from(slugify(stem), title, convert_pages(pages, stem, None, known_names([pages])), 'vedabase')
                 except Exception as e: say('  PROBLEM in', f, e)

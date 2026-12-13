@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turn a book file (the Admin > Books import format, see docs/books-import-format.md) into the small files
+"""Turn a book file (the Admin > Books import re, format, see docs/books-import-format.md) into the small files
 that live on media.iskconjuja.co.ke:  books/<slug>/book.json, 001.json ..., search.json  and the shared books/index.json.
 Usage:  python3 tools/make_book_files.py my-book.json [more-books.json ...]   (writes into media-site/books/)
 Texts are copied exactly as they are in the file; nothing is changed or added."""
@@ -22,7 +22,8 @@ def write_book(b, OUT, src='book'):
         by[n].append({c: it[c] for c in COLS if it.get(c) not in (None, '')})
     d = os.path.join(OUT, b['slug'])
     if os.path.isdir(d):
-        for f in os.listdir(d): os.remove(os.path.join(d, f))
+        for f in os.listdir(d):
+            if f in ('book.json', 'search.json') or re.match(r'^\d{3}\.json$', f): os.remove(os.path.join(d, f))   # only its own files: pictures (img/, images.json) stay
     meta, search = [], []
     for si, n in enumerate(secs):
         fn = '%03d.json' % (si + 1); write(os.path.join(d, fn), by[n]); meta.append({'name': n, 'file': fn, 'count': len(by[n])})

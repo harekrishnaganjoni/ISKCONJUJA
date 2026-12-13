@@ -10,7 +10,8 @@ def write(path, obj):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f: json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
 def convert(src):
-    b = json.load(open(src, encoding='utf-8'))
+    return write_book(json.load(open(src, encoding='utf-8')), OUT, src)
+def write_book(b, OUT, src='book'):
     for k in ('slug', 'title', 'items'):
         if not b.get(k): sys.exit('%s: the file needs slug, title and items' % src)
     if not re.fullmatch(r'[a-z0-9-]+', b['slug']): sys.exit('slug may only have small letters, digits and hyphens')
@@ -30,13 +31,16 @@ def convert(src):
             for c in ('ref', 'heading', 'translit', 'translation', 'body'):
                 if it.get(c): r[c] = it[c]
             search.append(r)
+    heads_only = sum(len(r.get('body', '')) for r in search) > 10_000_000
+    if heads_only:
+        for r in search: r.pop('body', None)
     write(os.path.join(d, 'search.json'), search)
     v = hashlib.sha1(json.dumps([by, b['title']], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
     info = {'slug': b['slug'], 'title': b['title'], 'author': b.get('author') or '', 'description': b.get('description') or '', 'v': v}
     write(os.path.join(d, 'book.json'), dict(info, source=b.get('source') or '', sections=meta))
     ip = os.path.join(OUT, 'index.json'); idx = json.load(open(ip, encoding='utf-8')) if os.path.exists(ip) else {'books': []}
     idx['books'] = [x for x in idx['books'] if x['slug'] != b['slug']] + [info]
-    write(ip, idx); print('%s: %d sections, %d texts, version %s' % (b['slug'], len(secs), len(b['items']), v))
+    write(ip, idx); print('%s: %d sections, %d texts, version %s%s' % (b['slug'], len(secs), len(b['items']), v, ' (search by headings only)' if heads_only else ''))
 if __name__ == '__main__':
     if len(sys.argv) < 2: sys.exit(__doc__)
     for s in sys.argv[1:]: convert(s)

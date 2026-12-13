@@ -14,7 +14,7 @@ import make_book_files as M
 AUTHOR = 'A.C. Bhaktivedanta Swami Prabhupada'
 LABEL = re.compile(r'^(Devanagari|Bengali|Verse text|Synonyms|Translation|Purports?|Equivalents)(?:\s|$)(.*)$')
 JUNK = re.compile(r'^(SOURCE:|Default View|Dual Language View|Show in Advanced View|Advanced View|--:--)')
-NAV = re.compile(r'^(?:(?:CHAPTER|Chapter)\s+\S+(?:\s+\S+)?\s+)?(?:TEXTS?|Texts?)\s+[\d\-–]+(?:\s+(?:TEXTS?|Texts?)\s+[\d\-–]+)?$|^(?:CHAPTER|Chapter)\s+\w+(?:-\w+)?\s+(?:CHAPTER|Chapter)\s+\w+(?:-\w+)?$|^(?:CHAPTER|Chapter)\s+\w+\s+(?:TEXTS?|Texts?)\s+[\d\-–]+$')
+NAV = re.compile(r'^(?:(?:CHAPTER|Chapter)\s+\w+(?:-\w+)?\s+)?(?:TEXTS?|Texts?)\s+[\d\-–]+(?:\s+(?:(?:TEXTS?|Texts?)\s+[\d\-–]+|(?:CHAPTER|Chapter)\s+\w+(?:-\w+)?))?$|^(?:CHAPTER|Chapter)\s+\w+(?:-\w+)?\s+(?:CHAPTER|Chapter)\s+\w+(?:-\w+)?$')
 TEXTLINE = re.compile(r'^(TEXTS?|Texts?)\s+([\d\-–]+)\s*:\s*(.*)$')
 WORDS = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, 'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10}
 report = []
@@ -107,6 +107,7 @@ def convert_pages(pages, label, default_section=None, names=None):
         pending = None
     for url, L in pages:
         if not L: continue
+        if L[0].startswith('Verse Text Synonyms Translation Purport') or L[0].startswith('Devanagari Verse text Synonyms'): continue   # a page that repeats the whole chapter in one block
         if is_verse(L):
             if pending is None: pending = {'name': sec or label, 'texts': [], 'verses': 0}
             it = verse_item(L)

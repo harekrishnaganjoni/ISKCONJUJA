@@ -10,6 +10,7 @@ Optional:  --only Bhagavad-gita     (convert one top folder or one small book fi
 import os, re, sys, json, glob, unicodedata
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_book_files as M
+import poem
 
 AUTHOR = 'A.C. Bhaktivedanta Swami Prabhupada'
 LABEL = re.compile(r'^(Devanagari|Bengali|Verse text|Synonyms|Translation|Purports?|Equivalents)(?:\s|$)(.*)$')
@@ -93,6 +94,10 @@ def verse_item(L):
         txt = '\n\n'.join(body) if lab.startswith('Purport') else ' '.join(body)
         key = {'Devanagari': 'sanskrit', 'Bengali': 'sanskrit', 'Verse text': 'translit', 'Synonyms': 'synonyms', 'Translation': 'translation', 'Equivalents': 'synonyms'}.get(lab, 'purport')
         if txt and key not in it: it[key] = txt
+    if it.get('sanskrit'):   # put the verse back into its lines (only spaces become line breaks; nothing is added or changed)
+        try: it['sanskrit'], it['translit'] = poem.poem(it['sanskrit'], it.get('translit', ''))
+        except Exception: pass
+        if not it.get('translit'): it.pop('translit', None)
     return it
 
 def convert_pages(pages, label, default_section=None, names=None):

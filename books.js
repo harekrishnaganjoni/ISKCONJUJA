@@ -179,36 +179,123 @@
     if (it.purport && !pref.c.pur) h += '<div class="pu"><span class="lb">Purport</span>' + P(it.purport) + "</div>";
     return h + "</div>";
   }
-  // picture of one verse (white page, black and deep-red text): Prabhupada's likeness at the top, larger than anything else
-  function saveImage(it) {
-    var W = 1080, M = 70, c = document.createElement("canvas"), x = c.getContext("2d"), pic = new Image();
-    pic.onload = pic.onerror = function () {
-      var FS = "'Times New Roman',Times,'Nirmala UI','Noto Serif Devanagari',serif", blocks = [];
-      function wrap(txt, font, width) { x.font = font; var lines = []; String(txt).split("\n").forEach(function (par) { var words = par.split(/\s+/), l = ""; words.forEach(function (w) { var t = l ? l + " " + w : w; if (x.measureText(t).width > width && l) { lines.push(l); l = w; } else l = t; }); lines.push(l); }); return lines; }
-      function add(txt, size, weight, style, color, gap, align) { if (!txt) return; var font = style + " " + weight + " " + size + "px " + FS; blocks.push({ lines: wrap(txt, font, W - 2 * M), font: font, size: size, color: color, gap: gap, align: align || "center", lh: size * 1.45 }); }
-      x.font = "20px serif";
-      add(HD1, 34, "700", "", "#000", 6); add(HD2, 20, "400", "", "#000", 26);
-      add(cur.book.title, 24, "400", "italic", "#000", 18);
-      add(it.heading, 28, "700", "", "#000", 10); add(it.ref, 24, "700", "", "#7a4a00", 14);
-      if (!pref.c.san) add(it.sanskrit, 40, "700", "", "#7a1030", 12); if (!pref.c.tl) add(it.translit, 28, "400", "italic", "#4a3a1e", 18);
-      add(it.translation || it.body, 30, "700", "", "#000", 22, it.translation ? "left" : "left");
-      var picH = pic.naturalWidth ? 300 : 0, picW = pic.naturalWidth ? Math.round(300 * pic.naturalWidth / pic.naturalHeight) : 0;
-      var H = M + picH + (picH ? 24 : 0); blocks.forEach(function (b) { H += b.lines.length * b.lh + b.gap; }); H += 30 + 2 * 26 + M;
-      c.width = W; c.height = H; x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.textBaseline = "top";
-      var y = M; if (picH) { x.drawImage(pic, (W - picW) / 2, y, picW, picH); y += picH + 24; }
-      blocks.forEach(function (b) { x.font = b.font; x.fillStyle = b.color; x.textAlign = b.align; b.lines.forEach(function (l) { x.fillText(l, b.align === "center" ? W / 2 : M, y); y += b.lh; }); y += b.gap; });
-      x.strokeStyle = "#000"; x.lineWidth = 1; x.beginPath(); x.moveTo(M, y + 6); x.lineTo(W - M, y + 6); x.stroke(); y += 18;
-      x.textAlign = "center"; x.fillStyle = "#000"; x.font = "italic 400 19px " + FS; x.fillText(MM, W / 2, y); y += 26; x.font = "400 17px " + FS; x.fillText("ISKCON Juja · " + HD1 + ", Founder-Acharya", W / 2, y);
-      c.toBlob(function (bl) { if (!bl) { toast("Could not make the picture"); return; } var a = document.createElement("a"); a.href = URL.createObjectURL(bl); a.download = ((it.ref || cur.secName || "verse").replace(/[^\w.\-]+/g, "_")) + ".png"; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); toast("Picture saved"); }, "image/png");
-    };
-    pic.src = "images/prabhupada-sitting.webp";
+  // ---- "Make a picture": one verse (parts of your choice, with chosen purport paragraphs) or a group of verses (translations only).
+  // White page, Srila Prabhupada's name and likeness on top (larger than anything else), maha-mantra at the bottom, book and verse reference always shown.
+  // The writing shrinks to fit the chosen shape (down to 70%); if it still does not fit, it is split into several pictures.
+  var FS = "'Times New Roman',Times,'Nirmala UI','Noto Serif Devanagari',serif", mc = document.createElement("canvas").getContext("2d"), picImg = null;
+  function getPic(cb) { if (picImg) return cb(picImg); var i = new Image(); i.onload = i.onerror = function () { picImg = i; cb(i); }; i.src = "images/prabhupada-sitting.webp"; }
+  function wrapText(txt, font, width) { mc.font = font; var lines = []; String(txt).split("\n").forEach(function (par) { var words = par.split(/\s+/), l = ""; words.forEach(function (w) { var t = l ? l + " " + w : w; if (mc.measureText(t).width > width && l) { lines.push(l); l = w; } else l = t; }); lines.push(l); }); return lines; }
+  var PW = 1080, PM = 70;
+  function bodyLines(blocks, sc) { // blocks -> line records at scale sc
+    var out = [];
+    blocks.forEach(function (b) { var size = Math.round(b.size * sc), font = (b.style || "") + " " + b.w + " " + size + "px " + FS, ls = wrapText(b.t, font, PW - 2 * PM); ls.forEach(function (l, n) { out.push({ t: l, font: font, c: b.c, a: b.a || "center", lh: size * 1.42, gap: n === ls.length - 1 ? b.gap * sc : 0 }); }); });
+    return out;
   }
+  function headLines(book, secName, small) {
+    var k = small ? 0.82 : 1, o = [];
+    function add(t, size, w, st, gap) { var f = st + " " + w + " " + Math.round(size * k) + "px " + FS; wrapText(t, f, PW - 2 * PM).forEach(function (l, n, a) { o.push({ t: l, font: f, c: "#000", a: "center", lh: size * k * 1.42, gap: n === a.length - 1 ? gap * k : 0 }); }); }
+    add(HD1, 34, "700", "", 6); add(HD2, 20, "400", "", 18); add(book, 24, "400", "italic", 2); if (secName) add(secName, 20, "400", "", 14);
+    return o;
+  }
+  function sumH(ls) { return ls.reduce(function (a, l) { return a + l.lh + l.gap; }, 0); }
+  function makePages(blocks, book, secName, H, label) { // -> {pages:[canvas...], scale, split, note}
+    var footH = 30 + 26 + 24 + PM, levels = [[1, 260], [1, 190], [.9, 190], [.8, 190], [.7, 190]], res = null;
+    for (var n = 0; n < levels.length && !res; n++) {
+      var hd = headLines(book, secName, levels[n][1] < 260), bl = bodyLines(blocks, levels[n][0]);
+      if (PM + levels[n][1] + 24 + sumH(hd) + sumH(bl) + footH <= H) res = { sc: levels[n][0], pic: levels[n][1], hd: hd, pages: [bl] };
+    }
+    if (!res) { // several pictures: line by line, 0.8 size, a small likeness on each
+      var hd2 = headLines(book, secName, true), room = H - (PM + 150 + 24 + sumH(hd2) + footH), all = bodyLines(blocks, .8), pages = [], cur = [], used = 0;
+      all.forEach(function (l) { if (used + l.lh > room && cur.length) { pages.push(cur); cur = []; used = 0; } cur.push(l); used += l.lh + l.gap; });
+      if (cur.length) pages.push(cur);
+      res = { sc: .8, pic: 150, hd: hd2, pages: pages };
+    }
+    if (res.pages.length > 6) return { tooLong: true };
+    var N = res.pages.length;
+    res.canv = res.pages.map(function (bl, pi) {
+      var c = document.createElement("canvas"), x = c.getContext("2d"); c.width = PW; c.height = H; x.fillStyle = "#fff"; x.fillRect(0, 0, PW, H); x.textBaseline = "top";
+      var y = PM, pw = picImg && picImg.naturalWidth ? Math.round(res.pic * picImg.naturalWidth / picImg.naturalHeight) : 0;
+      if (pw) x.drawImage(picImg, (PW - pw) / 2, y, pw, res.pic); y += res.pic + 24;
+      function draw(ls) { ls.forEach(function (l) { x.font = l.font; x.fillStyle = l.c; x.textAlign = l.a; x.fillText(l.t, l.a === "center" ? PW / 2 : PM, y); y += l.lh + l.gap; }); }
+      draw(res.hd); var headEnd = y, footTop = H - footH, bh = sumH(bl); y = headEnd + Math.max(0, (footTop - headEnd - bh) / 2); draw(bl);
+      x.strokeStyle = "#000"; x.lineWidth = 1; x.beginPath(); x.moveTo(PM, footTop + 6); x.lineTo(PW - PM, footTop + 6); x.stroke();
+      x.textAlign = "center"; x.fillStyle = "#000"; x.font = "italic 400 19px " + FS; x.fillText(MM, PW / 2, footTop + 18);
+      x.font = "400 17px " + FS; x.fillText("ISKCON Juja · " + HD1 + ", Founder-Acharya" + (N > 1 ? "  ·  " + (pi + 1) + "/" + N : ""), PW / 2, footTop + 44);
+      return c;
+    });
+    return res;
+  }
+  var lastSel = { t: "", at: 0 };
+  document.addEventListener("selectionchange", function () { var t = window.getSelection ? String(window.getSelection()).trim() : ""; if (t && document.getElementById("bk-body").contains(window.getSelection().anchorNode)) lastSel = { t: t, at: Date.now() }; });
+  function paras(it) { return String(it.purport || "").split(/\n\s*\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function openPic(k) {
+    var rows = cur.rows, it0 = rows[k], dlg = $("bk-pic");
+    if (!dlg) { dlg = document.createElement("div"); dlg.id = "bk-pic"; document.body.appendChild(dlg); }
+    var ps = { a: k, b: k, shape: "p", san: !pref.c.san, tl: !pref.c.tl, syn: false, tr: true, pur: [] };
+    var pp = paras(it0), sel = Date.now() - lastSel.at < 120000 ? lastSel.t.replace(/\s+/g, " ") : "";
+    pp.forEach(function (t, i) { var flat = t.replace(/\s+/g, " "); ps.pur[i] = !!(sel && sel.length > 15 && (flat.indexOf(sel.slice(0, 40)) >= 0 || sel.indexOf(flat.slice(0, 40)) >= 0)); });
+    function label(r, i) { return r.ref || ("Text " + (i + 1)); }
+    function blocksNow() {
+      var out = [], group = ps.b > ps.a;
+      for (var i = ps.a; i <= ps.b; i++) {
+        var it = rows[i];
+        if (group) { if (it.ref) out.push({ t: it.ref, size: 26, w: "700", c: "#7a4a00", a: "left", gap: 6 }); out.push({ t: it.translation || it.body || "", size: 34, w: "700", c: "#000", a: "left", gap: 26 }); }
+        else {
+          if (it.heading) out.push({ t: it.heading, size: 30, w: "700", c: "#000", gap: 8 });
+          if (it.ref) out.push({ t: it.ref, size: 26, w: "700", c: "#7a4a00", gap: 12 });
+          if (ps.san && it.sanskrit) out.push({ t: it.sanskrit, size: 44, w: "700", c: "#7a1030", gap: 12 });
+          if (ps.tl && it.translit) out.push({ t: it.translit, size: 30, w: "400", style: "italic", c: "#4a3a1e", gap: 18 });
+          if (ps.syn && it.synonyms) out.push({ t: it.synonyms, size: 24, w: "400", c: "#1d4560", a: "left", gap: 18 });
+          if (ps.tr && (it.translation || it.body)) out.push({ t: it.translation || it.body, size: 34, w: "700", c: "#000", a: "left", gap: 20 });
+          pp.forEach(function (t, n) { if (ps.pur[n]) out.push({ t: t, size: 30, w: "400", c: "#000", a: "left", gap: 16 }); });
+        }
+      }
+      return out;
+    }
+    var res = null, busy = 0;
+    function draw() {
+      var group = ps.b > ps.a, H = ps.shape === "p" ? 1350 : 1080, tk = ++busy;
+      getPic(function () {
+        if (tk !== busy) return;
+        res = makePages(blocksNow(), cur.book.title, cur.secName, H);
+        var pv = $("bk-pic-pv"), st = $("bk-pic-st"); pv.innerHTML = "";
+        if (res.tooLong) { st.textContent = "This is too much for pictures (more than 6). Please untick some, or use \"Save as PDF\" instead."; $("bk-pic-save").disabled = true; if ($("bk-pic-share")) $("bk-pic-share").disabled = true; return; }
+        $("bk-pic-save").disabled = false; if ($("bk-pic-share")) $("bk-pic-share").disabled = false;
+        res.canv.forEach(function (c, n) { c.removeAttribute("style"); pv.appendChild(c); });
+        st.textContent = res.canv.length > 1 ? "Too much for one picture, so it is split into " + res.canv.length + " pictures (they are numbered)." : (res.sc < 1 ? "Writing reduced to " + Math.round(res.sc * 100) + "% to fit." : "It fits.");
+      });
+    }
+    function build() {
+      var group = ps.b > ps.a, opts = function (sel) { return rows.map(function (r, i) { return '<option value="' + i + '"' + (i === sel ? " selected" : "") + (sel === ps.b && i < ps.a ? " disabled" : "") + ">" + T(label(r, i)) + "</option>"; }).join(""); };
+      var h = '<div class="bk-pic-card" role="dialog" aria-label="Make a picture"><div class="bk-pic-hd"><strong>Make a picture</strong><button type="button" id="bk-pic-x" aria-label="Close">&times;</button></div>';
+      h += '<div class="bk-pic-row"><label>From <select id="bk-pa">' + opts(ps.a) + '</select></label><label>to <select id="bk-pb">' + rows.map(function (r, i) { return i >= ps.a && i <= ps.a + 9 ? '<option value="' + i + '"' + (i === ps.b ? " selected" : "") + ">" + T(label(r, i)) + "</option>" : ""; }).join("") + "</select></label><span class=\"bk-pic-n\">(up to 10 verses; several verses = translations only)</span></div>";
+      h += '<div class="bk-pic-row"><label><input type="radio" name="bk-sh" value="p"' + (ps.shape === "p" ? " checked" : "") + '> Portrait 4:5</label><label><input type="radio" name="bk-sh" value="s"' + (ps.shape === "s" ? " checked" : "") + "> Square</label></div>";
+      if (!group) {
+        h += '<div class="bk-pic-row">' + [["san", "Sanskrit", it0.sanskrit], ["tl", "Roman text", it0.translit], ["syn", "Word for word", it0.synonyms], ["tr", "Translation", it0.translation || it0.body]].filter(function (p) { return p[2]; }).map(function (p) { return '<label><input type="checkbox" data-pp="' + p[0] + '"' + (ps[p[0]] ? " checked" : "") + "> " + p[1] + "</label>"; }).join("") + "</div>";
+        if (pp.length) h += '<div class="bk-pic-pu"><div class="bk-pic-n">Purport paragraphs (tick the ones you want):</div>' + pp.map(function (t, n) { return '<label><input type="checkbox" data-pu="' + n + '"' + (ps.pur[n] ? " checked" : "") + "> " + T(t.length > 90 ? t.slice(0, 90) + "…" : t) + "</label>"; }).join("") + "</div>";
+      }
+      h += '<div class="bk-pic-st" id="bk-pic-st"></div><div class="bk-pic-pv" id="bk-pic-pv"></div><div class="bk-pic-act"><button type="button" id="bk-pic-save">Save picture</button>' + (navigator.canShare ? '<button type="button" id="bk-pic-share">Share</button>' : "") + '<button type="button" id="bk-pic-close">Close</button></div></div>';
+      dlg.innerHTML = h; dlg.hidden = false; document.body.classList.add("bk-modal");
+      $("bk-pic-x").onclick = $("bk-pic-close").onclick = function () { dlg.hidden = true; document.body.classList.remove("bk-modal"); };
+      $("bk-pa").onchange = function () { ps.a = +this.value; if (ps.b < ps.a) ps.b = ps.a; if (ps.b > ps.a + 9) ps.b = ps.a + 9; build(); };
+      $("bk-pb").onchange = function () { ps.b = +this.value; build(); };
+      Array.prototype.forEach.call(dlg.querySelectorAll('input[name="bk-sh"]'), function (r) { r.onchange = function () { ps.shape = r.value; draw(); }; });
+      Array.prototype.forEach.call(dlg.querySelectorAll("[data-pp]"), function (c) { c.onchange = function () { ps[c.getAttribute("data-pp")] = c.checked; draw(); }; });
+      Array.prototype.forEach.call(dlg.querySelectorAll("[data-pu]"), function (c) { c.onchange = function () { ps.pur[+c.getAttribute("data-pu")] = c.checked; draw(); }; });
+      function files(cb) { var name = (ps.b > ps.a ? (rows[ps.a].ref || "verses") + "-to-" + (rows[ps.b].ref || "") : (it0.ref || cur.secName || "verse")).replace(/[^\w.\-]+/g, "_"), out = [], n = res.canv.length; res.canv.forEach(function (c, i) { c.toBlob(function (bl) { out[i] = { bl: bl, name: name + (n > 1 ? "_" + (i + 1) + "of" + n : "") + ".png" }; if (out.filter(Boolean).length === n) cb(out); }, "image/png"); }); }
+      $("bk-pic-save").onclick = function () { if (!res || res.tooLong) return; files(function (fs) { fs.forEach(function (f, i) { setTimeout(function () { var a = document.createElement("a"); a.href = URL.createObjectURL(f.bl); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }, i * 400); }); toast(fs.length > 1 ? "Pictures saved" : "Picture saved"); }); };
+      if ($("bk-pic-share")) $("bk-pic-share").onclick = function () { if (!res || res.tooLong) return; files(function (fs) { var fl = fs.map(function (f) { return new File([f.bl], f.name, { type: "image/png" }); }); if (navigator.canShare({ files: fl })) navigator.share({ files: fl, title: it0.ref || cur.book.title }).catch(function () {}); else toast("Sharing is not available here. Use Save picture."); }); };
+      draw();
+    }
+    build();
+  }
+  function saveImage(it, k) { openPic(k); }
   var menu = document.createElement("div"); menu.id = "bk-menu"; menu.hidden = true; document.body.appendChild(menu);
   function closeMenu() { menu.hidden = true; }
   document.addEventListener("click", function (e) { if (!e.target.closest("#bk-menu, .bk-cp, #bk-copych")) closeMenu(); });
   function openMenu(btn, kind, k) {
     var it = kind === "item" ? cur.rows[k] : null, acts = [];
-    if (kind === "item") acts = [["Copy this verse", function () { clip(textOf(it, "verse")); }], ["Copy the translation only", function () { clip(textOf(it, "tr")); }], ["Copy everything (with purport)", function () { clip(textOf(it, "all")); }], ["Save as picture", function () { saveImage(it); }], ["Save as PDF", function () { printDoc(src(), printItemHtml(it, false)); }]];
+    if (kind === "item") acts = [["Copy this verse", function () { clip(textOf(it, "verse")); }], ["Copy the translation only", function () { clip(textOf(it, "tr")); }], ["Copy everything (with purport)", function () { clip(textOf(it, "all")); }], ["Make a picture…", function () { openPic(k); }], ["Save as PDF", function () { printDoc(src(), printItemHtml(it, false)); }]];
     else acts = [["Copy the whole chapter as text", function () { clip(chapterText()); }], ["Save the whole chapter as PDF", function () { printDoc(src(), cur.rows.map(function (r) { return printItemHtml(r, false); }).join("")); }]];
     menu.innerHTML = acts.map(function (a, i) { return '<button type="button" data-i="' + i + '">' + a[0] + "</button>"; }).join("");
     Array.prototype.forEach.call(menu.querySelectorAll("button"), function (b) { b.addEventListener("click", function () { closeMenu(); acts[+b.getAttribute("data-i")][1](); }); });

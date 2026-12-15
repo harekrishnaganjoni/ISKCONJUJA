@@ -61,25 +61,15 @@
  <main style="background: var(--canvas); padding: 32px 20px 56px;">
   <div style="max-width: 900px; margin: 0 auto;">
    <p class="bk-crumb" id="bk-crumb"></p>
-   <h1 style="margin:0 0 4px;" id="bk-h1">Books</h1>
+   <h1 style="margin:0 0 4px;" id="bk-h1" class="bk-title">Books</h1>
    <p class="sb-lead" id="bk-lead">Read the books of Srila Prabhupada and the acaryas here, as they were given.</p>
    <input id="bk-search" class="sb-search" type="search" placeholder="Search this library (translation, heading, text number)" aria-label="Search">
-   <details class="sb-opts"><summary>Reading options</summary>
-    <div class="sb-optgrid">
-     <label>How to read
-      <select id="bk-mode"><option value="cont">Continuously (scroll)</option><option value="step">Verse by verse (Next button, swipe)</option></select></label>
-     <label class="sb-pm-chk"><input id="bk-tronly" type="checkbox"> Translations only</label>
-     <label class="sb-pm-chk"><input id="bk-san" type="checkbox" checked> Show Sanskrit / Bengali</label>
-     <label class="sb-pm-chk"><input id="bk-tl" type="checkbox" checked> Show Roman verse text</label>
-     <label class="sb-pm-chk"><input id="bk-syn" type="checkbox"> Show word for word</label>
-     <label class="sb-pm-chk"><input id="bk-pur" type="checkbox" checked> Show purports</label>
-     <label class="sb-pm-chk"><input id="bk-img" type="checkbox" checked> Show pictures (when a book has them)</label>
-     <label>Spelling
-      <select id="bk-spell"><option value="dia">With diacritics (Kṛṣṇa)</option><option value="plain">Without diacritics (Krishna)</option></select></label>
-     <label>Text size
-      <span class="sb-size" role="group"><button type="button" id="bk-minus" aria-label="Smaller text">A&minus;</button><button type="button" id="bk-plus" aria-label="Larger text">A+</button></span></label>
-    </div>
-   </details>
+   <div class="bk-bar" id="bk-bar" hidden>
+    <button type="button" id="bk-minus" aria-label="Smaller text">A&minus;</button>
+    <button type="button" id="bk-plus" aria-label="Larger text">A+</button>
+    <button type="button" id="bk-tronly" aria-pressed="false">Translations only</button>
+    <button type="button" id="bk-copych" aria-haspopup="true">Whole chapter &#9662;</button>
+   </div>
    <div id="bk-body" class="bk-body"><p class="sb-empty">Loading...</p></div>
   </div>
  </main>

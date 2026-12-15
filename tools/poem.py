@@ -61,7 +61,7 @@ def roman_atoms(t):
 
 END = re.compile(r'(।|॥\s*[०-९0-9\-–.]*\s*॥?|\|\|[^|]*\|\|)')
 SPEAKER = re.compile(r'^(.*?(?:उ|\u0941)वाच)(?=\s|$)')
-def dev_lines(s):
+def dev_lines(s, split_speaker=True):
     """-> list of [text, verse_end?]  (halves, speaker on its own line)"""
     out = []; parts = END.split(s.strip()); cur = ''
     for p in parts:
@@ -73,7 +73,7 @@ def dev_lines(s):
     if cur.strip(): out.append([cur.strip(), True])
     res = []
     for t, ve in out:
-        m = SPEAKER.match(t)
+        m = SPEAKER.match(t) if split_speaker else None
         if m and len(m.group(1)) < len(t) and len(m.group(1).split()) <= 3:
             rest = t[m.end():].strip()
             if rest == '' or (END.fullmatch(rest) and rest == '।'):
@@ -87,68 +87,54 @@ def count_syll(t):
     return len(dev_syllables(t2))
 
 def poem(dev, rom):
-    """returns (dev_with_breaks, rom_with_breaks); unchanged text when unsure"""
+    """returns (dev_with_breaks, rom_with_breaks); unchanged text when unsure.
+    Sanskrit: each original line stays whole - it is only cut where the source has its marks (the danda | and the verse end ||),
+    the verse number stays with its line, and a blank line separates verses.  Roman text: cut into the pada lines (usually 4),
+    with the speaker ("... uvaca") on its own line, where the syllables of the Sanskrit and the Roman words agree."""
     if not dev or '\n' in dev.strip():
         return dev, rom
-    lines = dev_lines(dev)
+    lines = dev_lines(dev, split_speaker=False)
     if not lines: return dev, rom
     if re.sub(r'\s+', '', ''.join(t for t, _ in lines)) != re.sub(r'\s+', '', dev): return dev, rom
-    # a speaker named only in the Roman text ("arjuna uvaca") stays as its own first line there
-    rom_speaker = ''
-    if rom and not SPEAKER.match(lines[0][0]):
-        m = re.match(r'^((?:\S+\s+){0,2}?\S*uvāca)\s+', rom)
-        if m: rom_speaker, rom = m.group(1), rom[m.end():]
-    def build(level):
-        """level 2 = cut halves into padas; level 1 = only the safe breaks"""
-        atoms = roman_atoms(rom) if rom else []
-        use_rom = bool(atoms) and sum(a[1] for a in atoms) == sum(count_syll(t) for t, _ in lines)
-        dl, rl, ve = [], [], []; ai = 0; cum = 0
-        for t, end in lines:
-            s = count_syll(t); cuts = []
-            if level == 2 and use_rom and not SPEAKER.match(t):
-                if s == 32: cuts = [8, 16, 24]
-                elif s % 2 == 0 and 14 <= s <= 28: cuts = [s // 2]
-            body = re.sub(r'\s*(॥\s*[०-९0-9\-–.]*\s*॥?|।)\s*$', '', t); tail_mark = t[len(body):]
-            ends = dev_syllables(body)
-            # where is every cut: (atom index after the cut, dev position)
-            pieces_d, pieces_r = [], []; k = ai; c = cum; last_d = 0; last_k = ai; ok = bool(cuts)
-            for off in cuts:
-                target = cum + off
-                while k < len(atoms) and c < target: c += atoms[k][1]; k += 1
-                if c != target or k >= len(atoms) or len(ends) < off: ok = False; break
-                pos = skip_tail(body, ends[off - 1], atoms[k - 1][2])
-                while pos is not None and pos < len(body) and body[pos].isspace(): pos += 1
-                if pos is None or pos >= len(body) or not (is_cons(body[pos]) or is_indv(body[pos])): ok = False; break
-                pieces_d.append(body[last_d:pos].strip()); pieces_r.append(''.join(a[0] for a in atoms[last_k:k]).rstrip()); last_d = pos; last_k = k
-            if ok:
-                pieces_d.append(body[last_d:].strip() + tail_mark)
-                c2 = c; k2 = k
-                while k2 < len(atoms) and c2 < cum + s: c2 += atoms[k2][1]; k2 += 1
-                if c2 != cum + s: return None
-                pieces_r.append(''.join(a[0] for a in atoms[last_k:k2]).rstrip())
-                dl += pieces_d; rl += pieces_r; ve += [False] * (len(pieces_d) - 1) + [end]; ai = k2; cum = c2
-                continue
-            dl.append(t); ve.append(end)
-            if use_rom:
-                target = cum + s; k = ai; c = cum
-                while k < len(atoms) and c < target: c += atoms[k][1]; k += 1
-                if c != target: return None
-                rl.append(''.join(a[0] for a in atoms[ai:k]).rstrip()); ai = k; cum = c
-        if use_rom and ai != len(atoms): return None
-        return dl, (rl if use_rom else None), ve
-    res = build(2) or build(1)
-    if not res: return dev, (rom_speaker + ' ' + rom).strip() if rom_speaker else rom
-    dl, rl, ve = res
-    def join(ls):
+    def join(ls, ve):
         out = ''
         for i, l in enumerate(ls):
             out += l
             if i < len(ls) - 1: out += '\n\n' if ve[i] else '\n'
         return out
-    d2 = join(dl)
-    r2 = join(rl) if rl and len(rl) == len(dl) else rom
-    if rom_speaker: r2 = rom_speaker + ('\n' if (rl and len(rl) == len(dl)) else ' ') + r2
+    d2 = join([t for t, _ in lines], [e for _, e in lines])
+    if not rom: return d2, rom
+    # --- Roman text
+    rom_speaker = ''
+    if not SPEAKER.match(lines[0][0]):
+        m = re.match(r'^((?:\S+\s+){0,2}?\S*uvāca)\s+', rom)
+        if m: rom_speaker, rom = m.group(1), rom[m.end():]
+    atoms = roman_atoms(rom)
+    if not atoms or sum(a[1] for a in atoms) != sum(count_syll(t) for t, _ in lines): return d2, ((rom_speaker + ' ' + rom).strip() if rom_speaker else rom)
+    def roman_cuts(pada):
+        rl, ve, ai, cum = [], [], 0, 0
+        if rom_speaker: rl.append(rom_speaker); ve.append(False)
+        def take(upto):
+            nonlocal ai, cum
+            k = ai; c = cum
+            while k < len(atoms) and c < upto: c += atoms[k][1]; k += 1
+            if c != upto: return None
+            txt = ''.join(a[0] for a in atoms[ai:k]).rstrip(); ai, cum = k, c; return txt
+        for t, end in lines:
+            s = count_syll(t); sp = SPEAKER.match(t); sps = count_syll(sp.group(1)) if sp and len(sp.group(1)) < len(t) else 0
+            rest = s - sps; parts = []
+            if sps: parts.append(sps)
+            if pada and rest % 2 == 0 and 14 <= rest <= 28: parts += [rest // 2, rest // 2]
+            elif pada and rest == 32: parts += [8, 8, 8, 8]
+            elif rest: parts.append(rest)
+            for n, ps in enumerate(parts):
+                x = take(cum + ps)
+                if x is None: return None
+                rl.append(x); ve.append(end if n == len(parts) - 1 else False)
+        return (rl, ve) if ai == len(atoms) else None
+    res = roman_cuts(True) or roman_cuts(False)
     orig_r = (rom_speaker + ' ' + rom).strip() if rom_speaker else rom
-    if re.sub(r'\s+', '', d2) != re.sub(r'\s+', '', dev): return dev, orig_r
-    if orig_r and re.sub(r'\s+', '', r2) != re.sub(r'\s+', '', orig_r): r2 = orig_r
+    if not res: return d2, orig_r
+    r2 = join(*res)
+    if re.sub(r'\s+', '', r2) != re.sub(r'\s+', '', orig_r): return d2, orig_r
     return d2, r2

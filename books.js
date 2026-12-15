@@ -22,8 +22,8 @@
     $("bk-tronly").setAttribute("aria-pressed", pref.tronly ? "true" : "false"); $("bk-tronly").classList.toggle("on", !!pref.tronly);
   }
   function fitTitle() { // a chapter title always stays on one line
-    h1.style.fontSize = ""; var fs = parseFloat(getComputedStyle(h1).fontSize) || 32;
-    while (h1.scrollWidth > h1.clientWidth + 1 && fs > 13) { fs -= 1; h1.style.fontSize = fs + "px"; }
+    h1.style.removeProperty("font-size"); var fs = parseFloat(getComputedStyle(h1).fontSize) || 32;
+    while (h1.scrollWidth > h1.clientWidth + 1 && fs > 13) { fs -= 1; h1.style.setProperty("font-size", fs + "px", "important"); }
     h1.title = h1.textContent;
   }
   window.addEventListener("resize", fitTitle);
@@ -136,7 +136,7 @@
     if (it.synonyms && (kind === "all" || !pref.c.syn)) o.push("Word for word: " + it.synonyms);
     if (it.translation) o.push("Translation: " + it.translation);
     if (it.body) o.push(it.body);
-    if (it.purport && (kind === "all" || !pref.c.pur)) o.push("Purport: " + it.purport);
+    if (it.purport && kind === "all") o.push("Purport: " + it.purport);
     o.push("— " + src());
     return o.join("\n\n");
   }

@@ -761,3 +761,11 @@ body.bk-modal { overflow: hidden; }
   body.bk-dock #bk-float { right: 346px; }
 }
 @media print { #bk-notes, #bk-nbtn { display: none !important; } }
+
+/* notes v2: autosave status, tied words, tied-words chip */
+mark.bk-hl { background: rgba(255, 214, 0, .5); color: inherit; border-radius: 3px; padding: 0 1px; cursor: pointer; }
+html.in-portal body.dark-mode mark.bk-hl { background: rgba(255, 200, 0, .35); }
+.bk-nchip { font-size: 13px; margin: 0 0 6px; } .bk-nchip[hidden] { display: none; }
+.bk-nst { font-size: 12px; opacity: .8; flex: 1; min-width: 90px; }
+.bk-nrow button[hidden] { display: none; }
+.bk-nedst { font-size: 12px; opacity: .75; margin: 2px 0 4px; }

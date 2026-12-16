@@ -158,7 +158,7 @@
       ".hd{display:flex;align-items:center;gap:14px;border-bottom:1px solid #000;padding-bottom:8px;margin-bottom:12px}.hd img{height:34mm;width:auto}.hd1{font-weight:700;font-size:13pt}.hd2{font-size:9.5pt}.bt{font-size:11pt;margin-top:4px}" +
       ".it{page-break-inside:avoid;margin:0 0 14px}.ref{text-align:center;font-weight:700;font-size:10pt;letter-spacing:.05em}.san{text-align:center;font-weight:700;font-size:14pt;line-height:1.7}.tl{text-align:center;font-style:italic;margin:6px 0 10px}" +
       ".syn{font-size:10.5pt;margin:8px 0}.tr{font-weight:700;margin:8px 0}.pu{text-align:justify;margin:8px 0}.lb{font-size:8.5pt;letter-spacing:.1em;text-transform:uppercase;display:block}h3{text-align:center;font-size:13pt}" +
-      ".ft{margin-top:14px;border-top:1px solid #000;padding-top:6px;font-size:8.5pt;text-align:center}*{-webkit-print-color-adjust:economy;print-color-adjust:economy}";
+      ".nt{margin:10px 0;padding:6px 10px;border-left:3px solid #000}mark{background:none;font-weight:700;text-decoration:underline}.ft{margin-top:14px;border-top:1px solid #000;padding-top:6px;font-size:8.5pt;text-align:center}*{-webkit-print-color-adjust:economy;print-color-adjust:economy}";
     var head = '<div class="hd"><img src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"><div><div class="hd1">' + HD1 + '</div><div class="hd2">' + HD2 + '</div><div class="bt">' + T(title) + "</div></div></div>";
     var foot = '<div class="ft">' + MM + "<br>ISKCON Juja · " + HD1 + ", Founder-Acharya</div>";
     var base = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
@@ -292,11 +292,14 @@
   function saveImage(it, k) { openPic(k); }
   var menu = document.createElement("div"); menu.id = "bk-menu"; menu.hidden = true; document.body.appendChild(menu);
   function closeMenu() { menu.hidden = true; }
-  document.addEventListener("click", function (e) { if (!e.target.closest("#bk-menu, .bk-cp, #bk-copych")) closeMenu(); });
+  document.addEventListener("click", function (e) { if (!e.target.closest("#bk-menu, .bk-cp, #bk-copych, [data-act=exp], #bk-nexp, #bk-nexpall")) closeMenu(); });
   function openMenu(btn, kind, k) {
     var it = kind === "item" ? cur.rows[k] : null, acts = [];
-    if (kind === "item") acts = [["Copy this verse", function () { clip(textOf(it, "verse")); }], ["Copy the translation only", function () { clip(textOf(it, "tr")); }], ["Copy everything (with purport)", function () { clip(textOf(it, "all")); }], ["Make a picture…", function () { openPic(k); }], ["Save as PDF", function () { printDoc(src(), printItemHtml(it, false)); }]];
+    if (kind === "item") acts = [["Copy this verse", function () { clip(textOf(it, "verse")); }], ["Copy the translation only", function () { clip(textOf(it, "tr")); }], ["Copy everything (with purport)", function () { clip(textOf(it, "all")); }], ["Make a picture…", function () { openPic(k); }], ["Add a note about this text", function () { noteFor(k); }], ["Save as PDF", function () { printDoc(src(), printItemHtml(it, false)); }]];
     else acts = [["Copy the whole chapter as text", function () { clip(chapterText()); }], ["Save the whole chapter as PDF", function () { printDoc(src(), cur.rows.map(function (r) { return printItemHtml(r, false); }).join("")); }]];
+    openActs(btn, acts);
+  }
+  function openActs(btn, acts) {
     menu.innerHTML = acts.map(function (a, i) { return '<button type="button" data-i="' + i + '">' + a[0] + "</button>"; }).join("");
     Array.prototype.forEach.call(menu.querySelectorAll("button"), function (b) { b.addEventListener("click", function () { closeMenu(); acts[+b.getAttribute("data-i")][1](); }); });
     var r = btn.getBoundingClientRect(); menu.hidden = false;
@@ -307,61 +310,75 @@
 
 
   // ================= NOTES =================
-  // Each member's own notes, private (table book_notes, only the writer can read them). Until the one-time SQL has been run, notes are kept on this device and move to the account by themselves later.
+  // Each member's own notes, private (table book_notes, only the writer can read them). They save by themselves while you type.
+  // Until the one-time SQL has been run, notes are kept on this device and move to the account by themselves later.
+  // A note can be tied to words (or even one letter) that you highlighted in the text.
   var sb = D.client, LK = "bk_notes_local", notes = [], cloud = null, nOpen = false, nOver = null, nLoaded = null;
+  var PARTSEL = ".bk-san,.bk-tl,.bk-syn,.bk-tr,.bk-pu,.bk-bd", PKEY = { "bk-san": "san", "bk-tl": "tl", "bk-syn": "syn", "bk-tr": "tr", "bk-pu": "pu", "bk-bd": "bd" }, PFIELD = { san: "sanskrit", tl: "translit", syn: "synonyms", tr: "translation", pu: "purport", bd: "body" };
   function localNotes() { try { return JSON.parse(localStorage.getItem(LK) || "[]") || []; } catch (e) { return []; } }
   function putLocal(a) { try { localStorage.setItem(LK, JSON.stringify(a)); } catch (e) {} }
-  function nCols(n) { return { book_slug: n.book_slug, book_title: n.book_title, section_idx: n.section_idx, section_name: n.section_name, item_idx: n.item_idx, ref: n.ref, snip: n.snip, quote: n.quote, note: n.note }; }
+  function nCols(n, noHl) { var o = { book_slug: n.book_slug, book_title: n.book_title, section_idx: n.section_idx, section_name: n.section_name, item_idx: n.item_idx, ref: n.ref, snip: n.snip, quote: n.quote, note: n.note }; if (!noHl) o.hl = n.hl || []; return o; }
   function nLoad(force) {
     if (nLoaded && !force) return nLoaded;
     nLoaded = (sb ? sb.from("book_notes").select("*").order("created_at", { ascending: false }).limit(2000) : Promise.reject(new Error("off"))).then(function (r) {
       if (r.error) throw r.error; cloud = true; var pend = localNotes();
-      if (pend.length) { return sb.from("book_notes").insert(pend.map(nCols)).then(function (q) { if (!q.error) { putLocal([]); return sb.from("book_notes").select("*").order("created_at", { ascending: false }).limit(2000); } return r; }); }
+      if (pend.length) { return sb.from("book_notes").insert(pend.map(function (n) { return nCols(n); })).then(function (q) { if (!q.error) { putLocal([]); return sb.from("book_notes").select("*").order("created_at", { ascending: false }).limit(2000); } return r; }); }
       return r;
     }).then(function (r) { notes = (r && r.data) || []; return notes; }, function () { cloud = false; notes = localNotes().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }); return notes; });
     return nLoaded;
   }
   function nAdd(n) {
     return nLoad().then(function () {
-      if (cloud) return sb.from("book_notes").insert(nCols(n)).select().single().then(function (r) { if (r.error) throw r.error; notes.unshift(r.data); }, function () { cloud = false; return addLocal(); });
+      if (cloud) return sb.from("book_notes").insert(nCols(n)).select().single().then(function (r) { if (r.error) return sb.from("book_notes").insert(nCols(n, true)).select().single().then(function (r2) { if (r2.error) throw r2.error; r2.data.hl = n.hl || []; notes.unshift(r2.data); return r2.data; }); notes.unshift(r.data); return r.data; }, function () { cloud = false; return addLocal(); });
       return addLocal();
-      function addLocal() { n.id = "l-" + Date.now() + "-" + Math.floor(Math.random() * 1e6); n.created_at = new Date().toISOString(); n.updated_at = n.created_at; var a = localNotes(); a.push(n); putLocal(a); notes.unshift(n); }
+      function addLocal() { n.id = "l-" + Date.now() + "-" + Math.floor(Math.random() * 1e6); n.created_at = new Date().toISOString(); n.updated_at = n.created_at; var a = localNotes(); a.push(n); putLocal(a); notes.unshift(n); return n; }
     });
   }
-  function nUpdate(id, text) {
+  function nUpdate(id, patch) {
     var n = notes.filter(function (x) { return x.id === id; })[0]; if (!n) return Promise.resolve();
-    n.note = text; n.updated_at = new Date().toISOString();
-    if (String(id).indexOf("l-") === 0) { var a = localNotes(); a.forEach(function (x) { if (x.id === id) { x.note = text; x.updated_at = n.updated_at; } }); putLocal(a); return Promise.resolve(); }
-    return sb.from("book_notes").update({ note: text, updated_at: n.updated_at }).eq("id", id).then(function () {});
+    for (var k in patch) n[k] = patch[k]; n.updated_at = new Date().toISOString();
+    if (patch.hl) n.quote = (patch.hl[0] && patch.hl[0].t) || "";
+    if (String(id).indexOf("l-") === 0) { var a = localNotes(); a.forEach(function (x) { if (x.id === id) { for (var k in patch) x[k] = patch[k]; x.quote = n.quote; x.updated_at = n.updated_at; } }); putLocal(a); return Promise.resolve(); }
+    var up = { updated_at: n.updated_at }; for (var q in patch) up[q] = patch[q]; if (patch.hl) up.quote = n.quote;
+    return sb.from("book_notes").update(up).eq("id", id).then(function (r) { if (r.error && up.hl) { delete up.hl; return sb.from("book_notes").update(up).eq("id", id); } }).then(function () {});
   }
   function nDelete(id) {
     notes = notes.filter(function (x) { return x.id !== id; });
     if (String(id).indexOf("l-") === 0) { putLocal(localNotes().filter(function (x) { return x.id !== id; })); return Promise.resolve(); }
     return sb.from("book_notes").delete().eq("id", id).then(function () {});
   }
+  function noteById(id) { return notes.filter(function (x) { return x.id === id; })[0]; }
   function fmtDate(iso) { try { return new Date(iso).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }
+  function hlList(n) { return Array.isArray(n.hl) ? n.hl : []; }
   function noteCard(n, compact) {
-    var link = "#h/" + esc(n.book_slug) + "/" + n.section_idx + "-" + n.item_idx;
+    var link = "#h/" + esc(n.book_slug) + "/" + n.section_idx + "-" + n.item_idx, hl = hlList(n);
     return '<div class="bk-note" data-id="' + esc(n.id) + '"><div class="bk-note-h"><a href="' + link + '">' + (compact ? "" : T(n.book_title || n.book_slug) + " · " + T(n.section_name || "") + " · ") + T(n.ref || ("text " + (n.item_idx + 1))) + " &rsaquo;</a><time>" + esc(fmtDate(n.created_at)) + "</time></div>" +
-      (n.quote ? '<blockquote class="bk-nq">' + T(n.quote) + "</blockquote>" : (n.snip && !compact ? '<div class="bk-nsnip">' + T(n.snip) + "</div>" : "")) +
-      '<div class="bk-nt">' + T(n.note) + '</div><div class="bk-na"><button type="button" data-act="edit">Edit</button><button type="button" data-act="del">Delete</button></div></div>';
+      (hl.length ? hl.map(function (h) { return '<blockquote class="bk-nq"><mark class="bk-hl">' + T(h.t) + "</mark></blockquote>"; }).join("") : (n.snip && !compact ? '<div class="bk-nsnip">' + T(n.snip) + "</div>" : "")) +
+      '<div class="bk-nt">' + T(n.note) + '</div><div class="bk-na"><button type="button" data-act="edit">Edit</button><button type="button" data-act="exp">Export &#9662;</button><button type="button" data-act="del">Delete</button></div></div>';
   }
-  function afterChange() { if (body.classList.contains("bk-notesview")) notesPage(); else refreshNotesUI(); }
+  function afterChange() { if (body.classList.contains("bk-notesview")) notesPage(); else refreshNotesUI(); applyHl(); }
   function noteAction(e) {
-    var b = e.target.closest("[data-act]"); if (!b) return; var card = b.closest(".bk-note"), id = card.getAttribute("data-id"), act = b.getAttribute("data-act"), n = notes.filter(function (x) { return x.id === id; })[0]; if (!n) return;
-    if (act === "edit") { card.querySelector(".bk-nt").outerHTML = '<textarea class="bk-nedit" rows="4"></textarea>'; var ta = card.querySelector(".bk-nedit"); ta.value = n.note; card.querySelector(".bk-na").innerHTML = '<button type="button" data-act="save">Save</button><button type="button" data-act="cancel">Cancel</button>'; ta.focus(); }
-    else if (act === "cancel") { afterChange(); }
-    else if (act === "save") { var v = card.querySelector(".bk-nedit").value.trim(); if (!v) return; nUpdate(id, v).then(function () { toast("Note saved"); afterChange(); }); }
-    else if (act === "del") { if (window.confirm("Delete this note?")) nDelete(id).then(function () { toast("Note deleted"); afterChange(); }); }
+    var b = e.target.closest("[data-act]"); if (!b) return; var card = b.closest(".bk-note"), id = card.getAttribute("data-id"), act = b.getAttribute("data-act"), n = noteById(id); if (!n) return;
+    if (act === "edit") { // saves by itself while typing
+      card.querySelector(".bk-nt").outerHTML = '<textarea class="bk-nedit" rows="4"></textarea><div class="bk-nedst"></div>'; var ta = card.querySelector(".bk-nedit"), st = card.querySelector(".bk-nedst"), tm = 0; ta.value = n.note;
+      card.querySelector(".bk-na").innerHTML = '<button type="button" data-act="done">Done</button>';
+      ta.oninput = function () { st.textContent = "Saving…"; clearTimeout(tm); tm = setTimeout(function () { var v = ta.value.trim(); if (v) nUpdate(id, { note: v }).then(function () { st.textContent = "Saved ✓"; }); }, 700); };
+      ta.focus(); card._flush = function () { clearTimeout(tm); var v = ta.value.trim(); return v ? nUpdate(id, { note: v }) : Promise.resolve(); };
+    }
+    else if (act === "done") { (card._flush ? card._flush() : Promise.resolve()).then(afterChange); }
+    else if (act === "exp") { openActs(b, [["Copy with the verse", function () { exportNote(n, "text"); }], ["Save as PDF (with the verse)", function () { exportNote(n, "pdf"); }]]); }
+    else if (act === "del") { if (window.confirm("Delete this note?")) { if (boundId === id) { boundId = null; $("bk-ntext").value = ""; } nDelete(id).then(function () { toast("Note deleted"); afterChange(); }); } }
   }
-  // the panel (a side panel on a wide screen, a button and a short sheet on phones)
+  // ---- the panel: a side panel on a wide screen, a button and a short sheet on phones
   var pn = document.createElement("aside"); pn.id = "bk-notes"; pn.hidden = true; pn.setAttribute("aria-label", "Notes");
-  pn.innerHTML = '<div class="bk-nh"><strong>Notes</strong><a href="#notes" class="bk-nall">All my notes</a><button type="button" id="bk-nx" aria-label="Close notes">&times;</button></div><div class="bk-nabout" id="bk-nabout"></div><textarea id="bk-ntext" rows="4" placeholder="Write a note about this text…"></textarea><div class="bk-nrow"><button type="button" id="bk-nsave">Save note</button><span id="bk-nst"></span></div><div class="bk-nlist" id="bk-nlist"></div>';
+  pn.innerHTML = '<div class="bk-nh"><strong>Notes</strong><a href="#notes" class="bk-nall">All my notes</a><button type="button" id="bk-nx" aria-label="Close notes">&times;</button></div><div class="bk-nabout" id="bk-nabout"></div><div class="bk-nchip" id="bk-nchip" hidden></div><textarea id="bk-ntext" rows="4" placeholder="Write a note about this text… (it saves by itself)"></textarea><div class="bk-nrow"><span id="bk-nst" class="bk-nst"></span><button type="button" id="bk-nhl" title="Tie the words you have selected in the text to this note">Highlight selection</button><button type="button" id="bk-nnew">+ New note</button><button type="button" id="bk-nexp" hidden>Export &#9662;</button></div><div class="bk-nlist" id="bk-nlist"></div>';
   document.body.appendChild(pn);
   var nb = document.createElement("button"); nb.id = "bk-nbtn"; nb.type = "button"; nb.hidden = true; nb.innerHTML = "&#9998; Note"; nb.setAttribute("aria-label", "Take a note"); document.body.appendChild(nb);
   pn.addEventListener("click", noteAction); $("bk-nlist").addEventListener("click", noteAction);
   function docked() { return window.innerWidth >= 1280; }
+  var boundId = null, pendHl = [], hlOff = false, saveTm = 0, chain = Promise.resolve();
   function targetK() {
+    if (boundId) { var bn = noteById(boundId); if (bn && cur && bn.book_slug === cur.book.slug && bn.section_idx === cur.idx) return bn.item_idx; }
     if (nOver != null && cur && nOver < cur.rows.length) return nOver;
     if (!cur) return 0; if (cur.step) return cur.k;
     var arts = body.querySelectorAll(".bk-item"), top = 130;
@@ -369,15 +386,34 @@
     return Math.max(0, arts.length - 1);
   }
   function aboutText() { if (!cur) return ""; var it = cur.rows[targetK()] || {}; return (it.ref || ("Text " + (targetK() + 1))) + " · " + cur.secName; }
+  // ---- words you highlighted: where they are in the text (part and character position, counted without line breaks)
+  var selD = null;
+  function textNodes(root) { var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) { var p = n.parentElement; return p && !p.closest("strong, button, .bk-tg") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } }), a = [], n; while ((n = w.nextNode())) a.push(n); return a; }
+  function partRoot(el) { return el.classList.contains("bk-san") || el.classList.contains("bk-tl") ? (el.querySelector(".bk-bx") || el) : el; }
+  function partKey(el) { for (var c in PKEY) if (el.classList.contains(c)) return PKEY[c]; return ""; }
+  function readSel() {
+    var sel = window.getSelection && window.getSelection(); if (!sel || !sel.rangeCount || sel.isCollapsed) return null;
+    var r = sel.getRangeAt(0), sc = r.startContainer.nodeType === 1 ? r.startContainer : r.startContainer.parentElement; if (!sc) return null;
+    var part = sc.closest(PARTSEL), art = sc.closest(".bk-item"); if (!part || !art || !body.contains(art)) return null;
+    var root = partRoot(part), nodes = textNodes(root), acc = 0, so = -1, eo = -1;
+    nodes.forEach(function (t) { var L = t.nodeValue.length; if (r.intersectsNode(t)) { var a = t === r.startContainer ? r.startOffset : 0, b = t === r.endContainer ? r.endOffset : L; if (so < 0) so = acc + a; eo = acc + b; } acc += L; });
+    if (so < 0 || eo <= so) return null;
+    var full = nodes.map(function (t) { return t.nodeValue; }).join(""), seg = full.slice(so, eo), lead = seg.length - seg.replace(/^\s+/, "").length; so += lead; seg = full.slice(so, eo).replace(/\s+$/, ""); if (!seg) return null;
+    return { k: +art.getAttribute("data-k"), p: partKey(part), o: so, l: seg.length, t: seg.slice(0, 200) };
+  }
+  document.addEventListener("selectionchange", function () { var d = readSel(); if (d) { selD = d; selD.at = Date.now(); hlOff = false; if (!boundId) { pendHl = [{ p: d.p, o: d.o, l: d.l, t: d.t, k: d.k }]; chipUI(); } } });
+  function chipUI() { var c = $("bk-nchip"); var h = boundId ? hlList(noteById(boundId) || {}) : pendHl; if (!h.length || hlOff) { c.hidden = true; return; } c.hidden = false; c.innerHTML = 'Tied to: ' + h.map(function (x) { return '<mark class="bk-hl">' + T(x.t.length > 40 ? x.t.slice(0, 40) + "…" : x.t) + "</mark>"; }).join(" ") + ' <a href="#" id="bk-nchipx">remove</a>'; $("bk-nchipx").onclick = function (e) { e.preventDefault(); if (boundId) { nUpdate(boundId, { hl: [] }).then(function () { chipUI(); applyHl(); }); } else { pendHl = []; hlOff = true; chipUI(); } }; }
   function refreshNotesUI() {
     if (!cur) { syncNotes(); return; }
-    $("bk-nabout").innerHTML = "About: <strong>" + T(aboutText()) + "</strong>" + (nOver != null && !cur.step ? ' <a href="#" id="bk-nfollow">follow my reading</a>' : "");
+    var bn = boundId ? noteById(boundId) : null;
+    $("bk-nabout").innerHTML = (bn ? "Writing a note on: " : "About: ") + "<strong>" + T(aboutText()) + "</strong>" + (nOver != null && !cur.step && !bn ? ' <a href="#" id="bk-nfollow">follow my reading</a>' : "");
     var f = $("bk-nfollow"); if (f) f.onclick = function (e) { e.preventDefault(); nOver = null; refreshNotesUI(); };
+    $("bk-nexp").hidden = !bn; chipUI();
     nLoad().then(function () {
       if (!cur) return;
       var mine = notes.filter(function (n) { return n.book_slug === cur.book.slug && n.section_idx === cur.idx; });
       $("bk-nlist").innerHTML = mine.length ? '<div class="bk-nlh">Notes in this chapter (' + mine.length + ")</div>" + mine.map(function (n) { return noteCard(n, true); }).join("") : "";
-      $("bk-nst").textContent = cloud === false ? "Saved on this device only for now" : "";
+      if (!$("bk-nst").textContent) $("bk-nst").textContent = cloud === false ? "Kept on this device for now" : "";
     });
   }
   function syncNotes() {
@@ -388,40 +424,119 @@
   }
   window.__bkNotesSync = syncNotes; window.addEventListener("resize", syncNotes);
   nb.addEventListener("click", function () { if (docked()) { pref.nhide = false; save(); } nOpen = true; syncNotes(); });
-  $("bk-nx").addEventListener("click", function () { if (docked()) { pref.nhide = true; save(); } nOpen = false; syncNotes(); });
-  var scT = 0; window.addEventListener("scroll", function () { if (scT || !cur || cur.step || pn.hidden || nOver != null) return; scT = setTimeout(function () { scT = 0; $("bk-nabout").innerHTML = "About: <strong>" + T(aboutText()) + "</strong>"; }, 250); }, { passive: true });
-  function noteFor(k) { nOver = k; if (docked()) { pref.nhide = false; save(); } nOpen = true; syncNotes(); setTimeout(function () { var t = $("bk-ntext"); if (t) t.focus(); }, 60); }
-  $("bk-nsave").addEventListener("click", function () {
-    var txt = $("bk-ntext").value.trim(); if (!txt || !cur) { $("bk-ntext").focus(); return; }
-    var k = targetK(), it = cur.rows[k] || {}, q = "";
-    if (Date.now() - lastSel.at < 180000 && lastSel.t) { var flat = lastSel.t.replace(/\s+/g, " "); var all = [it.sanskrit, it.translit, it.synonyms, it.translation, it.purport, it.body].join(" ").replace(/\s+/g, " "); if (flat.length > 8 && all.indexOf(flat.slice(0, 30)) >= 0) q = flat.slice(0, 500); }
-    var sn = String(it.translation || it.body || it.purport || "").replace(/\s+/g, " "); sn = sn.length > 160 ? sn.slice(0, 160) + "…" : sn;
-    $("bk-nsave").disabled = true;
-    nAdd({ book_slug: cur.book.slug, book_title: cur.book.title, section_idx: cur.idx, section_name: cur.secName, item_idx: k, ref: it.ref || "", snip: sn, quote: q, note: txt }).then(function () { $("bk-ntext").value = ""; lastSel = { t: "", at: 0 }; nOver = null; toast(cloud === false ? "Note saved on this device" : "Note saved"); $("bk-nsave").disabled = false; refreshNotesUI(); }, function () { $("bk-nsave").disabled = false; toast("Could not save the note"); });
+  $("bk-nx").addEventListener("click", function () { flushDraft(); if (docked()) { pref.nhide = true; save(); } nOpen = false; syncNotes(); });
+  var scT = 0; window.addEventListener("scroll", function () { if (scT || !cur || cur.step || pn.hidden || nOver != null || boundId) return; scT = setTimeout(function () { scT = 0; $("bk-nabout").innerHTML = "About: <strong>" + T(aboutText()) + "</strong>"; }, 250); }, { passive: true });
+  // ---- saving by itself
+  function stat(t) { $("bk-nst").textContent = t; }
+  function doSave() {
+    var txt = $("bk-ntext").value.trim(), c0 = cur, k0 = cur ? targetK() : 0, ph = pendHl.slice();
+    chain = chain.then(function () {
+      if (!c0 && !boundId) return;
+      if (!boundId) {
+        if (!txt) return; var k = k0, it = c0.rows[k] || {}, hl = ph.filter(function (h) { return h.k === k; }).map(function (h) { return { p: h.p, o: h.o, l: h.l, t: h.t }; });
+        var sn = String(it.translation || it.body || it.purport || "").replace(/\s+/g, " "); sn = sn.length > 160 ? sn.slice(0, 160) + "…" : sn;
+        return nAdd({ book_slug: c0.book.slug, book_title: c0.book.title, section_idx: c0.idx, section_name: c0.secName, item_idx: k, ref: it.ref || "", snip: sn, quote: (hl[0] && hl[0].t) || "", hl: hl, note: txt }).then(function (n) { boundId = n.id; pendHl = []; nOver = null; stat(cloud === false ? "Saved on this device ✓" : "Saved ✓"); afterChange(); });
+      }
+      if (!txt) { var id = boundId; boundId = null; return nDelete(id).then(function () { stat(""); afterChange(); }); }
+      return nUpdate(boundId, { note: txt }).then(function () { stat(cloud === false ? "Saved on this device ✓" : "Saved ✓"); });
+    }).catch(function () { stat("Could not save — will try again"); });
+    return chain;
+  }
+  function flushDraft() { if (saveTm) { clearTimeout(saveTm); saveTm = 0; return doSave(); } return chain; }
+  function endDraft() { return flushDraft().then(function () { boundId = null; pendHl = []; hlOff = false; var t = $("bk-ntext"); if (t) t.value = ""; stat(""); }); }
+  $("bk-ntext").addEventListener("input", function () { stat("Saving…"); clearTimeout(saveTm); saveTm = setTimeout(function () { saveTm = 0; doSave(); }, 800); });
+  $("bk-ntext").addEventListener("blur", function () { flushDraft(); });
+  window.addEventListener("pagehide", function () { flushDraft(); });
+  $("bk-nnew").addEventListener("click", function () { endDraft().then(function () { nOver = null; syncNotes(); $("bk-ntext").focus(); }); });
+  $("bk-nhl").addEventListener("click", function () {
+    if (!selD || Date.now() - selD.at > 600000) { toast("First select the words in the text, then press this"); return; }
+    var h = { p: selD.p, o: selD.o, l: selD.l, t: selD.t };
+    if (boundId) { var bn = noteById(boundId); if (bn && (bn.item_idx !== selD.k)) { toast("That selection is in a different text from this note"); return; } nUpdate(boundId, { hl: hlList(bn).concat([h]) }).then(function () { chipUI(); applyHl(); toast("Words tied to the note"); }); }
+    else { pendHl = pendHl.filter(function (x) { return x.k === selD.k; }).concat([{ p: h.p, o: h.o, l: h.l, t: h.t, k: selD.k }]); hlOff = false; chipUI(); toast("Words tied to the note"); }
   });
-  // the notes tab
+  $("bk-nexp").addEventListener("click", function (e) { var n = boundId && noteById(boundId); if (n) { e.stopPropagation(); openActs(e.currentTarget, [["Copy with the verse", function () { exportNote(n, "text"); }], ["Save as PDF (with the verse)", function () { exportNote(n, "pdf"); }]]); } });
+  function noteFor(k) { var keep = pendHl.filter(function (h) { return h.k === k; }); endDraft().then(function () { pendHl = keep; nOver = k; if (docked()) { pref.nhide = false; save(); } nOpen = true; syncNotes(); setTimeout(function () { var t = $("bk-ntext"); if (t) t.focus(); }, 60); }); }
+  // ---- show the highlighted words in the text itself
+  function applyHl() {
+    Array.prototype.forEach.call(body.querySelectorAll("mark.bk-hl[data-nid]"), function (m) { var p = m.parentNode; while (m.firstChild) p.insertBefore(m.firstChild, m); p.removeChild(m); p.normalize(); });
+    if (!cur) return;
+    nLoad().then(function () {
+      notes.filter(function (n) { return n.book_slug === cur.book.slug && n.section_idx === cur.idx; }).forEach(function (n) {
+        var art = document.getElementById("bki-" + cur.idx + "-" + n.item_idx); if (!art) return;
+        hlList(n).forEach(function (h) {
+          var part = art.querySelector(".bk-" + (h.p === "pu" ? "pu" : h.p)); if (!part) return;
+          var nodes = textNodes(partRoot(part)), acc = 0, todo = [];
+          nodes.forEach(function (t) { var L = t.nodeValue.length, a = Math.max(h.o, acc), b = Math.min(h.o + h.l, acc + L); if (b > a) todo.push([t, a - acc, b - acc]); acc += L; });
+          todo.forEach(function (x) { var t = x[0], a = x[1], b = x[2]; if (b < t.nodeValue.length) t.splitText(b); var mid = a > 0 ? t.splitText(a) : t, m = document.createElement("mark"); m.className = "bk-hl"; m.setAttribute("data-nid", n.id); m.title = "Your note: " + n.note.slice(0, 120); mid.parentNode.insertBefore(m, mid); m.appendChild(mid); });
+        });
+      });
+    });
+  }
+  window.__bkApplyHl = applyHl; window.__bkEnd = function () { endDraft(); };
+  body.addEventListener("click", function (e) { var m = e.target.closest("mark.bk-hl[data-nid]"); if (!m) return; e.stopPropagation(); var n = noteById(m.getAttribute("data-nid")); if (!n) return; endDraft().then(function () { boundId = n.id; $("bk-ntext").value = n.note; if (docked()) { pref.nhide = false; save(); } nOpen = true; syncNotes(); stat(""); }); }, true);
+  // ---- export a note together with its verse (text or PDF)
+  function itemOf(n) { var b = bookOf(n.book_slug); if (!b) return Promise.resolve(null); return meta(b).then(function (m) { var s = (m.sections || [])[n.section_idx]; return s ? sectionFile(b, s) : null; }).then(function (rows) { return rows ? rows[n.item_idx] : null; }, function () { return null; }); }
+  function markStr(str, hls) { // escaped html with the highlighted words marked; offsets count the text without line breaks
+    var out = "", pos = 0, i, ranges = hls.slice().sort(function (a, b) { return a.o - b.o; });
+    for (i = 0; i < str.length; i++) {
+      var ch = str[i]; if (ch === "\n") { out += "<br>"; continue; }
+      ranges.forEach(function (r) { if (pos === r.o) out += "<mark>"; });
+      out += esc(ch); pos++;
+      ranges.forEach(function (r) { if (pos === r.o + r.l) out += "</mark>"; });
+    }
+    return out;
+  }
+  function exportNote(n, how) {
+    itemOf(n).then(function (it) {
+      it = it || {}; var hl = hlList(n), src = n.book_title + " · " + (n.section_name || "") + (n.ref ? " · " + n.ref : "");
+      if (how === "text") {
+        var o = [n.ref || "", it.sanskrit || "", it.translit || "", it.translation ? "Translation: " + it.translation : (it.body || "")];
+        hl.forEach(function (h) { o.push("Highlighted: “" + h.t + "”"); });
+        o.push("My note: " + n.note); o.push("— " + src + "  (" + fmtDate(n.created_at) + ")"); clip(o.filter(Boolean).join("\n\n")); return;
+      }
+      var by = { san: [], tl: [], syn: [], tr: [], pu: [], bd: [] }; hl.forEach(function (h) { (by[h.p] || []).push(h); });
+      var h = '<div class="it">' + (n.ref ? '<div class="ref">' + T(n.ref) + "</div>" : "");
+      if (it.sanskrit) h += '<div class="san">' + markStr(it.sanskrit, by.san) + "</div>";
+      if (it.translit) h += '<div class="tl">' + markStr(it.translit, by.tl) + "</div>";
+      if (it.synonyms && by.syn.length) h += '<div class="syn"><span class="lb">Word for word</span>' + markStr(it.synonyms, by.syn) + "</div>";
+      if (it.translation || it.body) h += '<div class="tr"><span class="lb">Translation</span>' + markStr(it.translation || it.body, it.translation ? by.tr : by.bd) + "</div>";
+      if (it.purport && by.pu.length) { var acc = 0, ps = String(it.purport).split(/\n\s*\n/).filter(Boolean); ps.forEach(function (p) { var L = p.replace(/\n/g, "").length, mine = by.pu.filter(function (x) { return x.o >= acc && x.o < acc + L; }).map(function (x) { return { o: x.o - acc, l: x.l }; }); if (mine.length) h += '<div class="pu"><span class="lb">Purport (the paragraph with your highlight)</span>' + markStr(p, mine) + "</div>"; acc += L; }); }
+      h += '<div class="nt"><span class="lb">My note · ' + esc(fmtDate(n.created_at)) + "</span>" + P(n.note) + "</div></div>";
+      printDoc(src, h);
+    });
+  }
+  function exportAll(how) {
+    nLoad().then(function () {
+      var list = notes.slice().sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; }), cache = {};
+      Promise.all(list.map(function (n) { return itemOf(n).then(function (it) { return it || {}; }); })).then(function (its) {
+        if (how === "text") { clip(list.map(function (n, i) { var it = its[i], o = [(n.book_title || "") + " · " + (n.section_name || "") + " · " + (n.ref || ""), it.sanskrit || "", it.translit || "", it.translation || it.body || ""]; hlList(n).forEach(function (h) { o.push("Highlighted: “" + h.t + "”"); }); o.push("My note: " + n.note); return o.filter(Boolean).join("\n"); }).join("\n\n———\n\n")); return; }
+        var h = list.map(function (n, i) { var it = its[i], by = { san: [], tl: [], tr: [], bd: [] }; hlList(n).forEach(function (x) { (by[x.p] || []).push(x); }); return '<div class="it"><div class="ref">' + T((n.book_title || "") + " · " + (n.ref || n.section_name || "")) + "</div>" + (it.sanskrit ? '<div class="san">' + markStr(it.sanskrit, by.san) + "</div>" : "") + (it.translit ? '<div class="tl">' + markStr(it.translit, by.tl) + "</div>" : "") + ((it.translation || it.body) ? '<div class="tr">' + markStr(it.translation || it.body, it.translation ? by.tr : by.bd) + "</div>" : "") + '<div class="nt"><span class="lb">My note · ' + esc(fmtDate(n.created_at)) + "</span>" + P(n.note) + "</div></div>"; }).join("");
+        printDoc("My notes", h);
+      });
+    });
+  }
+  // ---- the notes tab
   function notesPage() {
-    setNav(null); cur = null; bar.hidden = true; nOver = null; syncNotes();
+    endDraft(); setNav(null); cur = null; bar.hidden = true; nOver = null; syncNotes();
     crumb.innerHTML = ""; setTitle("My notes"); lead.textContent = "Your own notes, private to you. Each one links back to the text it was written on."; sbox.value = "";
     body.className = "bk-body bk-notesview"; applyView();
     nLoad(true).then(function () {
-      var q = ($("bk-nq") && $("bk-nq").value) || "", g = pref.ngroup;
+      var g = pref.ngroup;
       function draw() {
         var qq = fold($("bk-nq").value), list = notes.filter(function (n) { return !qq || fold([n.note, n.quote, n.snip, n.ref, n.book_title, n.section_name].join(" ")).indexOf(qq) >= 0; }), h = "";
-        if (!list.length) h = '<p class="sb-empty">' + (notes.length ? "No notes match." : "No notes yet. Open any book, and use the Note button (or Copy ▾ → Add a note about this text).") + "</p>";
+        if (!list.length) h = '<p class="sb-empty">' + (notes.length ? "No notes match." : "No notes yet. Open any book and start typing in the Notes panel (or use the Note button, or Copy ▾ → Add a note about this text).") + "</p>";
         else if (g === "book") { var by = {}, order = []; list.forEach(function (n) { var key = n.book_slug; if (!by[key]) { by[key] = []; order.push(key); } by[key].push(n); }); h = order.map(function (k) { return '<h3 class="bk-ng">' + T(by[k][0].book_title || k) + " <small>(" + by[k].length + ")</small></h3>" + by[k].map(function (n) { return noteCard(n, false); }).join(""); }).join(""); }
         else h = list.map(function (n) { return noteCard(n, false); }).join("");
         $("bk-nlist2").innerHTML = h;
       }
-      body.innerHTML = '<div class="bk-nctl"><label>Show <select id="bk-ng"><option value="time">Newest first</option><option value="book">Grouped by book</option></select></label><input id="bk-nq" type="search" placeholder="Search my notes" aria-label="Search my notes"><button type="button" id="bk-ncopy">Copy all</button></div>' + (cloud === false ? '<p class="bk-nwarn">Your notes are kept on this device only until the notes set-up is finished on the server.</p>' : "") + '<div id="bk-nlist2"></div>';
+      body.innerHTML = '<div class="bk-nctl"><label>Show <select id="bk-ng"><option value="time">Newest first</option><option value="book">Grouped by book</option></select></label><input id="bk-nq" type="search" placeholder="Search my notes" aria-label="Search my notes"><button type="button" id="bk-nexpall">Export all &#9662;</button></div>' + (cloud === false ? '<p class="bk-nwarn">Your notes are kept on this device only until the notes set-up is finished on the server.</p>' : "") + '<div id="bk-nlist2"></div>';
       $("bk-ng").value = g; $("bk-ng").onchange = function () { g = pref.ngroup = this.value; save(); draw(); };
       $("bk-nq").oninput = draw;
-      $("bk-ncopy").onclick = function () { clip(notes.map(function (n) { return (n.book_title || "") + " · " + (n.section_name || "") + " · " + (n.ref || "") + "\n" + (n.quote ? "“" + n.quote + "”\n" : "") + n.note + "\n(" + fmtDate(n.created_at) + ")"; }).join("\n\n")); };
+      $("bk-nexpall").onclick = function (e) { e.stopPropagation(); openActs(e.currentTarget, [["Copy all with the verses", function () { exportAll("text"); }], ["Save all as PDF (with the verses)", function () { exportAll("pdf"); }]]); };
       $("bk-nlist2").addEventListener("click", noteAction);
       draw();
     });
   }
-  // keep the "fold" helper available above (defined later for the search)
 
   function library() {
     setNav(null); cur = null; bar.hidden = true;
@@ -444,7 +559,7 @@
   function setHash(h) { try { history.replaceState(null, "", "#" + h); } catch (e) {} }
   // the chapter, continuously
   function sectionPage(book, idx, jump) {
-    nOver = null;
+    nOver = null; if (window.__bkEnd) window.__bkEnd();
     body.innerHTML = '<p class="sb-empty">Loading...</p>'; sbox.value = ""; setNav(null);
     meta(book).then(function (m) {
       var secs = m.sections || [], s = secs[idx]; if (!s) { bookPage(book); return; }
@@ -456,7 +571,7 @@
         var pn = '<nav class="bk-pn">' + (idx > 0 ? '<a href="#b/' + esc(book.slug) + "/" + (idx - 1) + '">&lsaquo; ' + T(secs[idx - 1].name) + "</a>" : "<span></span>") + (idx < secs.length - 1 ? '<a href="#b/' + esc(book.slug) + "/" + (idx + 1) + '">' + T(secs[idx + 1].name) + " &rsaquo;</a>" : "<span></span>") + "</nav>";
         body.className = "bk-body" + (pref.tronly ? " bk-only" : "");
         body.innerHTML = pn + rows.map(function (it, i) { return itemHtml(it, book, imgs, i); }).join("") + pn;
-        applyView();
+        applyView(); applyHl();
         setNav({ next: idx < secs.length - 1 ? function () { location.hash = "b/" + book.slug + "/" + (idx + 1); } : null, nextLabel: "Next chapter" });
         savePos(book.slug, idx + "/" + (jump != null ? jump : 0));
         var el = jump != null ? document.getElementById("bki-" + idx + "-" + jump) : null;
@@ -466,7 +581,7 @@
   }
   // the verse view: one text, Previous / Next (buttons, floating buttons, swipe, arrow keys) across chapters; "Back to chapter" is separate
   function stepPage(book, idx, k) {
-    nOver = null;
+    nOver = null; if (window.__bkEnd) window.__bkEnd();
     body.innerHTML = '<p class="sb-empty">Loading...</p>'; sbox.value = "";
     meta(book).then(function (m) {
       var secs = m.sections || [], s = secs[idx]; if (!s) { bookPage(book); return; }
@@ -484,7 +599,7 @@
         var back = '<a class="bk-back" href="#h/' + esc(book.slug) + "/" + idx + "-" + k + '">&lsaquo; Back to chapter</a>';
         body.className = "bk-body bk-stepmode" + (pref.tronly ? " bk-only" : "");
         body.innerHTML = back + navbar + itemHtml(it, book, imgs, k) + navbar;
-        applyView();
+        applyView(); applyHl();
         Array.prototype.forEach.call(body.querySelectorAll(".bk-sb"), function (b) { b.addEventListener("click", function () { go(b.getAttribute("data-d")); }); });
         setNav({ next: toT(nx), prev: toT(pv), swipe: true });
         setHash("b/" + book.slug + "/" + idx + "/" + k); savePos(book.slug, idx + "/" + k);

@@ -17,6 +17,7 @@ create table if not exists public.book_notes (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.book_notes add column if not exists hl jsonb not null default '[]'::jsonb;   -- words highlighted in the text and tied to the note
 create index if not exists book_notes_user_idx on public.book_notes (user_id, created_at desc);
 alter table public.book_notes enable row level security;
 drop policy if exists book_notes_own_select on public.book_notes;

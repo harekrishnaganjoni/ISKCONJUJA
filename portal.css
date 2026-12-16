@@ -730,3 +730,34 @@ body.bk-modal { overflow: hidden; }
 .bk-pic-act #bk-pic-save { background: var(--navy, #0b1a38); color: var(--gold-2, #f0cf75); }
 .bk-pic-act button:disabled { opacity: .4; }
 @media print { #bk-pic { display: none !important; } }
+
+/* ===== Notes: side panel on a wide screen, a button and a short sheet on phones ===== */
+.bk-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+.bk-tabs a { padding: 7px 16px; border-radius: 10px; border: 1px solid var(--line, rgba(0,0,0,.2)); text-decoration: none; color: inherit; font-weight: 700; font-size: 14px; }
+.bk-tabs a.on { background: var(--navy, #0b1a38); color: var(--gold-2, #f0cf75); border-color: var(--navy, #0b1a38); }
+#bk-notes { position: fixed; z-index: 45; left: 0; right: 0; bottom: 0; max-height: 74vh; overflow: auto; background: var(--card, #fff); color: var(--body-text, #222); border-top: 3px solid var(--gold, #b8860b); border-radius: 16px 16px 0 0; box-shadow: 0 -8px 28px rgba(0,0,0,.3); padding: 10px 14px calc(14px + env(safe-area-inset-bottom, 0px)); }
+#bk-notes[hidden] { display: none; }
+.bk-nh { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; } .bk-nh strong { font-size: 17px; flex: 1; } .bk-nall { font-size: 13px; }
+.bk-nh button { border: 0; background: transparent; font-size: 26px; line-height: 1; color: inherit; cursor: pointer; }
+.bk-nabout { font-size: 13px; margin-bottom: 6px; opacity: .9; }
+#bk-ntext, .bk-nedit { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line, rgba(0,0,0,.25)); background: var(--card, #fff); color: inherit; font: inherit; font-size: 15px; resize: vertical; }
+.bk-nrow { display: flex; align-items: center; gap: 10px; margin: 8px 0; flex-wrap: wrap; } #bk-nst { font-size: 12px; opacity: .75; }
+.bk-nrow button, .bk-nctl button, .bk-na button { padding: 7px 14px; border-radius: 9px; border: 1px solid var(--gold, #b8860b); background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+#bk-nsave { background: var(--navy, #0b1a38); color: var(--gold-2, #f0cf75); } #bk-nsave:disabled { opacity: .5; }
+.bk-nlh { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; margin: 10px 0 4px; }
+#bk-nbtn { position: fixed; z-index: 44; left: max(14px, env(safe-area-inset-left, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); height: 52px; padding: 0 18px; border-radius: 26px; border: 2px solid var(--gold, #b8860b); background: var(--navy, #0b1a38); color: var(--gold-2, #f0cf75); font: inherit; font-size: 17px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.35); cursor: pointer; }
+#bk-nbtn[hidden] { display: none; }
+.bk-note { padding: 10px 12px; margin: 8px 0; border: 1px solid var(--line, rgba(0,0,0,.18)); border-left: 4px solid var(--gold, #b8860b); border-radius: 10px; background: var(--card, #fff); color: var(--body-text, #222); }
+.bk-note-h { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13px; } .bk-note-h a { font-weight: 700; } .bk-note-h time { opacity: .65; font-size: 12px; }
+.bk-nq { margin: 6px 0; padding: 4px 10px; border-left: 3px solid var(--bk-pu-bar, rgba(0,0,0,.25)); font-style: italic; font-size: 14px; }
+.bk-nsnip { margin: 4px 0; font-size: 13px; opacity: .7; font-style: italic; }
+.bk-nt { margin: 6px 0; white-space: pre-wrap; font-size: 15px; } .bk-na { display: flex; gap: 8px; } .bk-na button { padding: 3px 10px; font-size: 12px; font-weight: 400; }
+.bk-ng { margin: 18px 0 4px; } .bk-ng small { opacity: .65; font-weight: 400; }
+.bk-nctl { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 4px 0 8px; } .bk-nctl select, .bk-nctl input { padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line, rgba(0,0,0,.25)); background: var(--card, #fff); color: inherit; font: inherit; } .bk-nctl input { flex: 1; min-width: 160px; }
+.bk-nwarn { font-size: 13px; padding: 8px 10px; border-radius: 8px; border: 1px dashed var(--gold, #b8860b); }
+@media (min-width: 1280px) {
+  #bk-notes { left: auto; right: 16px; top: 96px; bottom: 16px; width: 310px; max-height: none; border: 1px solid var(--line, rgba(0,0,0,.2)); border-top: 3px solid var(--gold, #b8860b); border-radius: 14px; box-shadow: 0 6px 22px rgba(0,0,0,.18); padding-bottom: 14px; }
+  body.bk-dock #bk-wrap { margin: 0 auto 0 max(24px, calc((100vw - 1250px) / 2)) !important; }
+  body.bk-dock #bk-float { right: 346px; }
+}
+@media print { #bk-notes, #bk-nbtn { display: none !important; } }

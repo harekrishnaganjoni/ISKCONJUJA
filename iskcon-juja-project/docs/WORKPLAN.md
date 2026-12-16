@@ -122,3 +122,5 @@ Owner asked "?" (did not understand the item). Explain it simply in the next rep
 - Next: owner creates the storage + media address in Cloudflare (steps to be written), then I change books.js to load from it and convert the first book.
 
 - 13 Dec: Books converted from the Vedabase library (38 books, 1,234 files, 216 MB) and published at media.iskconjuja.co.ke/books/index.json. Next: check portal Books page on live site, then WORKPLAN items on book texts. Obsolete: Admin > Books importer.
+
+- 16 Dec: Books reader: verse view with Back to chapter, fold arrows, Make a picture (verse + purport paragraphs, or group of verses), copy/PDF, notes (side panel / phone sheet / My notes tab). OWNER TO RUN: supabase/57-book-notes-run-fifty-seventh.sql (notes stay on the device until then). Owner also re-running the book conversion (v8) for the new verse lines, then re-uploading books via GitHub Desktop.

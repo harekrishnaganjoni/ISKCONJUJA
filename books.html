@@ -59,10 +59,11 @@
  </header>
 
  <main style="background: var(--canvas); padding: 32px 20px 56px;">
-  <div style="max-width: 900px; margin: 0 auto;">
+  <div id="bk-wrap" style="max-width: 900px; margin: 0 auto;">
    <p class="bk-crumb" id="bk-crumb"></p>
    <h1 style="margin:0 0 4px;" id="bk-h1" class="bk-title">Books</h1>
    <p class="sb-lead" id="bk-lead">Read the books of Srila Prabhupada and the acaryas here, as they were given.</p>
+   <div class="bk-tabs" id="bk-tabs"><a href="#" id="bk-tab-lib">Library</a><a href="#notes" id="bk-tab-notes">My notes</a></div>
    <input id="bk-search" class="sb-search" type="search" placeholder="Search this library (translation, heading, text number)" aria-label="Search">
    <div class="bk-bar" id="bk-bar" hidden>
     <button type="button" id="bk-minus" aria-label="Smaller text">A&minus;</button>

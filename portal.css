@@ -769,3 +769,5 @@ html.in-portal body.dark-mode mark.bk-hl { background: rgba(255, 200, 0, .35); }
 .bk-nst { font-size: 12px; opacity: .8; flex: 1; min-width: 90px; }
 .bk-nrow button[hidden] { display: none; }
 .bk-nedst { font-size: 12px; opacity: .75; margin: 2px 0 4px; }
+.bk-mh { padding: 6px 12px 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; opacity: .65; }
+#bk-menu { max-height: 80vh; overflow: auto; }

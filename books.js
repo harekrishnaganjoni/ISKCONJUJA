@@ -158,7 +158,7 @@
       ".hd{display:flex;align-items:center;gap:14px;border-bottom:1px solid #000;padding-bottom:8px;margin-bottom:12px}.hd img{height:34mm;width:auto}.hd1{font-weight:700;font-size:13pt}.hd2{font-size:9.5pt}.bt{font-size:11pt;margin-top:4px}" +
       ".it{page-break-inside:avoid;margin:0 0 14px}.ref{text-align:center;font-weight:700;font-size:10pt;letter-spacing:.05em}.san{text-align:center;font-weight:700;font-size:14pt;line-height:1.7}.tl{text-align:center;font-style:italic;margin:6px 0 10px}" +
       ".syn{font-size:10.5pt;margin:8px 0}.tr{font-weight:700;margin:8px 0}.pu{text-align:justify;margin:8px 0}.lb{font-size:8.5pt;letter-spacing:.1em;text-transform:uppercase;display:block}h3{text-align:center;font-size:13pt}" +
-      ".nt{margin:10px 0;padding:6px 10px;border-left:3px solid #000}mark{background:none;font-weight:700;text-decoration:underline}.ft{margin-top:14px;border-top:1px solid #000;padding-top:6px;font-size:8.5pt;text-align:center}*{-webkit-print-color-adjust:economy;print-color-adjust:economy}";
+      ".hq{text-align:center;margin:6px 0 10px;font-size:13pt}.nt{margin:10px 0;padding:6px 10px;border-left:3px solid #000}mark{background:none;font-weight:700;text-decoration:underline}.ft{margin-top:14px;border-top:1px solid #000;padding-top:6px;font-size:8.5pt;text-align:center}*{-webkit-print-color-adjust:economy;print-color-adjust:economy}";
     var head = '<div class="hd"><img src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"><div><div class="hd1">' + HD1 + '</div><div class="hd2">' + HD2 + '</div><div class="bt">' + T(title) + "</div></div></div>";
     var foot = '<div class="ft">' + MM + "<br>ISKCON Juja · " + HD1 + ", Founder-Acharya</div>";
     var base = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, "");
@@ -300,7 +300,7 @@
     openActs(btn, acts);
   }
   function openActs(btn, acts) {
-    menu.innerHTML = acts.map(function (a, i) { return '<button type="button" data-i="' + i + '">' + a[0] + "</button>"; }).join("");
+    menu.innerHTML = acts.map(function (a, i) { return a[1] ? '<button type="button" data-i="' + i + '">' + a[0] + "</button>" : '<div class="bk-mh">' + a[0] + "</div>"; }).join("");
     Array.prototype.forEach.call(menu.querySelectorAll("button"), function (b) { b.addEventListener("click", function () { closeMenu(); acts[+b.getAttribute("data-i")][1](); }); });
     var r = btn.getBoundingClientRect(); menu.hidden = false;
     var left = Math.min(Math.max(8, r.right - menu.offsetWidth), window.innerWidth - menu.offsetWidth - 8);
@@ -366,7 +366,7 @@
       ta.focus(); card._flush = function () { clearTimeout(tm); var v = ta.value.trim(); return v ? nUpdate(id, { note: v }) : Promise.resolve(); };
     }
     else if (act === "done") { (card._flush ? card._flush() : Promise.resolve()).then(afterChange); }
-    else if (act === "exp") { openActs(b, [["Copy with the verse", function () { exportNote(n, "text"); }], ["Save as PDF (with the verse)", function () { exportNote(n, "pdf"); }]]); }
+    else if (act === "exp") { openActs(b, expActs(function (how, what) { exportNote(n, how, what); })); }
     else if (act === "del") { if (window.confirm("Delete this note?")) { if (boundId === id) { boundId = null; $("bk-ntext").value = ""; } nDelete(id).then(function () { toast("Note deleted"); afterChange(); }); } }
   }
   // ---- the panel: a side panel on a wide screen, a button and a short sheet on phones
@@ -454,7 +454,7 @@
     if (boundId) { var bn = noteById(boundId); if (bn && (bn.item_idx !== selD.k)) { toast("That selection is in a different text from this note"); return; } nUpdate(boundId, { hl: hlList(bn).concat([h]) }).then(function () { chipUI(); applyHl(); toast("Words tied to the note"); }); }
     else { pendHl = pendHl.filter(function (x) { return x.k === selD.k; }).concat([{ p: h.p, o: h.o, l: h.l, t: h.t, k: selD.k }]); hlOff = false; chipUI(); toast("Words tied to the note"); }
   });
-  $("bk-nexp").addEventListener("click", function (e) { var n = boundId && noteById(boundId); if (n) { e.stopPropagation(); openActs(e.currentTarget, [["Copy with the verse", function () { exportNote(n, "text"); }], ["Save as PDF (with the verse)", function () { exportNote(n, "pdf"); }]]); } });
+  $("bk-nexp").addEventListener("click", function (e) { var n = boundId && noteById(boundId); if (n) { e.stopPropagation(); openActs(e.currentTarget, expActs(function (how, what) { exportNote(n, how, what); })); } });
   function noteFor(k) { var keep = pendHl.filter(function (h) { return h.k === k; }); endDraft().then(function () { pendHl = keep; nOver = k; if (docked()) { pref.nhide = false; save(); } nOpen = true; syncNotes(); setTimeout(function () { var t = $("bk-ntext"); if (t) t.focus(); }, 60); }); }
   // ---- show the highlighted words in the text itself
   function applyHl() {
@@ -486,35 +486,51 @@
     }
     return out;
   }
-  function exportNote(n, how) {
-    itemOf(n).then(function (it) {
-      it = it || {}; var hl = hlList(n), src = n.book_title + " · " + (n.section_name || "") + (n.ref ? " · " + n.ref : "");
-      if (how === "text") {
-        var o = [n.ref || "", it.sanskrit || "", it.translit || "", it.translation ? "Translation: " + it.translation : (it.body || "")];
-        hl.forEach(function (h) { o.push("Highlighted: “" + h.t + "”"); });
-        o.push("My note: " + n.note); o.push("— " + src + "  (" + fmtDate(n.created_at) + ")"); clip(o.filter(Boolean).join("\n\n")); return;
-      }
-      var by = { san: [], tl: [], syn: [], tr: [], pu: [], bd: [] }; hl.forEach(function (h) { (by[h.p] || []).push(h); });
-      var h = '<div class="it">' + (n.ref ? '<div class="ref">' + T(n.ref) + "</div>" : "");
+  // what: note (only the note) | hl (note + the highlighted words) | verse (note + the whole verse, words marked) | both
+  var WHATS = [["note", "Note only"], ["hl", "Note + highlighted words"], ["verse", "Note + whole verse"], ["both", "Note + words + whole verse"]];
+  function needVerse(what) { return what === "verse" || what === "both"; }
+  function textFor(n, it, what, withBook) {
+    var hl = hlList(n), o = [(withBook ? (n.book_title || "") + " \u00b7 " + (n.section_name || "") + " \u00b7 " : "") + (n.ref || "")];
+    if ((what === "hl" || what === "both") && hl.length) hl.forEach(function (h) { o.push("Highlighted: \u201c" + h.t + "\u201d"); });
+    if (needVerse(what) && it) { if (it.sanskrit) o.push(it.sanskrit); if (it.translit) o.push(it.translit); if (it.translation || it.body) o.push("Translation: " + (it.translation || it.body)); }
+    o.push("My note: " + n.note);
+    if (!withBook) o.push("\u2014 " + n.book_title + " \u00b7 " + (n.section_name || "") + (n.ref ? " \u00b7 " + n.ref : "") + "  (" + fmtDate(n.created_at) + ")");
+    return o.filter(Boolean).join("\n\n");
+  }
+  function htmlFor(n, it, what, withBook) {
+    var hl = hlList(n), by = { san: [], tl: [], syn: [], tr: [], pu: [], bd: [] }; hl.forEach(function (h) { (by[h.p] || []).push(h); });
+    var h = '<div class="it"><div class="ref">' + T((withBook ? (n.book_title || "") + " \u00b7 " + (n.section_name || "") + " \u00b7 " : "") + (n.ref || "")) + "</div>";
+    if ((what === "hl" || what === "both") && hl.length) h += '<div class="hq">' + hl.map(function (x) { return "<mark>" + T(x.t) + "</mark>"; }).join(" \u00b7 ") + "</div>";
+    if (needVerse(what) && it) {
       if (it.sanskrit) h += '<div class="san">' + markStr(it.sanskrit, by.san) + "</div>";
       if (it.translit) h += '<div class="tl">' + markStr(it.translit, by.tl) + "</div>";
       if (it.synonyms && by.syn.length) h += '<div class="syn"><span class="lb">Word for word</span>' + markStr(it.synonyms, by.syn) + "</div>";
       if (it.translation || it.body) h += '<div class="tr"><span class="lb">Translation</span>' + markStr(it.translation || it.body, it.translation ? by.tr : by.bd) + "</div>";
-      if (it.purport && by.pu.length) { var acc = 0, ps = String(it.purport).split(/\n\s*\n/).filter(Boolean); ps.forEach(function (p) { var L = p.replace(/\n/g, "").length, mine = by.pu.filter(function (x) { return x.o >= acc && x.o < acc + L; }).map(function (x) { return { o: x.o - acc, l: x.l }; }); if (mine.length) h += '<div class="pu"><span class="lb">Purport (the paragraph with your highlight)</span>' + markStr(p, mine) + "</div>"; acc += L; }); }
-      h += '<div class="nt"><span class="lb">My note · ' + esc(fmtDate(n.created_at)) + "</span>" + P(n.note) + "</div></div>";
-      printDoc(src, h);
+      if (it.purport && by.pu.length) { var acc = 0; String(it.purport).split(/\n\s*\n/).filter(Boolean).forEach(function (p) { var L = p.replace(/\n/g, "").length, mine = by.pu.filter(function (x) { return x.o >= acc && x.o < acc + L; }).map(function (x) { return { o: x.o - acc, l: x.l }; }); if (mine.length) h += '<div class="pu"><span class="lb">Purport (the paragraph with your highlight)</span>' + markStr(p, mine) + "</div>"; acc += L; }); }
+    }
+    return h + '<div class="nt"><span class="lb">My note \u00b7 ' + esc(fmtDate(n.created_at)) + "</span>" + P(n.note) + "</div></div>";
+  }
+  function exportNote(n, how, what) {
+    (needVerse(what) ? itemOf(n) : Promise.resolve(null)).then(function (it) {
+      if (how === "text") clip(textFor(n, it, what, false));
+      else printDoc(n.book_title + " \u00b7 " + (n.section_name || "") + (n.ref ? " \u00b7 " + n.ref : ""), htmlFor(n, it, what, false));
     });
   }
-  function exportAll(how) {
+  function exportAll(how, what) {
     nLoad().then(function () {
-      var list = notes.slice().sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; }), cache = {};
-      Promise.all(list.map(function (n) { return itemOf(n).then(function (it) { return it || {}; }); })).then(function (its) {
-        if (how === "text") { clip(list.map(function (n, i) { var it = its[i], o = [(n.book_title || "") + " · " + (n.section_name || "") + " · " + (n.ref || ""), it.sanskrit || "", it.translit || "", it.translation || it.body || ""]; hlList(n).forEach(function (h) { o.push("Highlighted: “" + h.t + "”"); }); o.push("My note: " + n.note); return o.filter(Boolean).join("\n"); }).join("\n\n———\n\n")); return; }
-        var h = list.map(function (n, i) { var it = its[i], by = { san: [], tl: [], tr: [], bd: [] }; hlList(n).forEach(function (x) { (by[x.p] || []).push(x); }); return '<div class="it"><div class="ref">' + T((n.book_title || "") + " · " + (n.ref || n.section_name || "")) + "</div>" + (it.sanskrit ? '<div class="san">' + markStr(it.sanskrit, by.san) + "</div>" : "") + (it.translit ? '<div class="tl">' + markStr(it.translit, by.tl) + "</div>" : "") + ((it.translation || it.body) ? '<div class="tr">' + markStr(it.translation || it.body, it.translation ? by.tr : by.bd) + "</div>" : "") + '<div class="nt"><span class="lb">My note · ' + esc(fmtDate(n.created_at)) + "</span>" + P(n.note) + "</div></div>"; }).join("");
-        printDoc("My notes", h);
+      var list = notes.slice().sort(function (a, b) { return a.created_at < b.created_at ? -1 : 1; });
+      Promise.all(list.map(function (n) { return needVerse(what) ? itemOf(n) : Promise.resolve(null); })).then(function (its) {
+        if (how === "text") clip(list.map(function (n, i) { return textFor(n, its[i], what, true); }).join("\n\n\u2014\u2014\u2014\n\n"));
+        else printDoc("My notes", list.map(function (n, i) { return htmlFor(n, its[i], what, true); }).join(""));
       });
     });
   }
+  function expActs(f) { // f(how, what) ; a heading line, then the four choices, for Copy and for PDF
+    var a = [["Copy:", null]]; WHATS.forEach(function (w) { a.push([w[1], function () { f("text", w[0]); }]); });
+    a.push(["Save as PDF:", null]); WHATS.forEach(function (w) { a.push([w[1], function () { f("pdf", w[0]); }]); });
+    return a;
+  }
+
   // ---- the notes tab
   function notesPage() {
     endDraft(); setNav(null); cur = null; bar.hidden = true; nOver = null; syncNotes();
@@ -532,7 +548,7 @@
       body.innerHTML = '<div class="bk-nctl"><label>Show <select id="bk-ng"><option value="time">Newest first</option><option value="book">Grouped by book</option></select></label><input id="bk-nq" type="search" placeholder="Search my notes" aria-label="Search my notes"><button type="button" id="bk-nexpall">Export all &#9662;</button></div>' + (cloud === false ? '<p class="bk-nwarn">Your notes are kept on this device only until the notes set-up is finished on the server.</p>' : "") + '<div id="bk-nlist2"></div>';
       $("bk-ng").value = g; $("bk-ng").onchange = function () { g = pref.ngroup = this.value; save(); draw(); };
       $("bk-nq").oninput = draw;
-      $("bk-nexpall").onclick = function (e) { e.stopPropagation(); openActs(e.currentTarget, [["Copy all with the verses", function () { exportAll("text"); }], ["Save all as PDF (with the verses)", function () { exportAll("pdf"); }]]); };
+      $("bk-nexpall").onclick = function (e) { e.stopPropagation(); openActs(e.currentTarget, expActs(function (how, what) { exportAll(how, what); })); };
       $("bk-nlist2").addEventListener("click", noteAction);
       draw();
     });

@@ -557,7 +557,10 @@
   function library() {
     setNav(null); cur = null; bar.hidden = true;
     crumb.innerHTML = ""; setTitle("Books"); lead.textContent = "Read the books of Srila Prabhupada and the acaryas here, as they were given."; sbox.value = "";
-    body.innerHTML = books.length ? '<div class="bk-shelf">' + books.map(function (b) { return '<a class="bk-card" href="#b/' + esc(b.slug) + '">' + (b.cover ? '<img class="bk-cover" loading="lazy" alt="" src="' + esc(BASE + b.slug + "/" + b.cover) + '">' : "") + "<strong>" + T(b.title) + "</strong>" + (b.author ? "<small>" + T(b.author) + "</small>" : "") + (b.description ? "<span>" + T(b.description) + "</span>" : "") + "</a>"; }).join("") + "</div>" : '<p class="sb-empty">The library is being prepared. Books will appear here.</p>';
+    function card(b) { return '<a class="bk-card" href="#b/' + esc(b.slug) + '">' + (b.cover ? '<img class="bk-cover" loading="lazy" alt="" src="' + esc(BASE + b.slug + "/" + b.cover) + '">' : "") + "<strong>" + T(b.title) + "</strong>" + (b.author ? "<small>" + T(b.author) + "</small>" : "") + (b.description ? "<span>" + T(b.description) + "</span>" : "") + "</a>"; }
+    var cats = [], by = {}; books.forEach(function (b) { var c = b.category || ""; if (!by[c]) { by[c] = []; cats.push(c); } by[c].push(b); });
+    cats.sort(function (a, b) { return (a === "") ? -1 : (b === "") ? 1 : 0; });   // Srila Prabhupada's own books first, other shelves (e.g. Compilations) after
+    body.innerHTML = books.length ? cats.map(function (c) { return (cats.length > 1 ? '<h2 class="bk-shelf-h">' + (c ? T(c) : "Books by Srila Prabhupada") + "</h2>" : "") + '<div class="bk-shelf">' + by[c].map(card).join("") + "</div>"; }).join("") : '<p class="sb-empty">The library is being prepared. Books will appear here.</p>';
   }
   function bookPage(book) {
     setNav(null); cur = null; bar.hidden = true;

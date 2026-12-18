@@ -38,6 +38,7 @@ def write_book(b, OUT, src='book'):
     write(os.path.join(d, 'search.json'), search)
     v = hashlib.sha1(json.dumps([by, b['title']], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:8]
     info = {'slug': b['slug'], 'title': b['title'], 'author': b.get('author') or '', 'description': b.get('description') or '', 'v': v}
+    if b.get('category'): info['category'] = b['category']   # e.g. "Compilations": the library page shows these on a shelf of their own
     write(os.path.join(d, 'book.json'), dict(info, source=b.get('source') or '', sections=meta))
     ip = os.path.join(OUT, 'index.json'); idx = json.load(open(ip, encoding='utf-8')) if os.path.exists(ip) else {'books': []}
     idx['books'] = [x for x in idx['books'] if x['slug'] != b['slug']] + [info]

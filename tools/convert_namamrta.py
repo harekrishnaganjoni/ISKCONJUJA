@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Sri Namamrta (a compilation from Srila Prabhupada's books) -> reader files, on its own shelf ("Compilations").
+Usage:  python convert_namamrta.py "Sri_Namamrta....pdf.txt" "C:\\...\\media-books"      (run AFTER convert_vedabase.py; it adds to books/index.json)
+Nothing is added or reworded. Only: page-number lines removed, lines of one paragraph joined, and the PDF's
+minus sign (−) / dash mark (¯) turned into - and — ."""
+import os, re, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import make_book_files as M
+FOOT = re.compile(r'^Sri Namamrta: The Nectar of The Holy Name \d+\s*$')
+NUM = re.compile(r'^(\*?\d+|[IVX]+)\.$')
+WRAP = 76          # a line this long or longer is continued on the next line
+def fix(s): return s.replace('\u2212', '-').replace('\u00af', '\u2014').replace('\u2014 [', '\u2014 [')
+STOP = {'the','of','and','to','a','an','in','on','for','with','by','is','are','that','or','as','from','his','her','their','this','not','be','at','it'}
+def units(lines):
+    """-> list of ('p', text, wrapped?) joined paragraphs/lines, ('n', '12.', False) chapter numbers"""
+    out, cur = [], []
+    def end():
+        if cur: out.append(('p', ' '.join(cur), len(cur) > 1 or len(cur[0]) >= WRAP)); cur.clear()
+    long_prev = False
+    more = False        # the last line stopped on a small word (the, of, not...): the sentence goes on in the next line
+    for l in lines:
+        t = l.strip()
+        if not t:
+            if not more: end()
+            continue
+        if cur and (long_prev or (more and t[:1].islower())) and not NUM.match(t) and not t.startswith(('\u00af', '[')): cur.append(t)
+        else:
+            end(); more = False
+            if NUM.match(t): out.append(('n', t, False)); continue
+            cur.append(t)
+        long_prev = len(t) >= WRAP
+        w = t.split()
+        more = len(t) < WRAP and len(w) > 4 and w[-1].lower() in STOP and not cur[0].startswith(('\u00af', '['))
+        if len(t) < WRAP and not more: end()
+    end(); return out
+def entries(us):
+    """split into entries: a heading is a unit ending with ':' that is not a [speaker] line or a quote"""
+    items, head, buf = [], '', []
+    def flush():
+        txt = group(buf)
+        if head or txt: items.append({'heading': head, 'body': txt} if head else {'body': txt})
+    for kind, t, long in us:
+        if kind == 'n': continue
+        if t.endswith(':') and not t.startswith(('[', '"', '\u00af')) and len(t) < 260 and not re.match(r'^[A-Z][\w .\'-]+:$', t.split(':')[0] + ':') is None and False: pass
+        if t.endswith(':') and not t.startswith(('[', '"', '\u201c', '\u00af')) and len(t) < 260:
+            flush(); head, buf = t, []
+        else: buf.append((t, long))
+    flush(); return items
+def group(buf):
+    """paragraphs are separated by a blank line; consecutive short unwrapped lines (verses, songs) stay together with line breaks"""
+    out, run = [], []
+    def endrun():
+        if run: out.append('\n'.join(run)); run.clear()
+    for t, long in buf:
+        if long or t.startswith('\u00af'): endrun(); out.append(t)
+        else: run.append(t)
+    endrun(); return '\n\n'.join(out)
+PRE = []
+def build(src):
+    L = [fix(l.rstrip('\n')) for l in open(src, encoding='utf-8')]
+    K = []   # drop the page-number lines; when a sentence runs over the page, the blank line that follows it goes too
+    for i, l in enumerate(L):
+        if FOOT.match(l.strip()): continue
+        if not l.strip() and i and FOOT.match(L[i - 1].strip()):
+            prev = next((x.strip() for x in reversed(K) if x.strip()), '')
+            if len(prev) >= WRAP and not re.search(r'[.!?:;"\u201d)\]]$', prev): continue
+        K.append(l)
+    L = K
+    def at(s, start=0):
+        for i in range(start, len(L)):
+            if L[i].strip() == s: return i
+        sys.exit('not found: ' + s)
+    i_pref = at('Preface', 100); i_intro = at('Introduction', i_pref + 1); i_p1 = at('Part One')
+    marks = [('Part One: The Holy Name: The Universal and Supreme Religion for this Age', i_p1),
+             ('Part Two A: The Transcendental Attributes of the Holy Name', at('Part Two: The Theology of the Holy Name: Section A:')),
+             ('Part Two B: The Transcendental Effects of the Holy Name', at('Part 2 B.')),
+             ('Part Three: The Practice of the Holy Name', at('Part Three')),
+             ('Part Four: The Propagation of the Holy Name', at('Part Four')),
+             ('Part Five: Important Instructions', at('Part Five')),
+             ('Appendix I: Songs by Vaisnava Saints on the Glories of the Holy Name', at('Appendix I')),
+             ('Appendix II: Important Verses from Vedic and Vaisnava Literature on the Glories of the Holy Name', at('Appendix II'))]
+    i_auth = at('His Divine Grace', marks[-1][1])
+    spans = [('Preface', i_pref + 1, i_intro, False), ('Introduction', i_intro + 1, i_p1, False)]
+    for k, (nm, a) in enumerate(marks):
+        b = marks[k + 1][1] if k + 1 < len(marks) else i_auth
+        spans.append((nm, a + 1, b, True))
+    spans.append(('His Divine Grace A. C. Bhaktivedanta Swami Prabhupada', i_auth + 2, len(L), False))
+    items = []
+    for name, a, b, chaptered in spans:
+        seg = L[a:b]
+        if name.startswith('Appendix I:'):   # one section per song
+            SONGS = ('Sri Nama', 'Arunodaya-kirtana', 'Radha-Krsna Bol', "Kabe Ha'be Bolo", 'Sri Sri Gaura-Nityanander Daya', 'Ista-deve Vijnapti')
+            cur, rows = None, []
+            for l in seg:
+                if l.strip().startswith(SONGS) and (cur is None or not l.strip().startswith(cur[0])) and (cur is None or len(l.strip()) < 70):
+                    if cur and not [x for x in cur[1] if x.strip()][:1] == []: pass
+                    cur = (l.strip(), []); rows.append(cur)
+                if cur: cur[1].append(l)
+            for t, ls in rows:
+                if len(ls) < 3: continue
+                items.append({'section': 'Appendix I \u00b7 ' + t, 'body': group([(u[1], u[2]) for u in units(ls)])})
+            continue
+        if not chaptered:
+            for it in entries(units(seg)) if chaptered else [{'body': group([(u[1], u[2]) for u in units(seg)])}]: items.append(dict(it, section=name))
+            continue
+        # chapters: split at the number lines
+        parts, cur, num = [], [], None
+        us = units(seg)
+        pre = []
+        for u in us:
+            if u[0] == 'n': 
+                if cur or num is not None: parts.append((num, cur))
+                num, cur = u[1], []
+            elif num is None: pre.append(u)
+            else: cur.append(u)
+        parts.append((num, cur))
+        short = name.split(':')[0]
+        PRE.append((name, [u[1] for u in pre]))   # only the part's own title lines; already in the section name
+        for num, us2 in parts:
+            if num is None: continue
+            first = next((u[1] for u in us2 if u[0] == 'p'), '')
+            t = first if len(first) <= 90 else first[:90].rsplit(' ', 1)[0] + '\u2026'
+            sec = '%s \u00b7 %s %s' % (short, num, t)
+            for it in entries(us2): items.append(dict(it, section=sec))
+    return items
+if __name__ == '__main__':
+    if len(sys.argv) < 3: sys.exit(__doc__)
+    items = build(sys.argv[1])
+    M.write_book({'slug': 'sri-namamrta', 'title': 'Sri Namamrta: The Nectar of the Holy Name', 'category': 'Compilations',
+                  'author': 'Compiled from the books of Srila Prabhupada', 'description': "Srila Prabhupada's instructions on the chanting of the holy name, gathered subject by subject from his books.",
+                  'source': 'Sri Namamrta, compiled from the Srila Prabhupada books', 'items': items}, os.path.join(sys.argv[2], 'books'), 'sri-namamrta')

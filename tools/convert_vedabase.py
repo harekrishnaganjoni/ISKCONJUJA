@@ -219,6 +219,7 @@ def run(src, out, only=None):
                 try:
                     pages = blocks(read(f)); first = pages[0][1][0] if pages and pages[0][1] else ''
                     title = TITLES.get(stem) or re.sub(r'\s*\([^)]*\)\s*$', '', stem).strip()   # book name = file name (without the bracket code)
+                    if re.search(r'upadesamrta|nectar of instruction', title, re.I): title = 'Sri Upadesamrta: The Nectar of Instruction'   # owner: use both names
                     if re.search(r'nectar of devotion|rasamrta', title, re.I): title = 'Bhakti-Rasamrta Sindhu: The Nectar of Devotion'   # owner: use both names
                     say('  ', stem, '->', title)
                     book_from(slugify(title), title, convert_pages(pages, stem, None, known_names([pages])), 'vedabase')

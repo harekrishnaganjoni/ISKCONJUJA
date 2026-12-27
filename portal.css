@@ -665,7 +665,7 @@ html.in-portal .bk-body.bk-only .bk-ref { text-align: left; margin-bottom: 2px; 
 .bk-resume { display: inline-block; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--gold, #b8860b); text-decoration: none; font-weight: 700; margin-bottom: 8px; }
 /* verse-by-verse bar and floating buttons */
 .bk-step { align-items: center; margin: 6px 0 14px; }
-.bk-step .bk-sb, #bk-sact .bk-sb { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--gold, #b8860b); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.bk-step .bk-sb, #bk-sact .bk-sb, .bk-day-act .bk-sb { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--gold, #b8860b); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .bk-step .bk-sb:disabled { opacity: .35; cursor: default; }
 .bk-step .bk-cnt { font-weight: 700; opacity: .75; }
 #bk-float { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; z-index: 40; }
@@ -775,3 +775,15 @@ html.in-portal body.dark-mode mark.bk-hl { background: rgba(255, 200, 0, .35); }
 /* library shelves (e.g. "Compilations") */
 html.in-portal .bk-shelf-h{font-family:'Times New Roman',Times,serif;font-size:1.15rem;margin:1.6rem 0 .6rem;padding-bottom:.25rem;border-bottom:1px solid rgba(120,100,60,.35)}
 html.in-portal .bk-shelf-h:first-child{margin-top:.4rem}
+
+/* Morning reading (books.html#daily) */
+html.in-portal .bk-body .bk-day { cursor: default; }
+.bk-day-src { text-align: center; font-size: 14px; margin: 0 0 14px; }
+html.in-portal .bk-body .bk-day-open p { text-align: center; text-indent: 0; }
+.bk-day-act { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 14px 0 6px; }
+.bk-day-act a.bk-sb { text-decoration: none; }
+.bk-day-act .bk-sb.on { background: var(--navy, #0b1a38); color: var(--gold-2, #f0cf75); min-width: 9em; }
+.bk-day-ok { padding: 10px 16px; }
+.bk-day-no { text-align: center; font-size: 13px; margin: 0 0 10px; }
+#bk-day-st { min-height: 60px; }
+.bk-day-no input { width: 5.5em; padding: 6px; text-align: right; font: inherit; border: 1px solid var(--line, rgba(0,0,0,.2)); border-radius: 8px; }

@@ -20,13 +20,15 @@
 4. DONE 27 Dec, waits for the push: database backups with a button on Admin > Overview (backup.js), which reminds after 30 days, and tools/restore_backup.py to put rows back. It is made by hand; an automatic copy would need a private place to keep it (owner to decide, not urgent).
    Same push: obvious hints removed, swipe between chapters as well as verses, verse numbers are real links for the keyboard, public addresses corrected for Google.
 5. DONE 27 Dec, waits for the push of the media folder: Sri Namamrta (shelf "Compilations"). The converter now keeps Bhakti-rasamrta and Nectar of Devotion apart, and a book's address follows its file name so it never changes. Still do NOT upload the Desktop media-books folder: it was made before this fix.
-6. Book covers: a picture for each book, shown with its title in the library (books.js already shows "cover" from index.json).
+   Same day: Morning reading (books.html#daily, tab on Books, card on the dashboard, link in the Siksastakam block of the guide). One excerpt of Sri Namamrta a day, in order, Part One to Part Five, 1061 excerpts, then again from the start. PERSONAL: each member has their own place and it moves only when they press "Done", so skipped days lose nothing; "Continue from here" starts anywhere. The place is kept in the browser and in the member's own account (user_metadata.reading). The cut-up is daily.json, made by convert_namamrta.py.
+6. WAITING FOR THE OWNER'S PICTURES (later, do not hold other work for it). Book covers: a picture for each book, shown with its title in the library (books.js already shows "cover" from index.json).
 7. Temple guide: list the gaps, then add the owner's texts.
 8. Printed booklet brought in line with the guide.
 9. Wallpapers. Owner's idea: like the Windows wallpaper with an "About this image" link; each picture of Krishna links to a book or story about it.
 10. Optional first-use tutorial (owner, 27 Dec) that takes a new user through the app instead of hints on the pages. It can be skipped, and stays in a quiet place (for example the menu) to open again later. Made once the screens above have settled; new features add a step to it.
 11. Offline use (owner, 27 Dec). Optional: after installing, a person chooses the whole app, or only the parts and books they want, to keep on the phone. When there is internet it is used for updates. books.js already has a place for this (ISKCON_BOOKLOADER), and portal-sw.js already keeps the calendar offline. Show the size of each choice before downloading.
 12. Reading assistant (owner, 27 Dec; to be refined together before building). A member sets a reading goal for one or several books, daily, weekly or monthly; the site makes a plan and sends notifications at chosen times with selected passages. See also "Reading guide" in iskcon-juja-project/README.md, section 12, item 16. It can use the books on the media site and the existing phone reminders.
+13. Android TV and big screens (owner, 27 Dec). When the installable app is made, let it also be installed and used on Android TVs and screens, for institutions and group use. It needs a few changes for that (large text, remote-control buttons, a shared-screen way of using it); the normal app stays personal. Decide the details with the owner when its turn comes. Plan the offline work (11) so that it does not get in the way of this.
 
 ---
 

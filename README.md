@@ -17,6 +17,7 @@
 - **Pictures:** resize before adding. Large banners at most 1920 pixels wide and about 100 to 170 KB. The small header photo is `images/prabhupada-header.webp`; the full `prabhupada-sitting.webp` is for cards, fliers and printing.
 - **Fonts** are all in `fonts/`. Do not link to Google Fonts.
 - **After changing any `.js` or `.css` file, run `python tools/stamp_versions.py`** before publishing. It updates the `?v=...` in every page so visitors get the new file at once. (An automatic check on GitHub, `site-check.yml`, was written but is NOT installed; offer it to the owner at the end of the project.)
+- **This is a personal app, not a temple or group app (owner, 27 Dec 2026):** each member uses every feature alone and at their own pace, with their own place and settings. Admins never set or reset anything for a member's own use.
 - **In every change (owner, 27 Dec 2026):** keep search engines and accessibility in mind (keyboard, screen readers, page titles and descriptions; public addresses are written without `.html`); support the gestures people expect, such as swiping to the next verse; do not explain what is normal in every app ("tap to open").
 - **Backups:** Admin > Overview > Download a backup (`backup.js`), monthly and before big changes. A new database table must be added to its TABLES list. To put rows back: `python tools/restore_backup.py <backup file> <table names>`, then run the SQL files it makes in Supabase. Backups hold members' details: never put one in this folder.
 

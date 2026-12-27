@@ -574,6 +574,63 @@
       body.innerHTML = cont + '<ul class="bk-toc">' + secs.map(function (s, i) { return '<li><a href="#b/' + esc(book.slug) + "/" + i + '"><strong>' + T(s.name) + "</strong><small>" + s.count + " text" + (s.count > 1 ? "s" : "") + "</small></a></li>"; }).join("") + "</ul>";
     }).catch(fail);
   }
+  // ---- Morning reading: one excerpt of Sri Namamrta a day, in the order of the book, each reader at their own pace. The cut-up is books/sri-namamrta/daily.json (made by tools/convert_namamrta.py).
+  // Each reader has their own place: n = how many excerpts are read, d = the day the last one was read, t = when this was saved. The reading moves on only after "Done", so a skipped day loses nothing.
+  // The place is kept in this browser and in the reader's own account (user_metadata.reading), so it follows them to their other devices. The newest one counts.
+  var DAILY = "sri-namamrta", dayUid = "", dayPl = null;
+  function localDay() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function goodPlace(x) { return x && x.n >= 0 && x.t > 0 ? { n: Math.floor(+x.n), d: String(x.d || ""), t: +x.t } : null; }
+  function dayLocal(v) {
+    try { if (v) localStorage.setItem("bk_day_" + dayUid, JSON.stringify(v)); return goodPlace(JSON.parse(localStorage.getItem("bk_day_" + dayUid) || "null")); } catch (e) { return null; }
+  }
+  function dayCloud(v) { var o = {}; o[DAILY] = v; return D.client.auth.updateUser({ data: { reading: o } }).then(function (r) { if (r.error) throw r.error; }); }
+  function dayPlace() {
+    return D.client.auth.getSession().then(function (s) {
+      dayUid = (s.data && s.data.session && s.data.session.user.id) || "";
+      return D.client.auth.getUser();
+    }).then(function (r) { if (r.error || !r.data.user) throw r.error; return goodPlace(((r.data.user.user_metadata || {}).reading || {})[DAILY]) || { n: 0, d: "", t: 0 }; }).then(function (c) {
+      var l = dayLocal();
+      if (l && l.t > c.t) { dayCloud(l).catch(function () {}); return l; }   // read while offline: send it now
+      if (c.t) dayLocal(c);
+      return c;
+    }, function () { return dayLocal() || dayPl || { n: 0, d: "", t: 0 }; }).then(function (x) { return (dayPl = dayPl && dayPl.t > x.t ? dayPl : x); });
+  }
+  function daySave(n, d) { dayPl = { n: n, d: d, t: Date.now() }; dayLocal(dayPl); return dayCloud(dayPl); }
+  function dailyPage(num) {   // num = 1, 2, 3... for a certain excerpt, 0 for the reader's own place
+    nOver = null; cur = null; if (window.__bkEnd) window.__bkEnd();
+    setNav(null); bar.hidden = true; crumb.innerHTML = ""; sbox.value = ""; setTitle("Morning reading"); lead.textContent = "";
+    body.innerHTML = '<p class="sb-empty">Loading...</p>';
+    var book = bookOf(DAILY); if (!book) { fail(); return; }
+    var here = location.hash;
+    Promise.all([load(DAILY + "/daily.json", book.v), meta(book), dayPlace()]).then(function (r) {
+      var days = r[0].days, n = days.length, pl = r[2], today = localDay(), doneToday = pl.d === today && pl.n > 0;
+      var next = pl.n % n, mine = doneToday ? (pl.n - 1) % n : next, i = num ? Math.min(num, n) - 1 : mine, d = days[i], sec = r[1].sections[d[0]];
+      return sectionFile(book, sec).then(function (rows) {
+        if (location.hash !== here) return;
+        var it = rows[d[1]], h = "", isDone = doneToday && i === mine;
+        d[6].forEach(function (k) { var x = rows[k]; if (x.heading) h += "<h3>" + T(x.heading) + "</h3>"; if (x.body) h += '<div class="bk-bd bk-day-open"><p>' + P(x.body) + "</p></div>"; });
+        if (it.heading) h += "<h3>" + T(it.heading) + "</h3>";
+        h += '<div class="bk-bd"><p>' + P((it.body || "").split("\n\n").slice(d[2], d[3] + 1).join("\n\n")) + "</p></div>";
+        body.innerHTML = '<article class="bk-item bk-day"><p class="bk-day-src"><strong>' + T(book.title) + "</strong><br>" + T(sec.name) + (d[5] > 1 ? " (" + d[4] + " of " + d[5] + ")" : "") + "</p>" + h + "</article>" +
+          '<p class="bk-day-act">' + (isDone ? '<strong class="bk-day-ok">&#10003; Read today</strong>' : i === next ? '<button type="button" class="bk-sb on" id="bk-day-done">Done</button>' : '<button type="button" class="bk-sb" id="bk-day-here">Continue from here</button> <a class="bk-sb" href="#daily">Back to my place</a>') +
+          ' <a class="bk-sb" href="#h/' + DAILY + "/" + d[0] + "-" + d[1] + '">Open in the book</a></p>' +
+          '<p class="bk-day-no"><input type="number" id="bk-day-go" min="1" max="' + n + '" value="' + (i + 1) + '" aria-label="Excerpt number"> / ' + n + '</p><p id="bk-day-st" role="status"></p>';
+        applyView();
+        function to(k) { return function () { location.hash = "daily/" + ((k + n) % n + 1); }; }
+        setNav({ prev: to(i - 1), next: to(i + 1), swipe: true });
+        window.scrollTo(0, 0);
+        var g = $("bk-day-go"), dn = $("bk-day-done"), hr = $("bk-day-here");
+        g.addEventListener("change", function () { var v = Math.round(+g.value); if (v >= 1 && v <= n) to(v - 1)(); else g.value = i + 1; });
+        function save(b, num2, day) {
+          b.disabled = true;
+          function show() { if (location.hash !== here) return; if (num) location.hash = "daily"; else dailyPage(0); }
+          daySave(num2, day).then(show, function () { show(); });   // without internet the place is safe in this browser and is sent later
+        }
+        if (dn) dn.addEventListener("click", function () { save(dn, i + 1, today); });
+        if (hr) hr.addEventListener("click", function () { save(hr, i, ""); });
+      });
+    }).catch(function () { if (location.hash === here) fail(); });
+  }
   function crumbFor(book) { crumb.innerHTML = '<a href="#">Books</a> &rsaquo; <a href="#b/' + esc(book.slug) + '">' + T(book.title) + "</a>"; }
   function setHash(h) { try { history.replaceState(null, "", "#" + h); } catch (e) {} }
   // the chapter, continuously
@@ -666,13 +723,14 @@
     next();
   }
   sbox.addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { search(sbox.value); }, 500); });
-  function tabs(w) { $("bk-tab-lib").classList.toggle("on", w === "lib"); $("bk-tab-notes").classList.toggle("on", w === "notes"); }
+  function tabs(w) { $("bk-tab-lib").classList.toggle("on", w === "lib"); $("bk-tab-notes").classList.toggle("on", w === "notes"); $("bk-tab-day").classList.toggle("on", w === "day"); }
   function route() {
     var h = location.hash.replace(/^#/, ""), m, b; closeMenu(); sTok++; clearTimeout(st);
     sbox.placeholder = openBook() ? "Search this book" : "Search this library (translation, heading, text number)";
     body.className = "bk-body"; applyView(); if (!/^(b|h)\//.test(h)) nOver = null;
-    sbox.style.display = h === "notes" ? "none" : "";
+    sbox.style.display = h === "notes" || /^daily/.test(h) ? "none" : "";
     if (h === "notes") { tabs("notes"); return notesPage(); }
+    if ((m = /^daily(?:\/(\d+))?$/.exec(h))) { tabs("day"); return dailyPage(+(m[1] || 0)); }
     tabs("lib");
     if ((m = /^b\/([^/]+)\/(\d+)\/(-?\d+)$/.exec(h)) && (b = bookOf(m[1]))) return stepPage(b, +m[2], +m[3]);            // verse view
     if ((m = /^b\/([^/]+)\/(\d+)$/.exec(h)) && (b = bookOf(m[1]))) return sectionPage(b, +m[2]);                          // chapter, continuously

@@ -224,7 +224,7 @@
     parts.push(cur);
     parts.forEach(function (x) {
       if (x.head === null) h += blockHtml(x.lines);
-      else h += '<details class="sb-sub sb-sec"' + "" + "><summary>" + T(x.head) + "</summary>" + blockHtml(x.lines) + "</details>";
+      else h += '<details class="sb-sub sb-sec"' + "" + "><summary>" + T(x.head) + "</summary>" + blockHtml(x.lines) + (/Sri Namamrta/i.test(x.head) ? '<p class="sb-edit"><a href="books.html#daily">Today\'s reading</a></p>' : "") + "</details>";
     });
     return '<details class="sb-sub sb-det" open><summary>' + T(title) + "</summary>" + h + "</details>";
   }

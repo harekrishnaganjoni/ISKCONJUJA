@@ -3,7 +3,7 @@
 Usage:  python convert_namamrta.py "Sri_Namamrta....pdf.txt" "C:\\...\\media-books"      (run AFTER convert_vedabase.py; it adds to books/index.json)
 Nothing is added or reworded. Only: page-number lines removed, lines of one paragraph joined, and the PDF's
 minus sign (−) / dash mark (¯) turned into - and — ."""
-import os, re, sys
+import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import make_book_files as M
 FOOT = re.compile(r'^Sri Namamrta: The Nectar of The Holy Name \d+\s*$')
@@ -145,9 +145,38 @@ def build(src):
             if t != first: items.append({'heading': first, 'section': sec})   # the section name is shortened: the full title opens the chapter
             for it in entries(us2): items.append(dict(it, section=sec))
     return items
+CITE = re.compile(r'^(\u2014|\[cited)')          # a line that gives the source of the words above it
+SOURCE_END = re.compile(r'\u2014[^\u2014]{3,90}\d\]?$')   # the source stands at the end of the paragraph itself
+def daily(folder, limit=300):
+    """daily.json: the book cut into one excerpt a day for the morning program, in the order of the book (Part One to Part Five).
+    An excerpt is one quotation with its heading and source. A long one goes on the next day, always from a new paragraph.
+    Only places in the book are saved, not the text: [section, text, first paragraph, last paragraph, part, parts, earlier short texts (a sub-heading or verse) that open it]"""
+    load = lambda f: json.load(open(os.path.join(folder, f), encoding='utf-8'))
+    n = lambda ps: sum(len(p.split()) for p in ps)
+    days = []
+    for si, s in enumerate(load('book.json')['sections']):
+        if not s['name'].startswith('Part '): continue
+        heads = []
+        for k, it in enumerate(load(s['file'])):
+            ps = (it.get('body') or '').split('\n\n')
+            if n(ps) < 20 and not any(CITE.match(p) or SOURCE_END.search(p) for p in ps): heads.append(k); continue   # only a heading or a short verse: it opens the next excerpt
+            ends = [i for i, p in enumerate(ps) if (CITE.match(p) or SOURCE_END.search(p)) and not (i + 1 < len(ps) and CITE.match(ps[i + 1]))]
+            cuts, a = [], 0
+            for e in ends + [len(ps) - 1]:
+                if e >= a: cuts.append([a, e]); a = e + 1
+            if len(cuts) > 1 and n(ps[cuts[-1][0]:]) < 12: last = cuts.pop(); cuts[-1][1] = last[1]   # a few last words stay with the text before them
+            for a, e in cuts:
+                parts, cur = [], a
+                for i in range(a, e + 1):
+                    if i > cur and n(ps[cur:i + 1]) > limit and n(ps[cur:i]) >= 60 and n(ps[i:e + 1]) >= 60: parts.append([cur, i - 1]); cur = i
+                parts.append([cur, e])
+                for j, (x, y) in enumerate(parts): days.append([si, k, x, y, j + 1, len(parts), heads]); heads = []
+        if heads: print('  heading with nothing after it:', s['name'], heads)
+    M.write(os.path.join(folder, 'daily.json'), {'days': days}); print('daily.json: %d excerpts' % len(days))
 if __name__ == '__main__':
     if len(sys.argv) < 3: sys.exit(__doc__)
     items = build(sys.argv[1])
     M.write_book({'slug': 'sri-namamrta', 'title': 'Sri Namamrta: The Nectar of the Holy Name', 'category': 'Compilations',
                   'author': 'Compiled from the books of Srila Prabhupada', 'description': "Srila Prabhupada's instructions on the chanting of the holy name, gathered subject by subject from his books.",
                   'source': 'Sri Namamrta, compiled from the Srila Prabhupada books', 'items': items}, os.path.join(sys.argv[2], 'books'), 'sri-namamrta')
+    daily(os.path.join(sys.argv[2], 'books', 'sri-namamrta'))

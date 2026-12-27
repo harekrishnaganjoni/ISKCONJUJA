@@ -3,12 +3,12 @@
 begin;
 
 create or replace function pg_temp.guide_add(p_title text, p_line text, p_new text, p_before boolean default false) returns void language plpgsql as $f$
-declare nl text := chr(13) || chr(10); new_text text := replace(p_new, chr(10), chr(13) || chr(10)); first_line text := split_part(p_new, chr(10), 1); n int;
+declare nl text := chr(13) || chr(10); new_text text := replace(replace(p_new, chr(13), ''), chr(10), chr(13) || chr(10)); first_line text := split_part(replace(p_new, chr(13), ''), chr(10), 1); n int;
 begin
   select count(*) into n from public.temple_program where title = p_title and position(p_line in details) > 0;
   if n <> 1 then raise exception 'Nothing was changed: the line "%" was not found in "%".', left(p_line, 60), p_title; end if;
   update public.temple_program set details = case when p_before then replace(details, p_line, new_text || nl || p_line) else replace(details, p_line, p_line || nl || new_text) end
-  where title = p_title and position(case when p_before then first_line else p_line || nl || first_line end in details) = 0;
+  where title = p_title and position(first_line in details) = 0;
 end $f$;
 
 select pg_temp.guide_add($q$The seven aratis of the day$q$, $q$- The process is given in the scriptures, so that we do not speculate. It is also flexible, according to our ability.$q$,

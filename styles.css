@@ -2908,7 +2908,7 @@ body.dark-mode .qc-fill { fill: none; }
   .home-hero .quote-fun-text { padding: 0; font-size: 15px; line-height: 1.4; text-align: left; color: #2a0f18; background: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
   .home-hero .quote-fun-card.qf-open .quote-fun-text { -webkit-line-clamp: unset; display: block; overflow: visible; }
   .home-hero .quote-fun-source { position: static; float: none; width: auto; margin: 6px 0 0; padding: 0; text-indent: 0; font-size: 13px; text-align: left; transform: none; }
-  .home-hero .quote-fun-card:not(.qf-open)::after { content: "Tap to read all"; font-family: inherit; display: block; position: static; background: none; opacity: .7; margin-top: 4px; font-size: 12px; color: var(--maroon); width: auto; height: auto; }
+  .home-hero .quote-fun-card:not(.qf-open)::after { content: "More"; font-family: inherit; display: block; position: static; background: none; opacity: .7; margin-top: 4px; font-size: 12px; color: var(--maroon); width: auto; height: auto; }
 }
 
 .ad-box { max-width: 900px; margin: 24px auto; padding: 0 16px; text-align: center; min-height: 0; }

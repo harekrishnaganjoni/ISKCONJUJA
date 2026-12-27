@@ -15,15 +15,18 @@
 
 ## ORDER OF WORK (owner, 27 Dec 2026). Smaller items first, larger last; what the launch needs first, the rest as updates. New ideas go at the end: never start one while something above it is open.
 1. DONE 27 Dec, live and checked: small tab icon, header photo and banners; handwriting fonts on our own site; tools/ and worker/ hidden from the public; book search shows results as it goes (search inside a book, or the whole library); README brought up to date.
-2. DONE 27 Dec, waits for the push: script and style links carry a version (tools/stamp_versions.py; run it after ANY change to a .js or .css file), and .github/workflows/site-check.yml checks every push.
-3. DONE 27 Dec, waits for the push: songs page opens from a copy kept in the browser; on the first visit titles come first, then the words.
-4. Automatic database backups.
-5. Publish Sri Namamrta. First fix tools/convert_vedabase.py: it gives Bhakti-rasamrta and Nectar of Devotion the same address, so one overwrites the other. Do NOT upload the Desktop media-books folder until then.
+2. DONE 27 Dec, live and checked: script and style links carry a version (tools/stamp_versions.py; run it after ANY change to a .js or .css file). The optional .github/workflows/site-check.yml is not installed: remind the owner at the end of the project.
+3. DONE 27 Dec, live and checked: songs page opens from a copy kept in the browser; on the first visit titles come first, then the words.
+4. DONE 27 Dec, waits for the push: database backups with a button on Admin > Overview (backup.js), which reminds after 30 days, and tools/restore_backup.py to put rows back. It is made by hand; an automatic copy would need a private place to keep it (owner to decide, not urgent).
+   Same push: obvious hints removed, swipe between chapters as well as verses, verse numbers are real links for the keyboard, public addresses corrected for Google.
+5. DONE 27 Dec, waits for the push of the media folder: Sri Namamrta (shelf "Compilations"). The converter now keeps Bhakti-rasamrta and Nectar of Devotion apart, and a book's address follows its file name so it never changes. Still do NOT upload the Desktop media-books folder: it was made before this fix.
 6. Book covers: a picture for each book, shown with its title in the library (books.js already shows "cover" from index.json).
 7. Temple guide: list the gaps, then add the owner's texts.
 8. Printed booklet brought in line with the guide.
 9. Wallpapers. Owner's idea: like the Windows wallpaper with an "About this image" link; each picture of Krishna links to a book or story about it.
-10. Reading assistant (owner, 27 Dec; to be refined together before building). A member sets a reading goal for one or several books, daily, weekly or monthly; the site makes a plan and sends notifications at chosen times with selected passages. See also "Reading guide" in iskcon-juja-project/README.md, section 12, item 16. It can use the books on the media site and the existing phone reminders.
+10. Optional first-use tutorial (owner, 27 Dec) that takes a new user through the app instead of hints on the pages. It can be skipped, and stays in a quiet place (for example the menu) to open again later. Made once the screens above have settled; new features add a step to it.
+11. Offline use (owner, 27 Dec). Optional: after installing, a person chooses the whole app, or only the parts and books they want, to keep on the phone. When there is internet it is used for updates. books.js already has a place for this (ISKCON_BOOKLOADER), and portal-sw.js already keeps the calendar offline. Show the size of each choice before downloading.
+12. Reading assistant (owner, 27 Dec; to be refined together before building). A member sets a reading goal for one or several books, daily, weekly or monthly; the site makes a plan and sends notifications at chosen times with selected passages. See also "Reading guide" in iskcon-juja-project/README.md, section 12, item 16. It can use the books on the media site and the existing phone reminders.
 
 ---
 

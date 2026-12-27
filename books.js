@@ -62,7 +62,7 @@
   function itemHtml(it, book, imgs, k) {
     var h = '<article class="bk-item" id="bki-' + it.id + '" data-k="' + k + '">';
     if (it.heading) h += "<h3>" + T(it.heading) + "</h3>";
-    h += '<div class="bk-top">' + (it.ref ? '<div class="bk-ref" title="Open this verse">' + T(it.ref) + " &rsaquo;</div>" : "<span></span>") + '<button type="button" class="bk-cp" aria-haspopup="true" aria-label="Copy or save this text">Copy &#9662;</button></div>';
+    h += '<div class="bk-top">' + (it.ref ? (cur && cur.step ? '<div class="bk-ref">' + T(it.ref) + "</div>" : '<a class="bk-ref" href="#b/' + esc(book.slug) + "/" + it.id.replace("-", "/") + '">' + T(it.ref) + " &rsaquo;</a>") : "<span></span>") + '<button type="button" class="bk-cp" aria-haspopup="true" aria-label="Copy or save this text">Copy &#9662;</button></div>';
     h += figs(book, imgs, it);
     if (pref.tronly) {
       if (it.translation) h += '<div class="bk-tr"><p>' + P(it.translation) + "</p></div>";
@@ -91,7 +91,7 @@
     }
   });
 
-  // ---- floating buttons, swipe and keys (verse view: both ways; chapter view: next chapter)
+  // ---- floating buttons, swipe and keys (verse view: previous / next verse; chapter view: previous / next chapter, with a longer swipe so that the place is not lost by accident)
   var nav = null, fl = document.createElement("div");
   fl.id = "bk-float"; fl.hidden = true;
   fl.innerHTML = '<button type="button" id="bk-fprev" aria-label="Previous">&lsaquo;</button><button type="button" id="bk-fnext" aria-label="Next">Next &rsaquo;</button>';
@@ -105,7 +105,7 @@
   document.addEventListener("touchend", function (e) {
     if (!t0 || !nav || !nav.swipe) return;
     var t = e.changedTouches[0], dx = t.clientX - t0.x, dy = t.clientY - t0.y, dt = Date.now() - t0.at; t0 = null;
-    if (dt > 800 || Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * 0.6) return;
+    if (dt > 800 || Math.abs(dx) < (nav.swipe === "long" ? 120 : 70) || Math.abs(dy) > Math.abs(dx) * 0.6) return;
     if (window.getSelection && String(window.getSelection())) return;
     if (/INPUT|SELECT|TEXTAREA/.test((e.target.tagName || ""))) return;
     go(dx < 0 ? "next" : "prev");
@@ -540,7 +540,7 @@
       var g = pref.ngroup;
       function draw() {
         var qq = fold($("bk-nq").value), list = notes.filter(function (n) { return !qq || fold([n.note, n.quote, n.snip, n.ref, n.book_title, n.section_name].join(" ")).indexOf(qq) >= 0; }), h = "";
-        if (!list.length) h = '<p class="sb-empty">' + (notes.length ? "No notes match." : "No notes yet. Open any book and start typing in the Notes panel (or use the Note button, or Copy ▾ → Add a note about this text).") + "</p>";
+        if (!list.length) h = '<p class="sb-empty">' + (notes.length ? "No notes match." : "No notes yet.") + "</p>";
         else if (g === "book") { var by = {}, order = []; list.forEach(function (n) { var key = n.book_slug; if (!by[key]) { by[key] = []; order.push(key); } by[key].push(n); }); h = order.map(function (k) { return '<h3 class="bk-ng">' + T(by[k][0].book_title || k) + " <small>(" + by[k].length + ")</small></h3>" + by[k].map(function (n) { return noteCard(n, false); }).join(""); }).join(""); }
         else h = list.map(function (n) { return noteCard(n, false); }).join("");
         $("bk-nlist2").innerHTML = h;
@@ -591,7 +591,7 @@
         body.className = "bk-body" + (pref.tronly ? " bk-only" : "");
         body.innerHTML = pn + rows.map(function (it, i) { return itemHtml(it, book, imgs, i); }).join("") + pn;
         applyView(); applyHl();
-        setNav({ next: idx < secs.length - 1 ? function () { location.hash = "b/" + book.slug + "/" + (idx + 1); } : null, nextLabel: "Next chapter" });
+        setNav({ next: idx < secs.length - 1 ? function () { location.hash = "b/" + book.slug + "/" + (idx + 1); } : null, prev: idx > 0 ? function () { location.hash = "b/" + book.slug + "/" + (idx - 1); } : null, nextLabel: "Next chapter", swipe: "long" });
         savePos(book.slug, idx + "/" + (jump != null ? jump : 0));
         var el = jump != null ? document.getElementById("bki-" + idx + "-" + jump) : null;
         if (el) el.scrollIntoView(); else window.scrollTo(0, 0);

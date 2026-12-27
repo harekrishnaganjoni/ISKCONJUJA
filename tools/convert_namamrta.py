@@ -56,6 +56,26 @@ def group(buf):
         else: run.append(t)
     endrun(); return '\n\n'.join(out)
 PRE = []
+# Chapter titles that run straight into the text in the PDF (no line break after them): the title ends here. The words are the PDF's own.
+RUN_ON = ['The Prime Religious Practice for the Kali-yuga Is the Chanting of the Holy name', 'Sankirtana-yajna Is the Only Recommended Yajna for this Age', 'General Instructions',
+          'Chanting of the Holy Name Yields All Results of Austerity', 'Chanting Versus Other Spiritual Practices (Other than Yajna, Yoga, and Austerity)',
+          'Lord Caitanya Introduced the Maha-mantra to Counteract the Philosophy of Impersonalism', 'In This Age, Chanting of the Holy Name Is More Important than Varnasrama-dharma',
+          'The Glories of Namacarya Haridasa thakura', 'Chanting of the Holy Name Is the Most Important Element of Devotional Service',
+          'The Lord Has Innumerable Names (to Indicate Different Functions and Dealings)', '"Om" and "Hare Krsna"', "The Holy Name Revives One's Dormant, Eternal Krsna Consciousness",
+          'If One Chants His Holy Name, Krsna Becomes Pleased and Obliged', 'To Be Effective, Chanting Should Be Accompanied by the Four Regulative Principles',
+          'Only One Who Is Strictly Following Religious Principles Can Propagate the Holy Name', 'Qualifications and Disqualifications for Understanding and Chanting the Holy Name',
+          'One Chants the Holy Name Due to Devotional Service Performed in Previous Lives']
+def title_first(us):
+    """-> (chapter title, the units after it)"""
+    if not us: return '', us
+    t, rest = us[0][1], list(us[1:])
+    def cut(x): return next((r for r in RUN_ON if x.startswith(r + ' ')), None)
+    r = cut(t)
+    if r:
+        more = t[len(r):].strip(); t = r; g = cut(more)
+        rest[:0] = [('p', g, False), ('p', more[len(g):].strip(), True)] if g else [('p', more, True)]
+    elif t.endswith(',') and rest: t += ' ' + rest.pop(0)[1]
+    return t, rest
 def build(src):
     L = [fix(l.rstrip('\n')) for l in open(src, encoding='utf-8')]
     K = []   # drop the page-number lines; when a sentence runs over the page, the blank line that follows it goes too
@@ -114,13 +134,15 @@ def build(src):
             elif num is None: pre.append(u)
             else: cur.append(u)
         parts.append((num, cur))
+        parts = [p for i, p in enumerate(parts) if i == 0 or p != parts[i - 1]]   # the PDF has one chapter twice, word for word (Part One, 13): it is shown once
         short = name.split(':')[0]
         PRE.append((name, [u[1] for u in pre]))   # only the part's own title lines; already in the section name
         for num, us2 in parts:
             if num is None: continue
-            first = next((u[1] for u in us2 if u[0] == 'p'), '')
+            first, us2 = title_first(us2)
             t = first if len(first) <= 90 else first[:90].rsplit(' ', 1)[0] + '\u2026'
             sec = '%s \u00b7 %s %s' % (short, num, t)
+            if t != first: items.append({'heading': first, 'section': sec})   # the section name is shortened: the full title opens the chapter
             for it in entries(us2): items.append(dict(it, section=sec))
     return items
 if __name__ == '__main__':

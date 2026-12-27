@@ -18,6 +18,8 @@
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /art.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/backup.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /books.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /calendar.js

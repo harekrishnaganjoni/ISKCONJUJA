@@ -685,7 +685,7 @@ html.in-portal .bk-body .bk-item { position: relative; cursor: pointer; }
 html.in-portal .bk-body.bk-stepmode .bk-item { cursor: default; }
 html.in-portal .bk-body .bk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 html.in-portal .bk-body .bk-top .bk-ref { text-align: left; margin: 0; }
-html.in-portal .bk-body .bk-ref { cursor: pointer; }
+html.in-portal .bk-body a.bk-ref { text-decoration: none; } html.in-portal .bk-body a.bk-ref:hover { text-decoration: underline; }
 .bk-cp { padding: 3px 9px; border-radius: 8px; border: 1px solid var(--bk-pu-bar, rgba(0,0,0,.2)); background: transparent; color: inherit; font: inherit; font-size: 12px; opacity: .75; cursor: pointer; }
 .bk-cp:hover { opacity: 1; }
 /* fold arrows */

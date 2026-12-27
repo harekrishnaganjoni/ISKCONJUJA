@@ -628,24 +628,48 @@
   }
   var st = null;
   function fold(s) { s = String(s == null ? "" : s); try { s = s.normalize("NFD").replace(/[̀-ͯ]/g, ""); } catch (e) {} return s.toLowerCase(); }
-  function search(q) {
-    q = q.trim(); if (q.length < 3) { route(); return; }
-    setNav(null); cur = null; bar.hidden = true;
-    var fq = fold(q);
-    body.innerHTML = '<p class="sb-empty">Searching...</p>';
-    Promise.all(books.map(function (b) { return load(b.slug + "/search.json", b.v).then(function (rows) { return { b: b, rows: rows }; }, function () { return { b: b, rows: [] }; }); })).then(function (all) {
-      var hits = [];
-      all.forEach(function (x) { x.rows.forEach(function (r) { if (hits.length < 40 && fold([r.ref, r.heading, r.translit, r.translation, r.body].join(" ")).indexOf(fq) >= 0) hits.push({ b: x.b, r: r }); }); });
-      body.innerHTML = '<p class="sb-lead">' + hits.length + (hits.length === 40 ? "+" : "") + " found</p>" + hits.map(function (h) {
-        var txt = h.r.translation || h.r.body || h.r.heading || "";
-        return '<a class="bk-hit" href="#h/' + esc(h.b.slug) + "/" + h.r.s + "-" + h.r.i + '"><strong>' + T(h.b.title) + (h.r.ref ? " " + T(h.r.ref) : "") + "</strong><span>" + T(txt.length > 220 ? txt.slice(0, 220) + "…" : txt) + "</span></a>";
-      }).join("");
-    });
+  // Search: inside the open book when a book is open, otherwise the whole library. Books are read one after another and results show as they are found,
+  // so a search never has to download every book first. It stops at 40 results, or when the reader types again, opens something or presses Stop.
+  var sTok = 0, MAXHITS = 40;
+  function openBook() { var m = /^[bh]\/([^/]+)/.exec(location.hash.replace(/^#/, "")); return m ? bookOf(m[1]) : null; }
+  function hitHtml(h) {
+    var txt = h.r.translation || h.r.body || h.r.heading || "";
+    return '<a class="bk-hit" href="#h/' + esc(h.b.slug) + "/" + h.r.s + "-" + h.r.i + '"><strong>' + T(h.b.title) + (h.r.ref ? " " + T(h.r.ref) : "") + "</strong><span>" + T(txt.length > 220 ? txt.slice(0, 220) + "…" : txt) + "</span></a>";
   }
-  sbox.addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { search(sbox.value); }, 350); });
+  function search(q, everywhere) {
+    var my = ++sTok;
+    q = q.trim(); if (q.length < 3) { route(); return; }
+    var one = everywhere ? null : openBook(), where = one ? [one] : books, fq = fold(q), hits = 0, failed = 0, n = 0;
+    setNav(null); cur = null; bar.hidden = true; body.className = "bk-body";
+    body.innerHTML = '<p class="sb-lead" id="bk-sstat" role="status"></p><p id="bk-sact"></p><div id="bk-shits"></div>';
+    var stat = $("bk-sstat"), act = $("bk-sact"), box = $("bk-shits");
+    function allBtn() { if (!one) return; act.innerHTML = '<button type="button" class="bk-sb" id="bk-sall">Search the whole library</button>'; $("bk-sall").addEventListener("click", function () { search(q, true); }); }
+    function done(stopped) {
+      sTok++;
+      stat.textContent = hits + (hits >= MAXHITS ? "+" : "") + " found" + (one ? " in this book" : stopped ? " (stopped after " + n + " of " + where.length + " books)" : hits >= MAXHITS && n < where.length ? " (the first " + MAXHITS + "; add a word to narrow it down)" : "") + (failed ? ". " + failed + (failed === 1 ? " book" : " books") + " could not be loaded, please try again." : "");
+      act.innerHTML = ""; allBtn();
+    }
+    function next() {
+      if (my !== sTok) return;
+      if (n >= where.length || hits >= MAXHITS) { done(false); return; }
+      stat.textContent = one ? "Searching this book..." : hits + " found so far. Searching book " + (n + 1) + " of " + where.length + ": " + where[n].title;
+      if (!one && where[n + 1]) load(where[n + 1].slug + "/search.json", where[n + 1].v).catch(function () {});   // the following book starts loading meanwhile
+      var b = where[n];
+      load(b.slug + "/search.json", b.v).then(function (rows) {
+        if (my !== sTok) return;
+        var h = "";
+        for (var i = 0; i < rows.length && hits < MAXHITS; i++) { var r = rows[i]; if (fold([r.ref, r.heading, r.translit, r.translation, r.body].join(" ")).indexOf(fq) >= 0) { hits++; h += hitHtml({ b: b, r: r }); } }
+        if (h) box.insertAdjacentHTML("beforeend", h);
+      }, function () { failed++; }).then(function () { if (my !== sTok) return; n++; setTimeout(next, 0); });
+    }
+    if (!one) { act.innerHTML = '<button type="button" class="bk-sb" id="bk-sstop">Stop</button>'; $("bk-sstop").addEventListener("click", function () { done(true); }); }
+    next();
+  }
+  sbox.addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { search(sbox.value); }, 500); });
   function tabs(w) { $("bk-tab-lib").classList.toggle("on", w === "lib"); $("bk-tab-notes").classList.toggle("on", w === "notes"); }
   function route() {
-    var h = location.hash.replace(/^#/, ""), m, b; closeMenu();
+    var h = location.hash.replace(/^#/, ""), m, b; closeMenu(); sTok++; clearTimeout(st);
+    sbox.placeholder = openBook() ? "Search this book" : "Search this library (translation, heading, text number)";
     body.className = "bk-body"; applyView(); if (!/^(b|h)\//.test(h)) nOver = null;
     sbox.style.display = h === "notes" ? "none" : "";
     if (h === "notes") { tabs("notes"); return notesPage(); }

@@ -1,6 +1,21 @@
 # ISKCON JUJA WEBSITE: MASTER PROJECT README
 
-**Purpose of this document:** a complete, self-contained brief. Paste it into any AI chat (with the project files attached) and the AI should be able to continue the project with the same rules, decisions, and results. Last updated: 28 Sept 2026.
+**Purpose of this document:** a complete, self-contained brief. Paste it into any AI chat (with the project files attached) and the AI should be able to continue the project with the same rules, decisions, and results. Last updated: 27 Dec 2026.
+
+---
+
+## CURRENT STATE (27 Dec 2026): read this first. Where an older section below disagrees, this section wins.
+
+- **Hosting is Cloudflare, not Netlify** (since 29 Oct 2026). Every push to `main` of `harekrishnaganjoni/ISKCONJUJA` goes live by itself in about a minute. Anything below about dragging folders into Netlify is history.
+- **Addresses:** public site `iskconjuja.co.ke`, member portal `portal.iskconjuja.co.ke`, book files `media.iskconjuja.co.ke` (repository `iskconjuja-media`), image library `images.iskconjuja.co.ke`.
+- **The live files are the ones in the main folder of this repository.** `iskcon-juja-project/site/` is an old copy from before the redesign: never edit it and never copy from it.
+- **Backend:** Supabase (database, sign-in, photos). Numbered SQL files are in `supabase/`; the owner runs them by hand.
+- **Phone reminders:** `worker/index.js`, run by Cloudflare every 15 minutes.
+- **What to do next and what is done:** `iskcon-juja-project/docs/WORKPLAN.md`. Detailed history: `iskcon-juja-project/README.md`.
+- **How changes are published:** files are changed in the owner's folder; the owner looks them over in GitHub Desktop, then clicks Commit and Push.
+- **Not shown to the public:** folders and files listed in `.assetsignore`. Add any new internal folder there.
+- **Pictures:** resize before adding. Large banners at most 1920 pixels wide and about 100 to 170 KB. The small header photo is `images/prabhupada-header.webp`; the full `prabhupada-sitting.webp` is for cards, fliers and printing.
+- **Fonts** are all in `fonts/`. Do not link to Google Fonts.
 
 ---
 
@@ -63,7 +78,7 @@
 
 **Still unknown, use placeholders:** M-Pesa Till number, Pesapal merchant details, social media links (Facebook/Instagram), WhatsApp group invite link, real ekadasi dates.
 
-## 4. TECH STATE: WHAT EXISTS TODAY
+## 4. TECH STATE IN SEPT 2026 (history; see CURRENT STATE at the top)
 
 Static multi-page site (no backend, no database), files:
 
@@ -138,7 +153,7 @@ Measurements used: X = 54.9 units; descriptor cap-height about 0.6X; gap below b
 
 Maroon/gold palette, Playfair Display (headings) + Poppins (body), CSS variables in `styles.css`, cards, split layouts, mantra ticker, accordion `<details>` FAQs, dark mode via `body.dark-mode` (saved in `localStorage` key `site-theme`). Header = mantra ticker, brand row (logo, mantra, Prabhupada portrait), nav row (links + profile icon + single theme toggle), mobile hamburger drawer. WhatsApp links: any element with `data-whatsapp="message"` becomes a `wa.me` link automatically via `site.js`.
 
-## 8. ARCHITECTURE (FREE-FIRST). APPROVED: Netlify + Supabase
+## 8. ARCHITECTURE (FREE-FIRST), as first planned with Netlify (now Cloudflare + Supabase)
 
 Netlify drag-and-drop alone cannot store data or log anyone in. Blog, events, shop, message board, and admin all need a real database and login. Proposed stack (verify current free-tier limits before committing; free tiers change):
 

@@ -665,7 +665,7 @@ html.in-portal .bk-body.bk-only .bk-ref { text-align: left; margin-bottom: 2px; 
 .bk-resume { display: inline-block; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--gold, #b8860b); text-decoration: none; font-weight: 700; margin-bottom: 8px; }
 /* verse-by-verse bar and floating buttons */
 .bk-step { align-items: center; margin: 6px 0 14px; }
-.bk-step .bk-sb { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--gold, #b8860b); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.bk-step .bk-sb, #bk-sact .bk-sb { padding: 10px 16px; border-radius: 10px; border: 1px solid var(--gold, #b8860b); background: transparent; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
 .bk-step .bk-sb:disabled { opacity: .35; cursor: default; }
 .bk-step .bk-cnt { font-weight: 700; opacity: .75; }
 #bk-float { position: fixed; right: max(14px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: flex; gap: 10px; z-index: 40; }

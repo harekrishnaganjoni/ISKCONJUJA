@@ -9,3 +9,6 @@ iskcon-juja-project
 netlify
 schema.sql
 supabase
+tools
+worker
+wrangler.jsonc

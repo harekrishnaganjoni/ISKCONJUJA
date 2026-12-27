@@ -6,6 +6,9 @@
 @font-face{font-family:"Poppins";font-style:normal;font-weight:800;font-display:swap;src:url(fonts/poppins-800.woff) format("woff");}
 @font-face{font-family:"Playfair Display";font-style:normal;font-weight:600 700;font-display:swap;src:url(fonts/playfair-normal.woff) format("woff");}
 @font-face{font-family:"Playfair Display";font-style:italic;font-weight:600 700;font-display:swap;src:url(fonts/playfair-italic.woff) format("woff");}
+@font-face{font-family:"Patrick Hand";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/patrick-hand.woff2) format("woff2");}
+@font-face{font-family:"Kalam";font-style:normal;font-weight:400;font-display:swap;src:url(fonts/kalam-400.woff2) format("woff2");}
+@font-face{font-family:"Kalam";font-style:normal;font-weight:700;font-display:swap;src:url(fonts/kalam-700.woff2) format("woff2");}
 
 :root {
   --canvas: #fffdf6;

@@ -13,6 +13,19 @@
 
 ---
 
+## ORDER OF WORK (owner, 27 Dec 2026). Smaller items first, larger last; what the launch needs first, the rest as updates. New ideas go at the end: never start one while something above it is open.
+1. DONE 27 Dec, waits for the owner's push: small tab icon, header photo and banners; handwriting fonts on our own site; tools/ and worker/ hidden from the public; book search shows results as it goes (search inside a book, or the whole library); README brought up to date.
+2. Version the script and style files, so browsers can keep them.
+3. Songs page: list first, full songs after.
+4. Automatic database backups.
+5. Publish Sri Namamrta. First fix tools/convert_vedabase.py: it gives Bhakti-rasamrta and Nectar of Devotion the same address, so one overwrites the other. Do NOT upload the Desktop media-books folder until then.
+6. Book covers: a picture for each book, shown with its title in the library (books.js already shows "cover" from index.json).
+7. Temple guide: list the gaps, then add the owner's texts.
+8. Printed booklet brought in line with the guide.
+9. Wallpapers. Owner's idea: like the Windows wallpaper with an "About this image" link; each picture of Krishna links to a book or story about it.
+
+---
+
 ## SHELVED (owner, 30 Nov 2026): not in a position to do these now. Do NOT bring them up again until the owner does.
 - Reminders set-up (SQL 35, keys, Cloudflare secrets), the new-member walkthrough, the phone install test. The launch to members waits on these.
 - Everything built stays in place; nothing needs undoing.

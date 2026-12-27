@@ -16,6 +16,7 @@
 - **Not shown to the public:** folders and files listed in `.assetsignore`. Add any new internal folder there.
 - **Pictures:** resize before adding. Large banners at most 1920 pixels wide and about 100 to 170 KB. The small header photo is `images/prabhupada-header.webp`; the full `prabhupada-sitting.webp` is for cards, fliers and printing.
 - **Fonts** are all in `fonts/`. Do not link to Google Fonts.
+- **After changing any `.js` or `.css` file, run `python tools/stamp_versions.py`** before publishing. It updates the `?v=...` in every page so visitors get the new file at once. The `site-check` action on GitHub fails (and emails the person who pushed) if this was forgotten.
 
 ---
 

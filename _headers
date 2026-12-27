@@ -8,3 +8,66 @@
 
 /images/*
   Cache-Control: public, max-age=604800
+
+# versions: start (written by tools/stamp_versions.py)
+/admin.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/ads-config.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/ads.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/art.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/books.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/calendar.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/course-app.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/course-editor.css
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/course-editor.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/course.css
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/data.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/day-articles.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/evdate.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/flyer.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/onboard-fields.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/pamphlet.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/phones.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/plain.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/portal.css
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/portal.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/profile.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/progorder.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/register.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/reminders.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/signup.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/site.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/songbook.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/songprint.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/styles.css
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/supabase-config.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+# versions: end

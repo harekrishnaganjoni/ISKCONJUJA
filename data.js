@@ -231,7 +231,7 @@
   }
   function signOut() {
     if (!READY) return Promise.resolve();
-    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("iskcon_role_") === 0) localStorage.removeItem(k); }); } catch (e) {}
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("iskcon_role_") === 0 || k.indexOf("sb_cache") === 0) localStorage.removeItem(k); }); } catch (e) {}
     return client.auth.signOut();
   }
   // Register: the details and answers travel with the sign-up (the database saves them safely; see supabase/member_onboarding.sql).

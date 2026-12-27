@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+"""Gives every script and style link a version, e.g. site.js?v=1a2b3c4d, taken from the file's content.
+Browsers may then use their saved copy at once and re-check it quietly (see the marked block in _headers), and a changed file is fetched at once because its address changes.
+
+Run from anywhere after changing any .js or .css file, before publishing:   python tools/stamp_versions.py
+Only check, change nothing (used by .github/workflows/site-check.yml):      python tools/stamp_versions.py --check
+"""
+import glob, hashlib, os, re, sys
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+LINK = re.compile(r'((?:src|href)=")(/?)([\w-]+\.(?:js|css))(?:\?v=[0-9a-f]*)?(")')
+START, END = '# versions: start (written by tools/stamp_versions.py)', '# versions: end'
+
+
+def read(path):
+    with open(path, encoding='utf-8', newline='') as f:
+        return f.read()
+
+
+def version(name):
+    # Windows and GitHub store line ends differently; the version must be the same in both places
+    with open(os.path.join(ROOT, name), 'rb') as f:
+        return hashlib.sha1(f.read().replace(b'\r\n', b'\n')).hexdigest()[:8]
+
+
+def main():
+    check, changed, used, plain = '--check' in sys.argv, [], set(), set()
+
+    def save(path, old, new):
+        if old == new:
+            return
+        changed.append(os.path.relpath(path, ROOT))
+        if not check:
+            with open(path, 'w', encoding='utf-8', newline='') as f:
+                f.write(new)
+
+    pages = sorted(glob.glob(os.path.join(ROOT, '*.html'))) + [os.path.join(ROOT, 'nectar', 'index.html')]
+    for path in pages:
+        in_folder = os.path.basename(os.path.dirname(path)) == 'nectar'
+
+        def link(m):
+            name = m.group(3)
+            if in_folder and not m.group(2):
+                return m.group(0)          # the nectar page's own files are looked after by nectar/sw.js
+            if not os.path.exists(os.path.join(ROOT, name)):
+                sys.exit('%s links to %s, which does not exist' % (os.path.basename(path), name))
+            used.add(name)
+            return '%s%s%s?v=%s%s' % (m.group(1), m.group(2), name, version(name), m.group(4))
+
+        old = read(path)
+        save(path, old, LINK.sub(link, old))
+
+    # files that another script loads by plain name have no version there, so browsers must keep asking for them
+    for path in glob.glob(os.path.join(ROOT, '*.js')):
+        if os.path.basename(path) != 'portal-sw.js':
+            plain.update(re.findall(r'["\']([\w-]+\.js)["\']', read(path)))
+
+    path = os.path.join(ROOT, '_headers')
+    old = read(path)
+    nl = '\r\n' if '\r\n' in old else '\n'
+    base = re.sub(r'\s*' + re.escape(START) + r'.*?' + re.escape(END), '', old, flags=re.S).rstrip()
+    rules = ['/%s%s  Cache-Control: public, max-age=600, stale-while-revalidate=604800' % (n, nl) for n in sorted(used - plain)]
+    save(path, old, base + nl * 2 + START + nl + nl.join(rules) + nl + END + nl)
+
+    if check and changed:
+        sys.exit('Versions are out of date in: %s\nRun: python tools/stamp_versions.py' % ', '.join(changed))
+    print('Updated: ' + ', '.join(changed) if changed else 'All versions are up to date.')
+
+
+if __name__ == '__main__':
+    main()

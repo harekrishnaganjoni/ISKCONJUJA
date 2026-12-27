@@ -23,7 +23,7 @@
     var ph = document.querySelector(".ph"); if (ph && ph.parentNode) ph.parentNode.insertBefore(b, ph.nextSibling); else document.body.insertBefore(b, document.body.firstChild);
   }
   ready(function () {
-    var thisScript = document.currentScript || document.querySelector('script[src="auth-guard.js"]');
+    var thisScript = document.currentScript || document.querySelector('script[src^="auth-guard.js"]');
     var require = (thisScript && thisScript.getAttribute("data-require")) || "member";
 
     if (!window.ISKCON_DATA || !window.ISKCON_DATA.READY) {

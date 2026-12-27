@@ -14,15 +14,16 @@
 ---
 
 ## ORDER OF WORK (owner, 27 Dec 2026). Smaller items first, larger last; what the launch needs first, the rest as updates. New ideas go at the end: never start one while something above it is open.
-1. DONE 27 Dec, waits for the owner's push: small tab icon, header photo and banners; handwriting fonts on our own site; tools/ and worker/ hidden from the public; book search shows results as it goes (search inside a book, or the whole library); README brought up to date.
-2. Version the script and style files, so browsers can keep them.
-3. Songs page: list first, full songs after.
+1. DONE 27 Dec, live and checked: small tab icon, header photo and banners; handwriting fonts on our own site; tools/ and worker/ hidden from the public; book search shows results as it goes (search inside a book, or the whole library); README brought up to date.
+2. DONE 27 Dec, waits for the push: script and style links carry a version (tools/stamp_versions.py; run it after ANY change to a .js or .css file), and .github/workflows/site-check.yml checks every push.
+3. DONE 27 Dec, waits for the push: songs page opens from a copy kept in the browser; on the first visit titles come first, then the words.
 4. Automatic database backups.
 5. Publish Sri Namamrta. First fix tools/convert_vedabase.py: it gives Bhakti-rasamrta and Nectar of Devotion the same address, so one overwrites the other. Do NOT upload the Desktop media-books folder until then.
 6. Book covers: a picture for each book, shown with its title in the library (books.js already shows "cover" from index.json).
 7. Temple guide: list the gaps, then add the owner's texts.
 8. Printed booklet brought in line with the guide.
 9. Wallpapers. Owner's idea: like the Windows wallpaper with an "About this image" link; each picture of Krishna links to a book or story about it.
+10. Reading assistant (owner, 27 Dec; to be refined together before building). A member sets a reading goal for one or several books, daily, weekly or monthly; the site makes a plan and sends notifications at chosen times with selected passages. See also "Reading guide" in iskcon-juja-project/README.md, section 12, item 16. It can use the books on the media site and the existing phone reminders.
 
 ---
 

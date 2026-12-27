@@ -55,7 +55,9 @@
     s._first = st.length ? String(st[0].text).split("\n")[0] : "";
   }
   function trHtml(t) { return t ? '<div class="sb-tr">' + T(t) + "</div>" : ""; }
+  var full = false;   // false while only the titles have arrived (first visit); the words follow a moment later
   function songHtml(s) {
+    if (!full) return '<p class="sb-empty">Loading the words...</p>';
     var st = s._st, h = "", mode = pref.tr, any = false;
     var meta = [];
     if (s.author) meta.push(s.author);
@@ -83,10 +85,10 @@
     return '<details class="sb-card" data-id="' + esc(s.id) + '"' + (open ? " open" : "") + '><summary><span class="sb-t">' + T(s.title) + '</span><span class="sb-c">' + T(s.author_group || "") + "</span>" + (snippet || s._orig ? '<span class="sb-snip">' + T(snippet || s._orig) + "</span>" : "") + '</summary><div class="sb-body"></div></details>';
   }
   function fillCard(d) { // draw a song's body the first time it opens (keeps the page fast)
-    var b = d.querySelector(".sb-body"); if (!b || b.getAttribute("data-done") === pref.spell + pref.tr) return;
+    var b = d.querySelector(".sb-body"); if (!b || b.getAttribute("data-done") === pref.spell + pref.tr + full) return;
     var s = byId[d.getAttribute("data-id")]; if (!s) return;
     b.innerHTML = '<div class="sb-acts"><label class="sb-pick"><input type="checkbox" data-pick="' + esc(s.id) + '"' + (picked[s.id] ? " checked" : "") + '> Add to print list</label><button type="button" class="sb-pbtn" data-print-one="' + esc(s.id) + '">Print this song</button></div>' + songHtml(s);
-    b.setAttribute("data-done", pref.spell + pref.tr);
+    b.setAttribute("data-done", pref.spell + pref.tr + full);
   }
   var byId = {}, picked = {};
   try { picked = JSON.parse(sessionStorage.getItem("sb_picked") || "{}"); } catch (e) {}
@@ -133,6 +135,8 @@
     walk(ls);
     return out;
   }
+  var onFull = [];
+  function printOpen(items, h) { if (full) window.SBPrint.open(items, h); else onFull.push(function () { window.SBPrint.open(items, h); }); }   // items are the same objects the words are added to
   function helpers() { return { T: T, lines: lines, getTr: getTr, pref: pref, docBlocks: docBlocks }; }
   // ---- each song opens on its own screen; lyric lines never wrap (the letters shrink to fit instead)
   var viewEl = null, viewId = null;
@@ -160,8 +164,8 @@
     var z = e.target.closest("[data-vsize]"); if (z) { pref.size = Math.max(12, Math.min(40, (pref.size || 20) + Number(z.getAttribute("data-vsize")))); save(); fitView(); }
   }, true);
   document.addEventListener("click", function (e) {
-    var one = e.target.closest("[data-print-one]"); if (one) { var s1 = byId[one.getAttribute("data-print-one")]; if (s1 && window.SBPrint) window.SBPrint.open([s1], helpers()); return; }
-    if (e.target.id === "sb-pgo") { var ps = pickedSongs(); if (ps.length && window.SBPrint) window.SBPrint.open(ps, helpers()); }
+    var one = e.target.closest("[data-print-one]"); if (one) { var s1 = byId[one.getAttribute("data-print-one")]; if (s1 && window.SBPrint) printOpen([s1], helpers()); return; }
+    if (e.target.id === "sb-pgo") { var ps = pickedSongs(); if (ps.length && window.SBPrint) printOpen(ps, helpers()); }
     if (e.target.id === "sb-pclr") { picked = {}; savePicked(); [].forEach.call(document.querySelectorAll("[data-pick]"), function (c) { c.checked = false; }); }
     if (e.target.id === "sb-pall") { [].forEach.call(list.querySelectorAll("details.sb-card"), function (d) { picked[d.getAttribute("data-id")] = 1; }); savePicked(); [].forEach.call(document.querySelectorAll("[data-pick]"), function (c) { c.checked = !!picked[c.getAttribute("data-pick")]; }); }
   });
@@ -324,8 +328,8 @@
   list.addEventListener("click", function (e) {
     var pb = e.target.closest("[data-print-block]"); if (!pb) return;
     e.preventDefault(); var bid = pb.closest(".sb-block").id.replace("sbp-", ""), row = program.filter(function (x) { return String(x.id) === bid; })[0]; var bs = row ? String(row.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean) : [];
-    if (bs.length && window.SBPrint) window.SBPrint.open(bs, helpers()); // a block with songs prints only its songs, in order, without the general information
-    else if (row && window.SBPrint) window.SBPrint.open([docItem(row)], helpers()); else printScope(pb.closest(".sb-block"));
+    if (bs.length && window.SBPrint) printOpen(bs, helpers()); // a block with songs prints only its songs, in order, without the general information
+    else if (row && window.SBPrint) printOpen([docItem(row)], helpers()); else printScope(pb.closest(".sb-block"));
   });
   list.addEventListener("click", function (e) {
     if (e.target.closest("[data-print-all]")) { e.preventDefault(); bookletDialog(); }
@@ -345,10 +349,12 @@
   });
   function paint() {
     var was = [].map.call(list.querySelectorAll("details.sb-card[open]"), function (d) { return d.getAttribute("data-id"); });
+    var blocks = [].map.call(list.querySelectorAll("details.sb-block[open]"), function (d) { return d.id; });
     list.style.setProperty("--sb", pref.size + "px");
     if (side) { var sh = sideHtml(); side.innerHTML = sh ? '<details class="sb-sidebox" open><summary>Jump to</summary>' + sh + "</details>" : ""; side.hidden = !sh; var sd = side.querySelector("details"); if (sd && window.innerWidth < 1000) sd.open = false; }
     list.innerHTML = q.trim() ? viewSearch(q) : tab === "program" ? viewProgram() : tab === "temple" ? viewTemple() : viewAuthor();
     was.forEach(function (id) { var d = list.querySelector('details.sb-card[data-id="' + id + '"]'); if (d) d.open = true; });
+    blocks.forEach(function (id) { var d = document.getElementById(id); if (d) d.open = true; });
     [].forEach.call(list.querySelectorAll("details.sb-card[open]"), fillCard);
   }
   list.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("sb-card") && e.target.open) fillCard(e.target); }, true);
@@ -369,17 +375,45 @@
   function load(from, cols, order) {
     return D.client.from(from).select(cols).eq("published", true).order(order[0]).order(order[1] || order[0]);
   }
-  Promise.all([
-    load("songbook", "id,title,section,author,author_group,official_name,book,note,intro,stanzas,tr_all,purport,wfw,body_text,translation_text,temple_order,sort_order", ["temple_order", "sort_order"]),
-    load("temple_program", "id,sort_order,time_text,title,steps,song_titles,details,image_url", ["sort_order"])
-  ]).then(function (r) {
-    if (r[0].error) { list.innerHTML = '<p class="sb-empty">This could not be loaded right now. Please try again later.</p>'; return; }
-    songs = r[0].data || []; program = (r[1] && r[1].data) || [];
+  // Fast opening. A copy of the songs is kept in this browser and shown at once; the newest version is fetched behind it and replaces it only if something changed.
+  // On the first visit the titles and the guide come first, and the words of the songs a moment later. Signing out removes the copy (data.js).
+  var CK = "sb_cache_v1", LIGHT = "id,title,section,author,author_group,official_name,book,temple_order,sort_order", saved = null, shown = false;
+  function take(rows, prog, isFull) {
+    var old = byId; byId = {}; full = isFull; program = prog || [];
+    songs = (rows || []).map(function (r) { var o = old[r.id] || {}; delete o._orig; for (var k in r) o[k] = r[k]; return o; });
     songs.forEach(fixBroken);
     songs.sort(function (a, b) { return (a.temple_order == null ? 9999 : a.temple_order) - (b.temple_order == null ? 9999 : b.temple_order) || (a.sort_order - b.sort_order); });
     songs.forEach(function (s) { byId[s.id] = s; prep(s); });
-    if (!program.length) { tab = "temple"; [].forEach.call(document.getElementById("sb-tabs").children, function (c) { c.classList.toggle("on", c.getAttribute("data-t") === "temple"); }); }
-    paint(); bar();
+  }
+  function show() {
+    if (!program.length && tab === "program") { tab = "temple"; [].forEach.call(document.getElementById("sb-tabs").children, function (c) { c.classList.toggle("on", c.getAttribute("data-t") === "temple"); }); }
+    shown = true; paint(); bar();
+    if (viewEl) openView(viewId, false);
+  }
+  // the words arrived after the titles: fill in what is open, without closing anything the reader opened
+  function fillWords() {
+    if (q.trim()) paint(); else [].forEach.call(list.querySelectorAll("details.sb-card[open]"), fillCard);
+    if (viewEl) openView(viewId, false);
+    onFull.splice(0).forEach(function (f) { f(); });
+  }
+  try { saved = localStorage.getItem(CK); if (saved) { var sc = JSON.parse(saved); if (sc[0].length) { take(sc[0], sc[1], true); show(); } else saved = null; } } catch (e) { saved = null; }
+  var pLight = saved ? null : load("songbook", LIGHT, ["temple_order", "sort_order"]).then(function (x) { return x; });
+  var pProg = load("temple_program", "id,sort_order,time_text,title,steps,song_titles,details,image_url", ["sort_order"]).then(function (x) { return x; });   // .then: ask only once
+  var pFull = Promise.resolve(saved ? null : pLight).catch(function () {}).then(function () { return load("songbook", "id,title,section,author,author_group,official_name,book,note,intro,stanzas,tr_all,purport,wfw,body_text,translation_text,temple_order,sort_order", ["temple_order", "sort_order"]); });
+  if (!saved) Promise.all([pLight, pProg]).then(function (r) {
+    if (full || shown || r[0].error || r[1].error) return;
+    take(r[0].data, r[1].data, false); show();
+  }).catch(function () {});
+  Promise.all([pFull, pProg]).then(function (r) {
+    if (r[0].error) { if (!shown || !full) list.innerHTML = '<p class="sb-empty">This could not be loaded right now. Please try again later.</p>'; return; }
+    var prog = r[1].error && saved ? JSON.parse(saved)[1] : (r[1] && r[1].data) || [];
+    var txt = JSON.stringify([r[0].data || [], prog]);   // before take(), which changes the rows
+    if (txt === saved) return;
+    var titlesOnly = shown && !full;
+    take(r[0].data, prog, true);
+    if (titlesOnly) fillWords(); else show();
+    try { if (songs.length) localStorage.setItem(CK, txt); else localStorage.removeItem(CK); } catch (e) {}
+  }).catch(function () { if (!shown) list.innerHTML = '<p class="sb-empty">This could not be loaded right now. Please try again later.</p>'; }).then(function () {
     try { D.client.rpc("is_admin").then(function (a) { if (a && a.data === true) { isAdmin = true; paint(); } }); } catch (e) {}
   });
   document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest("[data-edit]"); if (a) { try { sessionStorage.setItem("adm-open-tab", a.getAttribute("data-edit")); } catch (x) {} } });

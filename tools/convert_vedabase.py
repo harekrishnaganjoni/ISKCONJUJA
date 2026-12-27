@@ -221,7 +221,8 @@ def run(src, out, only=None):
                     title = TITLES.get(stem) or re.sub(r'\s*\([^)]*\)\s*$', '', stem).strip()   # book name = file name (without the bracket code)
                     slug = slugify(title)   # the address comes from the file name and never changes: notes, bookmarks and pictures are kept under it
                     if re.search(r'upadesamrta|nectar of instruction', title, re.I): title = 'Sri Upadesamrta: The Nectar of Instruction'   # owner: use both names
-                    if re.search(r'nectar of devotion', title, re.I): title = 'Bhakti-Rasamrta Sindhu: The Nectar of Devotion'   # owner: use both names ('Bhakti-rasamrta' is a separate, shorter book and keeps its own name)
+                    if re.search(r'nectar of devotion', title, re.I): title = 'Bhakti-rasamrta-sindhu: The Nectar of Devotion'   # owner: use both names
+                    elif re.search(r'^bhakti-rasamrta$', slug): title = 'Bhakti: The Art of Eternal Love'   # a separate, shorter book; this is the title printed in it
                     say('  ', stem, '->', title)
                     book_from(slug, title, convert_pages(pages, stem, None, known_names([pages])), 'vedabase')
                 except Exception as e: say('  PROBLEM in', f, e)

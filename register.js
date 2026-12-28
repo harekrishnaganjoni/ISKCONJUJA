@@ -12,6 +12,16 @@
   if (!D || !D.READY) { st1.textContent = "Registration is not connected yet. Please check back soon."; document.getElementById("reg-next").disabled = true; return; }
   var gb = document.getElementById("google-reg-btn");
   if (gb) gb.addEventListener("click", function () { st1.style.color = "var(--muted)"; st1.textContent = "Opening Google..."; D.signInWithGoogle().then(function (r) { if (r && r.error) { st1.style.color = "#b33a2e"; st1.textContent = "Google sign-in is not available right now."; } }); });
+  // ---- an account for a centre, temple or institution: no birth date, initiated name or survey ----
+  var HEARD = "Registered as a centre, temple or institution";   // kept with the answers, so the admins see it in People
+  function centre() { return f.account.value === "centre"; }
+  function kind() {
+    var c = centre(); document.getElementById("reg-name-l").textContent = c ? "Name of the centre, temple or institution" : "Full legal name"; f.full_name.setAttribute("autocomplete", c ? "organization" : "name");
+    ["initiated_name", "birth_date"].forEach(function (n) { f[n].closest("label").hidden = c; if (c) f[n].value = ""; });
+    document.querySelector("[data-step-tag='2']").textContent = c ? "2 Finish" : "2 Survey";
+  }
+  [].forEach.call(f.querySelectorAll("[name=account]"), function (r) { r.addEventListener("change", kind); });
+  if (/[?&]for=centre/.test(location.search)) { f.account.value = "centre"; kind(); }
   // ---- finish mode (register.html?finish=1): someone who signed in (for example with Google) without giving their details ----
   var FINISH = /[?&]finish=1/.test(location.search), finishUser = null;
   function wa() { return String((window.ISKCON && window.ISKCON.SITE_SETTINGS && window.ISKCON.SITE_SETTINGS.whatsapp_group_invite) || "").replace(/[<>"']/g, ""); }
@@ -26,7 +36,7 @@
       var g = document.querySelector('[data-show-if="google_signin_enabled"]'); if (g) g.hidden = true;
       document.querySelector(".reg-steps [data-step-tag='1']").textContent = "1 Your name";
       var h = document.createElement("p"); h.style.cssText = "margin:0 0 12px;font-size:14px;";
-      h.innerHTML = "<b>Welcome!</b> Before anything else, please tell us who you are and answer a few questions. The admins need this to approve your account.";
+      h.innerHTML = "<b>Welcome!</b> Before anything else, please tell us who you are and answer a few questions.";
       f.insertBefore(h, f.firstChild);
     });
   }
@@ -72,16 +82,16 @@
   $("sv-next").addEventListener("click", function () { save(); if (qi >= Q.length - 1) showFinal(); else { qi++; showQ(); } });
   $("sv-skip").addEventListener("click", function () { var q = Q[qi]; A[q.key] = q.type === "many" ? [] : ""; if (q.other) A[q.other] = ""; if (qi >= Q.length - 1) showFinal(); else { qi++; showQ(); } });
   $("sv-prev").addEventListener("click", function () { save(); if (qi === 0) showIntro(); else { qi--; showQ(); } });
-  $("sv-fback").addEventListener("click", function () { qi = Q.length - 1; showQ(); });
+  $("sv-fback").addEventListener("click", function () { if (centre()) { go(1); return; } qi = Q.length - 1; showQ(); });
   function answers() { return JSON.parse(JSON.stringify(A)); }
   document.getElementById("reg-back").addEventListener("click", function () { go(1); });
   document.getElementById("reg-next").addEventListener("click", function () {
     var name = f.full_name.value.trim(), email = f.email.value.trim(), pw = f.password.value;
-    if (!name) { st1.textContent = "Please enter your full name."; return; }
+    if (!name) { st1.textContent = centre() ? "Please enter the name of the centre." : "Please enter your full name."; return; }
     if (!FINISH && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { st1.textContent = "Please enter a valid email address."; return; }
     if (!FINISH && pw.length < 8) { st1.textContent = "The password needs at least 8 characters."; return; }
     if (f.birth_date.value && f.birth_date.value > f.birth_date.max) { st1.textContent = "The birth date cannot be in the future."; return; }
-    st1.textContent = ""; go(2); showIntro();
+    st1.textContent = ""; go(2); if (centre()) showFinal(); else showIntro();
   });
   f.addEventListener("submit", function (e) {
     e.preventDefault();
@@ -90,6 +100,7 @@
     var reg = answers();
     reg.full_name = f.full_name.value.trim(); reg.initiated_name = f.initiated_name.value.trim(); reg.phone = f.phone.value.trim();
     reg.birth_date = f.birth_date.value || null; reg.consent = true;
+    var more = centre() ? { account: "centre", centre: reg.full_name } : null; if (more) reg.how_heard = HEARD;
     if (FINISH) {
       if (!finishUser) { st2.textContent = "Please wait a moment and try again."; return; }
       st2.style.color = "var(--muted)"; st2.textContent = "Saving...";
@@ -101,18 +112,18 @@
         try { localStorage.setItem("iskcon_onb_" + finishUser.id, "1"); } catch (e) {}
         try { D.client.from("profiles").update({ full_name: reg.full_name }).eq("id", finishUser.id).then(function () {}, function () {}); } catch (e) {}
         var go = function () { location.replace("dashboard.html"); };
-        if (reg.birth_date) D.client.auth.updateUser({ data: { reg: { birth_date: reg.birth_date } } }).then(go, go); else go();
+        if (reg.birth_date || more) D.client.auth.updateUser({ data: Object.assign(reg.birth_date ? { reg: { birth_date: reg.birth_date } } : {}, more) }).then(go, go); else go();
       });
       return;
     }
     st2.style.color = "var(--muted)"; st2.textContent = "Creating your account...";
     document.getElementById("reg-go").disabled = true;
-    D.signUp(f.email.value.trim(), f.password.value, reg).then(function (r) {
+    D.signUp(f.email.value.trim(), f.password.value, reg, more).then(function (r) {
       document.getElementById("reg-go").disabled = false;
       if (r.error) { st2.style.color = "#b33a2e"; st2.textContent = /registered|exists/i.test(r.error.message) ? "That email already has an account. Please sign in (you can reset the password there)." : r.error.message; return; }
       f.hidden = true; document.querySelector(".reg-steps").hidden = true; done.hidden = false;
       if (r.data && r.data.session) {
-        done.innerHTML = '<h2>Welcome!</h2><p>Your account is ready. An admin will approve it soon; until then you can use the member area.</p><p style="margin-top:14px;"><a class="button" href="dashboard.html">Go to my dashboard</a></p>' + (/^https:\/\//.test(wa()) ? '<p style="margin-top:10px;"><a class="button secondary" href="' + wa() + '" target="_blank" rel="noopener">Join our WhatsApp group</a></p>' : '');
+        done.innerHTML = '<h2>Welcome!</h2><p>Your account is ready.</p><p style="margin-top:14px;"><a class="button" href="dashboard.html">Go to my dashboard</a></p>' + (/^https:\/\//.test(wa()) ? '<p style="margin-top:10px;"><a class="button secondary" href="' + wa() + '" target="_blank" rel="noopener">Join our WhatsApp group</a></p>' : '');
       } else {
         done.innerHTML = '<h2>Almost there</h2><p>We sent a message to <b></b>. Open it and tap the link to confirm your email, then sign in. Check your spam folder if you do not see it.</p><p style="margin-top:14px;"><a class="button" href="devotees.html">Go to sign in</a></p>';
         done.querySelector("b").textContent = f.email.value.trim();

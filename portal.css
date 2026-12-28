@@ -962,3 +962,36 @@ html.in-portal body .adm-tabs .admin-tab-btn.active{background:#0e2347;color:#f3
 .adm-main .adm-stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.adm-main .adm-stat{min-width:0;padding:14px 16px}
 @media (max-width:1100px){.adm-main .adm-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-width:800px){.adm-main .adm-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adm-main .adm-stat{padding:10px 12px}.adm-main .adm-stat:last-child{grid-column:1/-1}}
+
+/* ============================================================
+   BIG SCREEN (tv.html, tv.js): the member pages enlarged for a TV or a hall. "tv" is set by portal.js, "--tz" (how many times enlarged) by tv.js.
+   Heights in vh are divided by it, because the enlarging counts for them too.
+   ============================================================ */
+.tv-page{max-width:900px;margin:0 auto}.tv-page h1{font:700 32px/1.2 "Playfair Display",serif;margin:0}.tv-lead{margin:4px 0 20px;font-size:17px}
+.tv-start{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:0 0 26px}.tv-start[hidden]{display:none}
+.tv-card{display:block;padding:22px 20px;border-radius:14px;background:var(--card);border:1px solid var(--line);color:var(--body-text);text-decoration:none}
+.tv-card strong{display:block;font:700 21px/1.25 "Playfair Display",serif;margin-bottom:6px;color:var(--maroon,#7a102c)}body.dark-mode .tv-card strong{color:var(--gold-2)}.tv-card span{font-size:15px}
+.tv-set>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.tv-set>div>span{flex:1 1 200px;font-weight:600}
+.tv-set button{min-width:92px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--body-text);font:600 16px Poppins,sans-serif;cursor:pointer}
+.tv-set button[aria-pressed=true]{background:var(--maroon,#7a102c);border-color:var(--maroon,#7a102c);color:#fff}
+.reg-for{border:0;padding:0;margin:0 0 12px}.ph-guest{display:inline-flex;gap:14px;align-items:center}
+html.centre #pf-about,html.centre .pf-nav a[href="#pf-about"],html.centre #pf-init-wrap,html.guest .pm-card[href^="my-courses"],html.guest .pm-card[data-setting-link],html.guest #day-articles{display:none}
+html.centre #pf-form label:has([name=initiated]){display:none}
+html.tv{scroll-behavior:auto;scroll-padding:90px 0 60px}
+html.tv.tv-still,html.tv.tv-still *{cursor:none!important}
+html.tv .sign-split{height:auto;min-height:0}html.tv .sb-side{max-height:calc(100vh / var(--tz,1) - 120px)}
+html.tv :is(a,button,input,select,textarea,summary,[tabindex]):focus{outline:4px solid #f0a500!important;outline-offset:3px!important;box-shadow:0 0 0 8px rgba(240,165,0,.28)!important}
+html.tv .bk-shelf .bk-card:focus,html.tv .bk-toc a:focus,html.tv #sm a:focus{outline-offset:-4px!important;box-shadow:none!important;background:var(--gold-soft)}
+html.tv.has-nav:not(.centre) .ph-tag{display:none}.centre .ph-tag{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.tv .ph-nav a,html.tv .ph-link{min-height:44px;display:inline-flex;align-items:center}
+.tv-probe{position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1}
+.tv-scroll{position:fixed;right:14px;top:50%;transform:translateY(-50%);z-index:60;display:none;flex-direction:column;gap:10px}.tv-mouse .tv-scroll{display:flex}.tv-typing .tv-scroll{display:none}
+.tv-scroll button{width:52px;height:52px;border-radius:26px;border:2px solid var(--gold,#b8860b);background:var(--navy,#0b1a38);color:var(--gold-2,#f0cf75);font-size:18px;cursor:pointer}
+#tv-kb{position:fixed;z-index:1300;left:0;right:0;bottom:0;padding:12px 14px 14px;background:#0e2347;color:#fff;box-shadow:0 -10px 34px rgba(0,0,0,.4)}
+#tv-kb>div{display:flex;justify-content:center;gap:7px;margin-top:7px}
+#tv-kb button{flex:0 1 62px;min-width:0;height:46px;border:0;border-radius:8px;background:#294370;color:#fff;font:600 19px Poppins,sans-serif;cursor:pointer;padding:0 4px}
+#tv-kb .w{flex-basis:82px;background:#1b3158}#tv-kb .s{flex-basis:210px}#tv-kb .x{flex-basis:140px;font-size:16px}#tv-kb .go{background:#8d1a3a}#tv-kb .on{background:#f0cf75;color:#0e2347}
+html.tv #tv-kb button:focus{background:#f0cf75;color:#0e2347;outline:3px solid #fff!important;outline-offset:0!important;box-shadow:none!important}
+.tv-see{margin:0 auto 4px;max-width:700px;min-height:40px;padding:6px 14px;border-radius:8px;background:#fff;color:#0e2347;font-size:19px;overflow:hidden;white-space:nowrap}.tv-see.empty{color:#5a6886}
+html.tv.tv-typing body{padding-bottom:340px}
+@media print{.tv-scroll,#tv-kb{display:none!important}}

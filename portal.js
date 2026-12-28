@@ -26,6 +26,13 @@
   var page = location.pathname.replace(/\/+$/, "").split("/").pop() || "dashboard.html";
   if (!/\.html?$/.test(page)) page += ".html";
   window.ISKCON_PAGE = page;
+  // BIG SCREEN (tv.html): "tv" = the enlarged layout with arrow keys (tv.js). "guest" = used without signing in: songs, books and calendar, with the progress kept on this device.
+  function kept(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  window.ISKCON_TV_SET = /Android TV|Google ?TV|GoogleTV|BRAVIA|AFT[A-Z]|SMART-TV|SmartTV|Tizen|Web0S|webOS TV|HbbTV|CrKey/i.test(navigator.userAgent);
+  if (window.ISKCON_TV_SET && kept("iskcon_tv") === null && page === "devotees.html") { location.replace("tv.html"); return; }
+  if (page === "tv.html" && kept("iskcon_tv") === null) { try { localStorage.setItem("iskcon_tv", "1"); } catch (e) {} }
+  var tv = kept("iskcon_tv") === "1" && page !== "admin.html" && page !== "course-editor.html" && window.top === window.self, guest = kept("iskcon_guest") === "1", alone = page === "devotees.html" || page === "register.html" || page === "tv.html";
+  if (tv) { document.documentElement.classList.add("tv"); var tj = document.createElement("script"); tj.src = "tv.js"; document.head.appendChild(tj); }
   function on(p) { return page === p ? ' class="on" aria-current="page"' : ""; }
 
   // HEADER: the official ISKCON JUJA header (logo + title, Hare Krishna maha-mantra, Srila Prabhupada's photo and caption) is NEVER removed.
@@ -53,10 +60,12 @@
         '<a href="profile.html"' + on("profile.html") + '>&#128100; My profile</a>' +
         '<a href="admin.html" data-admin-nav hidden>&#128274; Admin portal</a>' +
         '<a href="#" id="ph-me-tour" role="button">&#10024; App guide</a>' +
+        '<a href="tv.html">&#128250; Big screen</a>' +
         '<span id="ph-me-install"></span>' +
         '<a href="#" class="sign-out-trigger">&#128682; Sign out</a>' +
       '</div></div>';
   }
+  function guestMenu() { return '<a class="ph-link" href="devotees.html">Sign in</a><a class="ph-link" href="tv.html">Big screen</a>'; }
   var head = document.createElement("div");
   head.className = "ph" + (isAdminPage ? " ph-admin" : "");
   head.innerHTML =
@@ -66,9 +75,9 @@
         '<div class="ph-act"><a class="ph-link" href="dashboard.html">&larr; Member portal</a><a class="ph-link" href="' + publicUrl("index.html") + '">Public site</a>' +
         '<button class="theme-switch-nav" type="button" data-theme-toggle aria-label="Toggle theme"></button><a href="#" class="sign-out-trigger ph-out" data-member-nav hidden>Sign Out</a></div>'
       : '<span class="ph-tag">Member Portal</span>' +
-      (page === "devotees.html" || page === "register.html" ? "" : '<nav class="ph-nav" aria-label="Portal">' +
+      (alone ? "" : '<nav class="ph-nav" aria-label="Portal">' +
         '<a href="dashboard.html"' + on("dashboard.html") + '>Home</a>' +
-        '<a href="my-courses.html"' + (/^(my-courses|courses)\.html$/.test(page) ? ' class="on" aria-current="page"' : "") + '>Courses</a>' +
+        '<a href="my-courses.html"' + (guest ? " data-member-nav hidden" : "") + (/^(my-courses|courses)\.html$/.test(page) ? ' class="on" aria-current="page"' : "") + '>Courses</a>' +
         '<a href="calendar.html"' + on("calendar.html") + '>Calendar</a>' +
         '<a href="songbook.html"' + on("songbook.html") + '>Songs &amp; Prayers</a>' +
         '<a href="books.html"' + on("books.html") + '>Books</a>' +
@@ -76,7 +85,7 @@
       '<div class="ph-act">' +
         '<span class="ph-today" id="ph-today"></span>' +
         '<button class="theme-switch-nav" type="button" data-theme-toggle aria-label="Toggle theme"></button>' +
-        (page === "devotees.html" || page === "register.html" ? '<a href="#" class="sign-out-trigger ph-out" data-member-nav hidden>Sign Out</a>' : profileMenu()) +
+        (alone ? '<a href="#" class="sign-out-trigger ph-out" data-member-nav hidden>Sign Out</a>' : profileMenu() + (guest ? '<span class="ph-guest">' + guestMenu() + "</span>" : "")) +
       '</div>') +
     '</div>';
   if (!isAdminPage && head.querySelector(".ph-nav")) document.documentElement.classList.add("has-nav");   // on phones the menu is at the bottom of the screen (portal.css, "THE LOOK")
@@ -98,7 +107,7 @@
   var fl = document.querySelector(".float-stack"); if (fl) fl.parentNode.removeChild(fl);
 
   // Vaishnava calendar helpers (today's date strip, milestone greetings) on every portal page except the sign-in page.
-  if (page !== "devotees.html" && page !== "register.html" && !isAdminPage) {
+  if (!alone && !isAdminPage) {
     window.addEventListener("load", function () {
       function add(src) { return new Promise(function (ok) { var x = document.createElement("script"); x.src = src; x.onload = x.onerror = ok; document.body.appendChild(x); }); }
       (window.ISKCON_GCAL ? Promise.resolve() : add("gcal.js")).then(function () { return add("birthday.js"); });
@@ -106,7 +115,7 @@
   }
 
   // The optional first-use tour (tour.js) is loaded only when needed: offered once on the dashboard, carried on from page to page, or opened from the profile menu.
-  if (page !== "devotees.html" && page !== "register.html" && !isAdminPage && window.top === window.self) {
+  if (!alone && !isAdminPage && window.top === window.self) {
     var tour = function (then) {
       if (window.ISKCON_TOUR) { then(); return; }
       var x = document.createElement("script"); x.src = "tour.js"; x.onload = then; document.body.appendChild(x);
@@ -114,7 +123,7 @@
     window.addEventListener("load", function () {
       var run = null, asked = null, embed0 = /[?&]embed=1/.test(location.search);
       try { run = sessionStorage.getItem("iskcon_tour_step"); asked = localStorage.getItem("iskcon_tour"); } catch (e) { return; }
-      if (!embed0 && (run !== null || (page === "dashboard.html" && !asked))) tour(function () { window.ISKCON_TOUR.check(); });
+      if (!embed0 && (run !== null || (page === "dashboard.html" && !asked && !guest && !tv))) tour(function () { window.ISKCON_TOUR.check(); });
     });
     document.addEventListener("click", function (e) {
       if (!e.target.closest || !e.target.closest("#ph-me-tour")) return;
@@ -128,7 +137,7 @@
     // The installed app, opened for the first time without the choice of what to install (an iPhone, or installed from the browser's own menu): ask it now, once.
     if (page === "dashboard.html" && window.top === window.self && window.caches && "serviceWorker" in navigator && ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true)) {
       var chosen = 1; try { chosen = localStorage.getItem("off_want") || localStorage.getItem("off_asked"); } catch (e) {}
-      if (!chosen && navigator.onLine !== false) window.addEventListener("load", function wait() { if (document.body.classList.contains("auth-checking")) setTimeout(wait, 200); else if (window.ISKCON_CURRENT_ROLE) location.replace("offline.html"); });
+      if (!chosen && !guest && navigator.onLine !== false) window.addEventListener("load", function wait() { if (document.body.classList.contains("auth-checking")) setTimeout(wait, 200); else if (window.ISKCON_CURRENT_ROLE) location.replace("offline.html"); });
     }
     var l = document.createElement("link"); l.rel = "manifest"; l.href = "/portal.webmanifest"; document.head.appendChild(l); var ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = "/images/apple-touch-icon.png"; document.head.appendChild(ai);
     var m = document.createElement("meta"); m.name = "theme-color"; m.content = "#800020"; document.head.appendChild(m);

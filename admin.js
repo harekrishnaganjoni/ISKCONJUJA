@@ -69,13 +69,13 @@
       var today = new Date().toISOString().slice(0, 10);
       function cnt(q) { return q.then(function (r) { return r && !r.error ? (r.count != null ? r.count : (r.data || []).length) : null; }, function () { return null; }); }
       Promise.all([
-        cnt(client.from("profiles").select("id", { count: "exact", head: true }).eq("approval", "pending")),
+        cnt(client.from("profiles").select("id", { count: "exact", head: true })),
         cnt(client.from("testimonials").select("id", { count: "exact", head: true }).eq("published", false)),
         cnt(client.from("membership_applications").select("id", { count: "exact", head: true }).eq("status", "new")),
         client.from("events").select("*").then(function (r) { return r.error ? null : EVD.resolve(r.data || []).then(function (l) { return l.filter(function (e) { return !e._past; }).length; }); }, function () { return null; })
       ]).then(function (n) {
-        ["st-pending", "st-testi", "st-apps", "st-events"].forEach(function (id, i) { var el = document.getElementById(id); if (el) el.textContent = n[i] == null ? "-" : n[i]; });
-        setBadge("badge-people", (n[0] || 0) + (n[2] || 0)); setBadge("badge-testimonials", n[1] || 0);
+        ["st-members", "st-testi", "st-apps", "st-events"].forEach(function (id, i) { var el = document.getElementById(id); if (el) el.textContent = n[i] == null ? "-" : n[i]; });
+        setBadge("badge-people", n[2] || 0); setBadge("badge-testimonials", n[1] || 0);
       });
     }
     loadOverview();
@@ -287,30 +287,22 @@
         ansBy = {}; var lab = {}; ((q[3] && q[3].data) || []).forEach(function (x) { lab[x.id] = x.label; }); ((q[2] && q[2].data) || []).forEach(function (a) { (ansBy[a.user_id] = ansBy[a.user_id] || []).push({ l: lab[a.question_id] || "Question", a: Array.isArray(a.answer) ? a.answer.join(", ") : String(a.answer) }); });
         var r = q[0]; if (r.error || !r.data) return;
         onbById = {}; ((q[1] && q[1].data) || []).forEach(function (o) { onbById[o.user_id] = o; });
-        var waiting = function (p) { return p.approval === "rejected" ? false : (p.approval === "pending" || p.role === "pending"); };
-        var pending = r.data.filter(waiting);
-        var others = r.data.filter(function (p) { return !waiting(p); });
-        document.getElementById("pending-list").innerHTML = pending.length
-          ? pending.map(personRow).join("")
-          : '<p style="font-size:13px;color:var(--muted);">No one is waiting for approval.</p>';
-        document.getElementById("people-list").innerHTML = others.map(personRow).join("");
+        document.getElementById("people-list").innerHTML = r.data.map(personRow).join("");
         wirePersonButtons();
       });
     }
 
     function personRow(p) {
-      var roleOptions = ["pending", "member", "admin", "super_admin"].map(function (r) {
+      var roleOptions = (p.role === "pending" ? ["pending"] : []).concat(["member", "admin", "super_admin"]).map(function (r) {
         return '<option value="' + r + '"' + (r === p.role ? " selected" : "") + '>' + r + '</option>';
       }).join("");
       var canEdit = myRole === "super_admin", isStaff = p.role === "admin" || p.role === "super_admin";
       var name = p.full_name || (onbById[p.id] && onbById[p.id].full_name) || "";
-      var waiting = p.approval === "pending" || (p.role === "pending" && p.approval !== "rejected");
-      var acts = (!isStaff ? ((waiting ? '<button type="button" class="button" data-approve="' + p.id + '" style="font-size:11px;padding:4px 10px;min-height:auto;">Approve</button>' : '') +
-        (p.approval !== "rejected" ? '<button type="button" class="button secondary" data-reject="' + p.id + '" style="font-size:11px;padding:4px 10px;min-height:auto;">Reject</button>' : '<span style="font-size:11px;color:#b33a2e;font-weight:700;">REJECTED</span>') +
+      var acts = (!isStaff ? ((p.approval === "rejected" ? '<span style="font-size:11px;color:#b33a2e;font-weight:700;">REJECTED</span>' : '') +
         '<button type="button" class="button secondary" data-delmember="' + p.id + '" style="font-size:11px;padding:4px 10px;min-height:auto;">Delete</button>') : '');
       return '<div style="padding:10px;background:var(--row-tint);border-radius:6px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">' +
-        '<span style="font-size:13px;">' + (name ? '<b>' + esc(name) + '</b><br>' : '') + esc(p.email) + (waiting ? ' <span style="color:#a47d00;font-weight:700;font-size:11px;">PENDING</span>' : '') + '</span>' +
+        '<span style="font-size:13px;">' + (name ? '<b>' + esc(name) + '</b><br>' : '') + esc(p.email) + '</span>' +
         '<span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' + acts +
         (canEdit
           ? '<select data-person-role="' + p.id + '" style="padding:6px;border:1px solid var(--line);border-radius:4px;font-size:12px;">' + roleOptions + '</select>'
@@ -318,12 +310,6 @@
     }
 
     function wirePersonButtons() {
-      document.querySelectorAll("[data-approve]").forEach(function (b) { b.addEventListener("click", function () {
-        client.rpc("review_member", { target: b.getAttribute("data-approve"), approve: true }).then(function (r) { if (r.error) alert(r.error.message); loadPeople(); }); }); });
-      document.querySelectorAll("[data-reject]").forEach(function (b) { b.addEventListener("click", function () {
-        var why = prompt("Why is this registration rejected? The person will read this message the next time they sign in, and then their account is deleted.");
-        if (why === null) return; if (!why.trim()) { alert("Please write a reason."); return; }
-        client.rpc("review_member", { target: b.getAttribute("data-reject"), approve: false, reason: why.trim() }).then(function (r) { if (r.error) alert(r.error.message); loadPeople(); }); }); });
       document.querySelectorAll("[data-delmember]").forEach(function (b) { b.addEventListener("click", function () {
         if (!confirm("Delete this account and everything saved under it? This cannot be undone.")) return;
         client.rpc("admin_delete_member", { target: b.getAttribute("data-delmember") }).then(function (r) { if (r.error) alert(r.error.message); loadPeople(); }); }); });

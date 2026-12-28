@@ -14,14 +14,6 @@
     if (window.ISKCON_DATA) fn(); else document.addEventListener("DOMContentLoaded", fn);
   }
 
-  function showPendingBanner(show) {
-    var old = document.getElementById("appr-banner");
-    if (!show) { if (old) old.remove(); return; }
-    if (old) return;
-    var b = document.createElement("div"); b.id = "appr-banner"; b.className = "gc-banner appr-banner"; b.setAttribute("role", "status");
-    b.innerHTML = '<span>&#9203; <b>Pending admin approval.</b> You can use the member area meanwhile. An admin will review your registration soon.</span>';
-    var ph = document.querySelector(".ph"); if (ph && ph.parentNode) ph.parentNode.insertBefore(b, ph.nextSibling); else document.body.insertBefore(b, document.body.firstChild);
-  }
   ready(function () {
     var thisScript = document.currentScript || document.querySelector('script[src^="auth-guard.js"]');
     var require = (thisScript && thisScript.getAttribute("data-require")) || "member";
@@ -40,11 +32,8 @@
     try { window.ISKCON_DATA.client.auth.getSession().then(function (s) {
       uid0 = s && s.data && s.data.session && s.data.session.user.id;
       try { cached = uid0 && localStorage.getItem(RK + uid0); } catch (e) {}
-      var onbOk = false, apprC = null;
-      try { onbOk = localStorage.getItem("iskcon_onb_" + uid0) === "1"; apprC = localStorage.getItem("iskcon_appr_" + uid0); } catch (e) {}
-      if (cached && allowed(cached) && !(require === "member" && apprC === "pending" && !onbOk && cached === "member")) {
+      if (cached && allowed(cached)) {
         window.ISKCON_CURRENT_ROLE = cached; document.body.classList.remove("auth-checking");
-        try { if (localStorage.getItem("iskcon_appr_" + uid0) === "pending") setTimeout(function () { showPendingBanner(true); }, 0); } catch (e) {}
       }
     }); } catch (e) {}
     window.ISKCON_DATA.getSessionAndRole().then(function (r) {
@@ -64,37 +53,32 @@
         });
         return;
       }
-      // Pending approval: they can use everything, with a banner that stays until an admin approves.
-      showPendingBanner(r.session && r.approval === "pending");
       var role = r.role;
       var loggedIn = !!r.session;
+      // Big screen (tv.html): used without signing in. Only the pages with nothing personal; the database gives a visitor only what everyone may read.
+      var guest = false; try { guest = localStorage.getItem("iskcon_guest") === "1"; if (loggedIn && guest) { localStorage.removeItem("iskcon_guest"); guest = false; [].forEach.call(document.querySelectorAll(".ph-guest"), function (n) { n.remove(); }); } } catch (e) {}
+      if (!loggedIn && guest && require === "member") {
+        if (/^(dashboard|songbook|books|calendar)\.html$/.test(window.ISKCON_PAGE || "")) { window.ISKCON_CURRENT_ROLE = "guest"; document.documentElement.classList.add("guest"); document.body.classList.remove("auth-checking"); }
+        else window.location.replace("tv.html");
+        return;
+      }
+      // The account of a centre, temple or institution: its name stands in the bar, and questions meant for a person are left out.
+      var meta = (r.session && r.session.user.user_metadata) || {};
+      if (meta.account === "centre") { document.documentElement.classList.add("centre"); var tag = document.querySelector(".ph-tag"); if (tag && require === "member" && meta.centre) tag.textContent = meta.centre; }
       var isMember = loggedIn && (role === "member" || role === "admin" || role === "super_admin");
       var isAdmin = loggedIn && (role === "admin" || role === "super_admin");
 
       if (!loggedIn) { window.location.href = "devotees.html"; return; }
       if (require === "admin" && !isAdmin) { window.location.href = "dashboard.html"; return; }
       if (require === "member" && !isMember) {
-        // Signed in but still "pending" approval
+        // The account was closed by an admin (role "pending"). New members need no approval (owner, 28 Dec 2026).
         document.body.classList.remove("auth-checking");
         document.body.innerHTML =
           '<main style="min-height:70vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px 20px;">' +
-          '<div><h1>Your account is awaiting approval</h1>' +
-          '<p>An admin needs to approve your account before you can access the member area.</p>' +
+          '<div><h1>This account is not active</h1>' +
+          '<p>Please contact us on WhatsApp if you think this is a mistake.</p>' +
           '<p style="margin-top:16px;"><a class="button" href="index.html">Back to Homepage</a></p></div></main>';
         return;
-      }
-      // A new sign-in must give their name and answer the onboarding form first, otherwise there is nothing for the admins to approve.
-      if (require === "member" && !isAdmin && r.approval === "pending") {
-        var uid = r.session.user.id, have = false;
-        try { have = localStorage.getItem("iskcon_onb_" + uid) === "1"; } catch (e) {}
-        if (!have) {
-          window.ISKCON_DATA.client.from("member_onboarding").select("user_id").eq("user_id", uid).limit(1).then(function (q) {
-            if (!q.error && !(q.data && q.data.length)) { window.location.replace("register.html?finish=1"); return; }
-            try { localStorage.setItem("iskcon_onb_" + uid, "1"); } catch (e) {}
-            window.ISKCON_CURRENT_ROLE = role; document.body.classList.remove("auth-checking");
-          });
-          return;
-        }
       }
       // Passed — reveal the page and expose the role for pages that need it
       window.ISKCON_CURRENT_ROLE = role;

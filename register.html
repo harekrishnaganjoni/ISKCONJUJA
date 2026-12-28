@@ -13,7 +13,7 @@
  <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Join ISKCON Juja | Register"><meta name="twitter:description" content="Register to join the ISKCON Juja community in Kenya: weekly programs, courses, the Vaishnava calendar and reminders."><meta name="twitter:image" content="https://iskconjuja.co.ke/images/share-1200x630.jpg">
  <link rel="icon" href="images/favicon.png" type="image/png">
  <link rel="stylesheet" href="styles.css?v=c84fa472">
- <link rel="stylesheet" href="portal.css?v=4666713e">
+ <link rel="stylesheet" href="portal.css?v=dc0361b4">
 </head>
 <body data-pat="4" data-no-toc>
     <header class="site-header">
@@ -91,7 +91,11 @@
         </div>
         <form id="reg-form" novalidate>
          <div data-step="1">
-          <label class="ob-q">Full legal name <input name="full_name" required maxlength="100" autocomplete="name" style="width:100%;padding:9px;margin-top:4px;border:1px solid var(--line);border-radius:6px;"></label>
+          <fieldset class="ob-q reg-for"><legend>This account is for</legend>
+           <label class="ob-check"><input type="radio" name="account" value="me" checked> <span>Me</span></label>
+           <label class="ob-check"><input type="radio" name="account" value="centre"> <span>A centre, temple or institution</span></label>
+          </fieldset>
+          <label class="ob-q"><span id="reg-name-l">Full legal name</span> <input name="full_name" required maxlength="100" autocomplete="name" style="width:100%;padding:9px;margin-top:4px;border:1px solid var(--line);border-radius:6px;"></label>
           <label class="ob-q">Email <small>(used to sign in)</small><input name="email" type="email" required autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false" style="width:100%;padding:9px;margin-top:4px;border:1px solid var(--line);border-radius:6px;"></label>
           <label class="ob-q">Password <small>(at least 8 characters)</small><input name="password" type="password" required minlength="8" autocomplete="new-password" style="width:100%;padding:9px;margin-top:4px;border:1px solid var(--line);border-radius:6px;"></label>
           <label class="ob-q">Phone <small>(optional, so we can reach you)</small><input name="phone" type="tel" maxlength="40" autocomplete="tel" style="width:100%;padding:9px;margin-top:4px;border:1px solid var(--line);border-radius:6px;"></label>
@@ -161,13 +165,13 @@
    </div>
   </footer>
   <script src="supabase-config.js?v=10dc659e"></script>
-  <script src="portal.js?v=358d81a2" data-mode="always"></script>
+  <script src="portal.js?v=04a4aef2" data-mode="always"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="plain.js?v=a5a9e8bc"></script>
   <script src="evdate.js?v=f29585dd"></script>
-  <script src="data.js?v=6adcadfb"></script>
+  <script src="data.js?v=e7abcfc7"></script>
   <script src="site.js?v=2d47057c"></script>
   <script src="onboard-fields.js?v=a8add6a3"></script>
-  <script src="register.js?v=b1807e25"></script>
+  <script src="register.js?v=7edce57b"></script>
 </body>
 </html>

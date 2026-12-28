@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Big screen | ISKCON JUJA</title>
+ <meta name="robots" content="noindex, nofollow">
+ <link rel="icon" href="images/favicon.png" type="image/png">
+ <link rel="stylesheet" href="styles.css?v=c84fa472">
+ <link rel="stylesheet" href="portal.css?v=dc0361b4">
+</head>
+<body data-pat="3" class="internal-portal">
+ <header class="site-header">
+  <div class="header-top">
+   <div class="header-top__inner">
+    <a class="brand" href="index.html" aria-label="ISKCON JUJA home">
+     <img class="brand-logo" src="images/juja-logo.svg" alt="ISKCON Juja">
+     <span class="brand-text"><span class="brand-name">ISKCON JUJA</span></span>
+    </a>
+    <div class="header-mantra" aria-label="Maha Mantra">
+     <p>Hare Krishna Hare Krishna Krishna Krishna Hare Hare</p>
+     <p>Hare Rama Hare Rama Rama Rama Hare Hare</p>
+    </div>
+    <div class="prabhupada-block">
+     <p class="prabhupada-caption">ISKCON Founder Acharya HDG Srila A.C Bhaktivedanta Swami Prabhupada</p>
+     <img class="prabhupada-portrait" src="images/prabhupada-header.webp" alt="Srila Prabhupada" width="55" height="55">
+    </div>
+   </div>
+  </div>
+  <div class="nav-container">
+   <label class="menu-button" for="menu-toggle" aria-label="Open menu"><span></span></label>
+   <nav class="header-nav member-quicknav" aria-label="Member navigation" data-member-nav hidden>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="my-courses.html">My Courses</a>
+    <a href="calendar.html">Calendar</a>
+    <a href="songbook.html">Songs &amp; Prayers</a>
+    <a href="books.html" class="active">Books</a>
+   </nav>
+   <div class="header-actions">
+    <a href="admin.html" class="profile-icon" title="Admin Panel" aria-label="Admin Panel" data-admin-nav hidden style="font-size:16px;">&#128274;</a>
+    <a href="#" class="sign-out-trigger" data-member-nav hidden style="font-weight:700;font-size:14px;">Sign Out</a>
+    <button class="theme-switch-nav" type="button" data-theme-toggle aria-label="Toggle theme"></button>
+   </div>
+  </div>
+  <input class="menu-toggle" type="checkbox" id="menu-toggle">
+  <aside class="menu-drawer" id="mobile-nav-drawer" aria-label="Mobile navigation">
+   <div class="drawer-head">
+    <img class="drawer-logo" src="images/juja-logo.svg" alt="ISKCON Juja">
+    <label class="drawer-close" for="menu-toggle" aria-label="Close menu">&times;</label>
+   </div>
+   <nav class="drawer-nav" data-member-nav hidden>
+    <a href="dashboard.html">&#128274; Member Dashboard</a>
+    <a href="my-courses.html">&#128218; My Courses</a>
+    <a href="songbook.html">&#127926; Songs &amp; Prayers</a>
+    <a href="#" class="sign-out-trigger">&#128682; Sign Out</a>
+   </nav>
+  </aside>
+ </header>
+
+ <main style="background: var(--canvas); padding: 32px 20px 56px;">
+  <div class="tv-page">
+   <h1>Big screen</h1>
+   <p class="tv-lead">For a TV, a projector or a hall. Arrows move, OK or Enter opens, Back goes back.</p>
+   <div class="tv-start" id="tv-out" hidden>
+    <a class="tv-card" href="devotees.html"><strong>Sign in</strong><span>With the account of your centre, or your own</span></a>
+    <a class="tv-card" href="register.html?for=centre"><strong>Register a centre</strong><span>For a temple, a centre or an institution</span></a>
+    <a class="tv-card" href="dashboard.html" id="tv-guest"><strong>Use without signing in</strong><span>Progress is kept on this screen only</span></a>
+   </div>
+   <div class="tv-start" id="tv-in" hidden><a class="tv-card" href="dashboard.html"><strong>Open the app</strong><span id="tv-who"></span></a></div>
+   <div class="tv-set" id="tv-set">
+    <div role="group" aria-labelledby="tv-l1"><span id="tv-l1">Big screen</span><button type="button" data-set="iskcon_tv" data-v="1">On</button><button type="button" data-set="iskcon_tv" data-v="0">Off</button></div>
+    <div role="group" aria-labelledby="tv-l2"><span id="tv-l2">Size</span><button type="button" data-set="iskcon_tv_size" data-v="normal">Normal</button><button type="button" data-set="iskcon_tv_size" data-v="large">Larger</button></div>
+    <div role="group" aria-labelledby="tv-l3"><span id="tv-l3">On-screen keyboard</span><button type="button" data-set="iskcon_tv_keys" data-v="1">On</button><button type="button" data-set="iskcon_tv_keys" data-v="0">Off</button></div>
+   </div>
+  </div>
+ </main>
+
+ <script src="supabase-config.js?v=10dc659e"></script>
+ <script src="portal.js?v=04a4aef2" data-mode="always"></script>
+ <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="plain.js?v=a5a9e8bc"></script>
+ <script src="evdate.js?v=f29585dd"></script>
+ <script src="data.js?v=e7abcfc7"></script>
+ <script src="site.js?v=2d47057c"></script>
+ <script>
+ (function () {
+   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+   var val = { iskcon_tv: function () { return get("iskcon_tv") === "0" ? "0" : "1"; }, iskcon_tv_size: function () { return get("iskcon_tv_size") || "normal"; }, iskcon_tv_keys: function () { return get("iskcon_tv_keys") || (window.ISKCON_TV_SET ? "0" : "1"); } };
+   var box = document.getElementById("tv-set");
+   function draw() { [].forEach.call(box.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", String(val[b.getAttribute("data-set")]() === b.getAttribute("data-v"))); }); }
+   box.addEventListener("click", function (e) {
+     var b = e.target.closest("button"); if (!b) return; var k = b.getAttribute("data-set");
+     try { localStorage.setItem(k, b.getAttribute("data-v")); } catch (x) {}
+     if (k === "iskcon_tv") { location.reload(); return; }
+     if (k === "iskcon_tv_size" && window.ISKCON_TV) window.ISKCON_TV.size();
+     draw();
+   });
+   draw();
+   document.getElementById("tv-guest").addEventListener("click", function () { try { localStorage.setItem("iskcon_guest", "1"); } catch (e) {} });
+   var D = window.ISKCON_DATA;
+   (D && D.READY ? D.getSessionAndRole() : Promise.resolve({})).then(function (r) { return r; }, function () { return {}; }).then(function (r) {
+     var u = r.session && r.session.user; document.getElementById(u ? "tv-in" : "tv-out").hidden = false;
+     if (u) document.getElementById("tv-who").textContent = u.email || "";
+   });
+ })();
+ </script>
+</body>
+</html>

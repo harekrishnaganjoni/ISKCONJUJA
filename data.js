@@ -254,7 +254,7 @@
     if (!READY) return Promise.reject(new Error("Backend not configured yet."));
     return client.auth.signInWithPassword({ email: email, password: password });
   }
-  // Continue with Google (no password, no email sent). New people arrive as "pending" until an admin approves them.
+  // Continue with Google (no password, no email sent). New people are members at once: no approval (owner, 28 Dec 2026).
   function signInWithGoogle(next) {
     if (!READY) return Promise.reject(new Error("Backend not configured yet."));
     return client.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin + "/" + (next || "dashboard.html") } });
@@ -280,9 +280,9 @@
     return client.auth.signOut();
   }
   // Register: the details and answers travel with the sign-up (the database saves them safely; see supabase/member_onboarding.sql).
-  function signUp(email, password, reg) {
+  function signUp(email, password, reg, more) {   // more: e.g. { account: "centre", centre: its name }
     if (!READY) return Promise.resolve({ error: { message: "Registration is not connected yet." } });
-    return client.auth.signUp({ email: email, password: password, options: { data: { reg: reg }, emailRedirectTo: location.origin + "/devotees.html" } });
+    return client.auth.signUp({ email: email, password: password, options: { data: Object.assign({ reg: reg }, more), emailRedirectTo: location.origin + "/devotees.html" } });
   }
   function finishRejection() { return client.rpc("finish_rejection"); }
   function getSessionAndRole() {

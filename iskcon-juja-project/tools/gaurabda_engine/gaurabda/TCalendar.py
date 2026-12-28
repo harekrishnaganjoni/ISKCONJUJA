@@ -282,39 +282,22 @@ class TCalendar:
 
             bFoundSan = False
             for i in range(self.m_nCount-1):
+                # corrected here: the day is looked for in the whole list (it stopped at the first day, so no Sankranti was ever found)
                 i_target = -1
-                if GCSankranti.GetSankrantiType() == 0:
-                    if date.CompareYMD(self.m_data[i].date) == 0:
-                        i_target = i
-                    break
-                if GCSankranti.GetSankrantiType() == 1:
-                    if (date.CompareYMD(self.m_data[i].date) == 0):
-                        if (date.shour < self.m_data[i].astrodata.sun.rise.GetDayTime()):
-                            i_target = i - 1
-                        else:
-                            i_target = i
-                    break
-                if GCSankranti.GetSankrantiType() == 2:
-                    if (date.CompareYMD(self.m_data[i].date) == 0):
-                        if (date.shour > self.m_data[i].astrodata.sun.noon.GetDayTime()):
-                            i_target = i+1
-                        else:
-                            i_target = i
-                    break
-                if GCSankranti.GetSankrantiType() == 3:
-                    if (date.CompareYMD(self.m_data[i].date) == 0):
-                        if (date.shour > self.m_data[i].astrodata.sun.set.GetDayTime()):
-                            i_target = i+1
-                        else:
-                            i_target = i
-                    break
+                if date.CompareYMD(self.m_data[i].date) != 0: continue
+                stype = GCSankranti.GetSankrantiType()
+                sun = self.m_data[i].astrodata.sun
+                if stype == 0: i_target = i
+                elif stype == 1: i_target = i - 1 if date.shour < sun.rise.GetDayTime() else i
+                elif stype == 2: i_target = i + 1 if date.shour > sun.noon.GetDayTime() else i
+                elif stype == 3: i_target = i + 1 if date.shour > sun.set.GetDayTime() else i
 
                 if i_target >= 0:
                     self.m_data[i_target].sankranti_zodiac = zodiac
                     self.m_data[i_target].sankranti_day.Set(date)
 
                     if GCDisplaySettings.getValue(CAL_SANKRANTI):
-                        " {} {} ({} {} {} {} {}, {:02d}:{:02d} {}) ".format( GCStrings.GetSankrantiName(self.m_data[i_target].sankranti_zodiac) , GCStrings.getString(56) , GCStrings.getString(111), GCStrings.GetSankrantiNameEn(self.m_data[i_target].sankranti_zodiac) , GCStrings.getString(852) , self.m_data[i_target].sankranti_day.day, GCStrings.GetMonthAbreviation(self.m_data[i_target].sankranti_day.month) , self.m_data[i_target].sankranti_day.GetHour(), self.m_data[i_target].sankranti_day.GetMinuteRound() , GCStrings.GetDSTSignature(self.m_data[i_target].hasDST))
+                        str = " {} {} ({} {} {} {} {}, {:02d}:{:02d} {}) ".format( GCStrings.GetSankrantiName(self.m_data[i_target].sankranti_zodiac) , GCStrings.getString(56) , GCStrings.getString(111), GCStrings.GetSankrantiNameEn(self.m_data[i_target].sankranti_zodiac) , GCStrings.getString(852) , self.m_data[i_target].sankranti_day.day, GCStrings.GetMonthAbreviation(self.m_data[i_target].sankranti_day.month) , self.m_data[i_target].sankranti_day.GetHour(), self.m_data[i_target].sankranti_day.GetMinuteRound() , GCStrings.GetDSTSignature(self.m_data[i_target].hasDST))
 
                         dc = self.m_data[i_target].AddEvent(PRIO_SANKRANTI, CAL_SANKRANTI, str)
                         dc['spec'] = "sankranti"
@@ -739,7 +722,7 @@ class TCalendar:
             return 1
 
         nMahaType = self.IsMhd58(nIndex)
-        if (TITHI_GAURA_DVADASI == t.astrodata.nTithi and TITHI_GAURA_DVADASI == t.astrodata.nTithiSunset and nMahaType!=0):
+        if (TITHI_GAURA_DVADASI == t.astrodata.nTithi and TITHI_GAURA_DVADASI == t.astrodata.nTithiSunset and nMahaType != EV_NULL):
             t.nMhdType = nMahaType
             nMhdDay = nIndex
         elif (GCTithi.TITHI_DVADASI(t.astrodata.nTithi)):

@@ -1,7 +1,7 @@
 // Event dates: past events drop off by themselves; events that repeat come back on their next date.
 //   repeat_mode "gaurabda": same Gaurabda (Vaishnava lunar) day every year (g_masa + g_tithi, taken from the date the admin picked)
 //   repeat_mode "date":     same Gregorian date every year
-// Dates are plain YYYY-MM-DD in Nairobi time.
+// Dates are plain YYYY-MM-DD in Nairobi time (also when the member chose another place for the calendar).
 window.EVD = (function () {
   function today() { return new Date(Date.now() + 3 * 3600 * 1000).toISOString().slice(0, 10); }
   function addDays(s, n) { return new Date(Date.parse(s + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10); }
@@ -33,7 +33,7 @@ window.EVD = (function () {
     }
     if (m === "gaurabda" && e.g_masa != null && e.g_tithi != null) {
       return loadG().then(function (G) {
-        return G.birthdaysFrom({ masa: +e.g_masa, tithi: +e.g_tithi }, parse(addDays(t, -len)), 3).then(function (l) {
+        return (G.nairobi || G).birthdaysFrom({ masa: +e.g_masa, tithi: +e.g_tithi }, parse(addDays(t, -len)), 3).then(function (l) {
           var x = l.filter(function (r) { return r.exact; })[0] || l[0];
           if (!x) { o._past = true; return o; }
           o.start_date = isoOf(x.date); o.end_date = e.end_date ? addDays(o.start_date, len) : null; o._shifted = true; o._lunar = true;

@@ -4,8 +4,9 @@ Writes calendar-data/names.json and calendar-data/y<YEAR>.json (also mirrored in
 Engine: iskcon-juja-project/tools/gaurabda_engine (MIT, gopa810). Nothing here is calculated by hand."""
 import sys, os, json, shutil
 HERE = os.path.dirname(os.path.abspath(__file__))
-if os.environ.get("GAURABDA_ENGINE") != "pip":      # default: the vendored copy; the weekly check uses the newest pip release
-    sys.path.insert(0, os.path.join(HERE, "gaurabda_engine"))
+# Always the copy in this folder: release 0.8.4 of the engine misses some Mahadvadasis (Vyanjuli, Paksa vardhini) and all Sankrantis; both are corrected here
+# (gaurabda_engine/gaurabda/TCalendar.py, 28 Dec 2026) and compared with the official ISKCON calendars of www.vaisnavacalendar.info. GAURABDA_ENGINE=pip is ignored.
+sys.path.insert(0, os.path.join(HERE, "gaurabda_engine"))
 import gaurabda as gcal
 from gaurabda import GCStrings, GCDisplaySettings
 from gaurabda.GCEnums.FastType import FAST_NULL, FAST_EKADASI
@@ -14,6 +15,8 @@ LAST = int(sys.argv[2]) if len(sys.argv) > 2 else 2070
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 OUT = os.environ.get("GAURABDA_OUT") or os.path.join(ROOT, "calendar-data")
 os.makedirs(OUT, exist_ok=True)
+GCDisplaySettings.setValue(42, 1)      # how long to fast is told as in the official ISKCON calendar: "(Fast till noon)", "(Fast till moonrise)" ...
+GCDisplaySettings.setValue(16, 0)      # no notice each month that the sun enters another sign
 loc = gcal.FindLocation(city="Nairobi")
 def mins(t):   # GCTime -> minutes after midnight (truncated like GCAL prints it); -1 = none
     return -1 if t.hour < 0 else t.hour*60 + t.min

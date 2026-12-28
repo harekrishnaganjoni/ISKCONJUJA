@@ -110,11 +110,11 @@
   document.querySelectorAll("a[data-public-link]").forEach(function (a) { a.setAttribute("href", publicUrl(a.getAttribute("href"))); });
   var fl = document.querySelector(".float-stack"); if (fl) fl.parentNode.removeChild(fl);
 
-  // Vaishnava calendar helpers (today's date strip, milestone greetings) on every portal page except the sign-in page.
+  // Vaishnava calendar helpers (today's date strip, milestone greetings, the member's place) on every portal page except the sign-in page.
   if (!alone && !isAdminPage) {
     window.addEventListener("load", function () {
       function add(src) { return new Promise(function (ok) { var x = document.createElement("script"); x.src = src; x.onload = x.onerror = ok; document.body.appendChild(x); }); }
-      (window.ISKCON_GCAL ? Promise.resolve() : add("gcal.js")).then(function () { return add("birthday.js"); });
+      (window.ISKCON_GCAL ? Promise.resolve() : add("gcal.js")).then(function () { return add("birthday.js"); }).then(function () { return add("place.js"); });
     });
   }
 

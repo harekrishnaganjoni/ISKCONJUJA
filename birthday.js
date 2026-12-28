@@ -59,7 +59,7 @@
       var slot = document.getElementById("ph-today"), a = document.createElement("a"); a.className = "gc-strip"; a.href = "calendar.html"; a.title = "Open the Vaishnava calendar";
       a.innerHTML = '<span class="gc-l1">&#10048; Lunar day: <b>' + esc(v.tithiName) + '</b> (' + G.tithiPlain(v.tithi) + ', ' + G.moonPlain(v.paksa) + ')</span>' +
         '<span class="gc-l2">Month: ' + esc(v.masaName) + ' &middot; Gaurabda year ' + v.gaurabdaYear +
-        (v.fast ? ' &middot; <span class="gc-strip-fast">&#127807; ' + esc(v.ekadasi ? "Fast: " + v.ekadasi : "Fasting day") + '</span>' : '') +
+        (v.fast ? ' &middot; <span class="gc-strip-fast">&#127807; ' + esc(v.ekadasi ? "Fast: " + v.ekadasi : (v.events.join("|").match(/\((Fast till (?:noon|sunset|dusk|moonrise|midnight))/) || [0, "Fasting day"])[1]) + '</span>' : '') +
         (v.parana ? ' &middot; <span class="gc-strip-fast">Break fast ' + G.hm(v.parana.from) + (v.parana.to >= 0 ? '&ndash;' + G.hm(v.parana.to) : '+') + '</span>' : '') + '</span>';
       if (slot) slot.appendChild(a); else mount(a);
     }).catch(function () {});

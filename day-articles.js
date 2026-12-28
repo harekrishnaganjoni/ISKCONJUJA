@@ -22,9 +22,12 @@
     "|" + NB + BK + "\\s+(\\d+)\\.(\\d+)" +                                            // 5,6,7    bare: Ādi 10.138
     "|" + NB + "(?:ŚB|SB)\\s+(\\d+)\\.(\\d+)\\.(\\d+)" +                                // 8,9,10   SB 10.22.1
     "|\\[(\\d+)\\.(\\d+)\\.(\\d+)\\]" +                                                // 11,12,13 [10.29.1]
-    "|Kṛṣṇa Book,?\\s*(?:chapter\\s*)?(\\d+)", "gu");                                    // 14       Kṛṣṇa Book, chapter 29
+    "|Kṛṣṇa Book,?\\s*(?:chapter\\s*)?(\\d+)" +
+    "|" + NB + "Bg\\.\\s+(\\d+)\\.(\\d+)" +                                            // 15,16    Bg. 2.14
+    "|The Nectar of Devotion, chapter (\\d+)" +                                         // 17
+    "|The Nectar of Instruction, text (\\d+)", "gu");                                   // 18
   function linkRefs(t) {
-    return t.replace(REF, function (m, b1, c1, v1, more, b2, c2, v2, sc, sch, sv, bc, bch, bv, kb) {
+    return t.replace(REF, function (m, b1, c1, v1, more, b2, c2, v2, sc, sch, sv, bc, bch, bv, kb, gc, gv, nd, ni) {
       if (b1) {
         var out = a(VB + "cc/" + book(b1) + "/" + c1 + "/" + v1 + "/", m.slice(0, m.length - more.length));
         (more.match(/\d+\.\d+/g) || []).forEach(function (x) { var p = x.split("."); out += ", " + a(VB + "cc/" + book(b1) + "/" + p[0] + "/" + p[1] + "/", x); });
@@ -34,6 +37,9 @@
       if (sc) return a(VB + "sb/" + sc + "/" + sch + "/" + sv + "/", m);
       if (bc) return "[" + a(VB + "sb/" + bc + "/" + bch + "/" + bv + "/", bc + "." + bch + "." + bv) + "]";
       if (kb) return a(VB + "kb/" + kb + "/", m);
+      if (gc) return a(VB + "bg/" + gc + "/" + gv + "/", m);
+      if (nd) return a(VB + "nod/" + nd + "/", m);
+      if (ni) return a(VB + "noi/" + ni + "/", m);
       return m;
     });
   }
@@ -51,6 +57,9 @@
       (x.source ? '<p class="da-src">' + esc(x.source) + '</p>' : "") + fmt(x.body) + '<p class="da-by">' + esc(x.author || "") + '</p></div></details>';
   }
   var plainName = function (s) { return window.PLAIN ? window.PLAIN(s) : s; };
+  // new and full moon; some months that lunar day begins and ends between two sunrises, and then it is counted on the day it falls in
+  function skipped(t, next) { return t === 13 && next === 15 || t === 28 && next === 0; }
+  function moon(t, next) { return t === 14 || t === 13 && next === 15 ? ["Amavasya (new moon)"] : t === 29 || t === 28 && next === 0 ? ["Purnima (full moon)"] : []; }
   function ago(n) { return n === 1 ? "yesterday" : n + " days ago"; }
 
   Promise.all([
@@ -59,18 +68,19 @@
   ]).then(function (r) {
     var list = (r[0] && r[0].data) || [], G = r[1];
     if (!list.length) return;
-    var t0 = EVD.today(), sd = function (x) { return x.show_days == null ? 7 : Math.min(31, Math.max(0, +x.show_days)); };
+    var t0 = G && G.place ? G.iso(G.today()) : EVD.today(), sd = function (x) { return x.show_days == null ? 7 : Math.min(31, Math.max(0, +x.show_days)); };
     // an article is first posted on the first matching day on or after (its creation date - its window), so it stays hidden until then
     var lower = {}; list.forEach(function (x) { lower[x.id] = EVD.addDays(String(x.created_at || t0).slice(0, 10), -sd(x)); });
     var from = list.map(function (x) { return lower[x.id]; }).sort()[0]; var floor = EVD.addDays(t0, -400); if (from < floor) from = floor;
     var count = Math.max(1, Math.round((Date.parse(t0) - Date.parse(from)) / 86400000) + 1);
-    var go = G ? G.range(G.parseIso(from), count).catch(function () { return []; }) : Promise.resolve([]);
+    var go = G ? G.range(G.parseIso(from), count + 1).catch(function () { return []; }) : Promise.resolve([]);
     go.then(function (days) {
       var hits = {};
-      days.forEach(function (v) {
-        var iso = G.iso(v.date), names = (v.events || []).concat(v.ekadasi ? [v.ekadasi] : []);
+      days.forEach(function (v, i) {
+        var iso = G.iso(v.date), names = (v.events || []).concat(v.ekadasi ? [v.ekadasi] : [], moon(v.tithi, days[i + 1] && days[i + 1].tithi));
         list.forEach(function (x) {
           if (!x.match_text || iso < lower[x.id] || iso > t0) return;
+          if (skipped(v.tithi, days[i + 1] && days[i + 1].tithi) && iso < String(x.created_at || t0).slice(0, 10)) return;
           var words = x.match_text.split(",").map(function (w) { return norm(w).trim(); }).filter(Boolean);
           var hit = names.filter(function (nm) { var n = norm(nm); return words.some(function (w) { return n.indexOf(w) >= 0; }); })[0];
           if (hit && (!hits[x.id] || iso > hits[x.id].iso)) hits[x.id] = { iso: iso, name: hit };

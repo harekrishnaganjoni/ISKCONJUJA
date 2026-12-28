@@ -1,6 +1,7 @@
 // ISKCON JUJA phone reminders: runs by itself every 15 minutes (see "triggers" in wrangler.jsonc).
 // It reads what each member chose (reminder_prefs), which phones are switched on (reminder_devices), the events, the weekly
-// programs, the Vaishnava calendar and the members' own dates, and sends each reminder once, at the right time (Nairobi time).
+// programs, the Vaishnava calendar and the members' own dates, and sends each reminder once, at the right time: Nairobi time, or
+// the member's own time and dates when they chose another place (prefs.cal, worked out on their device by place.js; never computed here).
 // Every other request is simply passed on to the website's files, so the site works exactly as before.
 import "./shim.js";
 import "../plain.js";
@@ -16,7 +17,28 @@ const SITE = "https://iskconjuja.co.ke";
 const pad = (n) => (n < 10 ? "0" : "") + n;
 const nairobiIso = (ms) => new Date(ms + 3 * HOUR).toISOString().slice(0, 10);
 const addDaysIso = (s, n) => new Date(Date.parse(s + "T00:00:00Z") + n * 86400000).toISOString().slice(0, 10);
-const atMs = (iso, hhmm) => Date.parse(iso + "T" + hhmm + ":00Z") - 3 * HOUR;       // a Nairobi clock time as a real moment
+const atMs = (iso, hhmm, off = 3 * HOUR) => Date.parse(iso + "T" + hhmm + ":00Z") - off;       // a Nairobi clock time (or that of a member's place) as a real moment
+const localIso = (ms, off) => new Date(ms + off).toISOString().slice(0, 10);
+// how far a time zone is ahead of world time just now
+const zones = {};
+export function offsetOf(tz, ms) {
+  const k = tz + Math.floor(ms / 900000); if (k in zones) return zones[k];
+  let o = 3 * HOUR;
+  try { const p = {}; new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }).formatToParts(ms).forEach((x) => { p[x.type] = +x.value; }); o = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) - Math.floor(ms / 60000) * 60000; } catch (e) {}
+  return (zones[k] = o);
+}
+// a member's own calendar (see table() in place.js) as days of the same shape as gcal.js gives, from `iso` on; null when it is missing or has run out
+export function ownDays(cal, iso, n) {
+  if (!cal || !/^\d{4}-\d\d-\d\d$/.test(cal.from || "") || typeof cal.t !== "string" || !Array.isArray(cal.d)) return null;
+  const i0 = Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse(cal.from + "T00:00:00Z")) / 86400000);
+  if (i0 < 0 || (i0 + n) * 3 > cal.t.length) return null;
+  const at = {}; cal.d.forEach((x) => { at[x[0]] = x; });
+  const day = (i) => i < 0 ? {} : { masa: cal.t.charCodeAt(i * 3) - 97, tithi: +cal.t.slice(i * 3 + 1, i * 3 + 3) };
+  return Array.from({ length: n }, (_, k) => {
+    const i = i0 + k, x = at[i] || [i, 0, "", 0, []];
+    return { date: parseIso(addDaysIso(iso, k)), ...day(i), before: day(i - 1), fast: x[1], ekadasi: x[2], parana: x[3] ? { from: x[3][0], to: x[3][1] } : null, events: x[4] || [] };
+  });
+}
 const parseIso = (s) => { const p = s.split("-"); return { y: +p[0], m: +p[1], d: +p[2] }; };
 const isoOf = (d) => d.y + "-" + pad(d.m) + "-" + pad(d.d);
 const plain = (t) => window.PLAIN(t);
@@ -40,7 +62,7 @@ function db(env) {
 
 // ---------- what could be sent, from every source ----------
 // A candidate: { cat, key, at, until (or on + tm: the date, and which of the member's two times), title, body, url, only?: userId, startMs? }
-async function gather(env, now, d, plans) {
+async function gather(env, now, d, plans, members = []) {
   const G = window.ISKCON_GCAL, EVD = window.EVD, out = [];
   const today = nairobiIso(now), tomorrow = addDaysIso(today, 1);
 
@@ -71,12 +93,13 @@ async function gather(env, now, d, plans) {
   const days = await G.range(parseIso(today), 18);
   const arts = await d.get("articles?select=id,title,match_text&published=eq.true&members_only=eq.true&limit=200").catch(() => []);
   const artsFor = (names) => arts.filter((a) => a.match_text && a.match_text.split(",").some((w) => { w = norm(w).trim(); return w && names.some((n) => norm(n).includes(w)); }));
-  days.forEach((v, i) => {
+  // the messages of one day; `to` adds { shared } (the Nairobi calendar) or { only } (one member's own calendar)
+  const dayMsgs = (days, v, i, to) => {
     const date = isoOf(v.date), wd = weekdayOf(date);
     const dayArts = artsFor((v.events || []).concat(v.ekadasi ? [v.ekadasi] : [])), art = dayArts[0];
     // admins are told a few days before an article is posted, so they can change or add to it (it posts by itself on its calendar day, every year)
-    if (i >= 1) dayArts.forEach((x) => out.push({ cat: "art_notice", adminOnly: true, day: date, key: "art:" + x.id + ":" + date, title: "Article coming up: " + plain(x.title), url: "/admin.html" }));
-    if (v.fast) {
+    if (to.shared && i >= 1) dayArts.forEach((x) => out.push({ cat: "art_notice", adminOnly: true, day: date, key: "art:" + x.id + ":" + date, title: "Article coming up: " + plain(x.title), url: "/admin.html" }));
+    if (to.shared && v.fast) {
       // every ekadashi morning, admins get the list of events until the next ekadashi, with the ones that still have no article
       let j = days.findIndex((x, k) => k > i && x.fast); if (j < 0) j = days.length;
       const items = [];
@@ -91,8 +114,8 @@ async function gather(env, now, d, plans) {
     }
     // each day gives up to three messages, the day before ("eve") and on the day; the hour is each member's own choice
     const two = (cat, id, name, body, url) => {
-      out.push({ cat: cat + "_eve", key: id + ":" + date + ":eve", on: addDaysIso(date, -1), tm: "tm_eve", title: "Tomorrow: " + name, body, url });
-      out.push({ cat: cat + "_day", key: id + ":" + date + ":day", on: date, tm: "tm_day", title: "Today: " + name, body, url });
+      out.push({ cat: cat + "_eve", key: id + ":" + date + ":eve", on: addDaysIso(date, -1), tm: "tm_eve", title: "Tomorrow: " + name, body, url, ...to });
+      out.push({ cat: cat + "_day", key: id + ":" + date + ":day", on: date, tm: "tm_day", title: "Today: " + name, body, url, ...to });
     };
     const fasting = v.fast && v.ekadasi;
     if (fasting) {
@@ -107,30 +130,50 @@ async function gather(env, now, d, plans) {
     [["main", main], ["fest", other]].forEach(([cat, a]) => {
       if (!a.length) return;
       const own = cat === "main" || !main.length ? read : "";
-      two(cat, cat, say(a), [wd + "." + (v.fast && !fasting && (cat === "main" || !main.length) ? " A fasting day." : ""), "Hare Krishna!"].join(" "), "/calendar.html");
+      two(cat, cat, say(a), [wd + "." + (v.fast && !fasting && (cat === "main" || !main.length) ? " " + ((v.events || []).join("|").match(/\((Fast till (?:noon|sunset|dusk|moonrise|midnight))/) || [0, "A fasting day"])[1] + "." : ""), "Hare Krishna!"].join(" "), "/calendar.html");
       if (own) { const t = out[out.length - 1]; t.body = own; t.url = "/dashboard.html?article=" + art.id; }
     });
-  });
+  };
+  days.forEach((v, i) => dayMsgs(days, v, i, { shared: true }));
+  const own = {};      // members elsewhere: user -> { off, today, days }
+  for (const m of members) {
+    if (m.off == null) continue;
+    const day = localIso(now, m.off), l = ownDays(m.prefs && m.prefs.cal, day, 3);
+    own[m.user_id] = { today: day, days: l }; m.own = !!l;
+    if (l) l.slice(0, 2).forEach((v, i) => dayMsgs(l, v, i, { only: m.user_id }));
+  }
 
   // members' own dates (birthday, initiation, anniversary): the next date by the Vaishnava calendar
   const ms = await d.get("member_milestones?select=id,user_id,kind,title,event_date&remind=eq.true&limit=5000");
-  const cache = {};
+  const cache = {}, born = {};
   for (const m of ms) {
     try {
       const k = m.event_date;
-      if (!cache[k]) cache[k] = G.vaishnavaDate(parseIso(k)).then((b) => G.birthdaysFrom(b, parseIso(today), 1));
-      const next = (await cache[k])[0]; if (!next) continue;
-      const nd = isoOf(next.date), w = G.words(m.kind, m.title);
-      if (nd === tomorrow) out.push({ cat: "own_eve", only: m.user_id, key: "own:" + m.id + ":" + nd + ":eve", on: today, tm: "tm_eve", title: "Tomorrow is " + plain(w.ann), body: "By the Vaishnava calendar. Hare Krishna!", url: "/profile.html#pf-dates" });
-      if (nd === today) out.push({ cat: "own_day", only: m.user_id, key: "own:" + m.id + ":" + nd + ":day", on: today, tm: "tm_day", title: plain(w.today) + "!", body: "Hare Krishna! Wishing you a blessed day.", url: "/profile.html#pf-dates" });
+      const o = own[m.user_id]; let nd;
+      if (o && o.days) {      // the same rule as birthdaysIn in gcal.js, for today and tomorrow at the member's place
+        if (!born[k]) born[k] = G.vaishnavaDate(parseIso(k));
+        const b = await born[k], D = o.days, hit = [0, 1].find((i) => (D[i].masa === b.masa && D[i].tithi === b.tithi && !(D[i].before.tithi === b.tithi && D[i].before.masa === b.masa)) || (D[i].tithi === (b.tithi + 29) % 30 && D[i + 1].tithi === (b.tithi + 1) % 30 && (D[i].masa === b.masa || D[i + 1].masa === b.masa)));
+        if (hit == null) continue;
+        nd = isoOf(D[hit].date);
+      } else {
+        if (!cache[k]) cache[k] = G.vaishnavaDate(parseIso(k)).then((b) => G.birthdaysFrom(b, parseIso(today), 1));
+        const next = (await cache[k])[0]; if (!next) continue;
+        nd = isoOf(next.date);
+      }
+      const w = G.words(m.kind, m.title), today0 = o && o.days ? o.today : today, tomorrow0 = addDaysIso(today0, 1);
+      if (nd === tomorrow0) out.push({ cat: "own_eve", only: m.user_id, key: "own:" + m.id + ":" + nd + ":eve", on: today0, tm: "tm_eve", title: "Tomorrow is " + plain(w.ann), body: "By the Vaishnava calendar. Hare Krishna!", url: "/profile.html#pf-dates" });
+      if (nd === today0) out.push({ cat: "own_day", only: m.user_id, key: "own:" + m.id + ":" + nd + ":day", on: today0, tm: "tm_day", title: plain(w.today) + "!", body: "Hare Krishna! Wishing you a blessed day.", url: "/profile.html#pf-dates" });
     } catch (e) { /* one bad date must not stop the rest */ }
   }
   // reading plans (plans.js): each member sets the time in the plan; nothing is sent once the day's portion is read
-  const wdNow = String(new Date(today + "T00:00:00Z").getUTCDay());
-  for (const row of plans || []) for (const p of Array.isArray(row.plans) ? row.plans : []) {
+  const offs = {}; members.forEach((m) => { if (m.off != null) offs[m.user_id] = m.off; });
+  for (const row of plans || []) {
+   const off = offs[row.user_id], today = localIso(now, off == null ? 3 * HOUR : off), wdNow = String(new Date(today + "T00:00:00Z").getUTCDay());
+   for (const p of Array.isArray(row.plans) ? row.plans : []) {
     if (!p || p.x || p.f || !/^\d\d:\d\d$/.test(p.rm || "") || p.last === today || String(p.d || "").indexOf(wdNow) < 0) continue;
     const about = plain([p.nx, p.mn ? "about " + p.mn + " min" : ""].filter(Boolean).join(", "));
-    out.push({ cat: "read", only: row.user_id, key: "read:" + p.id + ":" + today, at: atMs(today, p.rm), until: HOUR * 1.5, title: plain(p.ttl || "Today's reading"), body: about + (p.q ? "\n" + plain(p.q) : ""), url: "/books.html#plan/" + p.id });
+    out.push({ cat: "read", only: row.user_id, key: "read:" + p.id + ":" + today, at: atMs(today, p.rm, off), until: HOUR * 1.5, title: plain(p.ttl || "Today's reading"), body: about + (p.q ? "\n" + plain(p.q) : ""), url: "/books.html#plan/" + p.id });
+   }
   }
   return out;
 }
@@ -143,9 +186,10 @@ export function plan(cands, members, now) {
     for (const c of cands) {
       if (c.only && c.only !== m.user_id) continue;
       if (c.adminOnly && !m.isAdmin) continue;
+      if (c.shared && m.own) continue;      // this member has the dates of their own place
       if (!p[c.cat]) continue;
       if (p.juja === false && /^ev_/.test(c.cat)) continue;      // "Show ISKCON Juja" is off
-      let at = c.tm ? atMs(c.on, /^\d\d:\d\d$/.test(p[c.tm]) ? p[c.tm] : DEF[c.tm]) : c.at, until = c.tm ? HOUR * 4 : c.until, key = c.key, body = c.body;
+      let at = c.tm ? atMs(c.on, /^\d\d:\d\d$/.test(p[c.tm]) ? p[c.tm] : DEF[c.tm], m.off) : c.at, until = c.tm ? HOUR * 4 : c.until, key = c.key, body = c.body;
       if (c.cat === "art_notice") {
         const n = Math.min(14, Math.max(1, +p.art_notice_days || 3));
         at = atMs(addDaysIso(c.day, -n), "08:00"); until = HOUR * 4; key = c.key + ":" + n;
@@ -155,6 +199,7 @@ export function plan(cands, members, now) {
         const n = Math.min(5, Math.max(1, +p.ev_hours_n || 3));
         at = c.startMs - n * HOUR; until = Math.max(0, Math.min(2 * HOUR, c.startMs - at - 5 * 60000)); key = c.key + n; body = c.bodyFor(n);
       }
+      if (/^ev_/.test(c.cat) && m.off != null && m.off !== 3 * HOUR) body = body.replace(/^Tomorrow/, () => weekdayOf(addDaysIso(c.on, 1))) + " (Kenya time)";      // the day can differ from the member's own
       if (now < at || now >= at + until || (c.startMs && now >= c.startMs)) continue;
       rows.push({ user_id: m.user_id, reminder_key: key, devices: m.devices, payload: { title: c.title, body, url: c.url, tag: key } });
     }
@@ -178,11 +223,11 @@ async function run(env, now) {
   devs.forEach((x) => { (byUser[x.user_id] = byUser[x.user_id] || { user_id: x.user_id, devices: [], prefs: null }).devices.push(x); });
   prefs.forEach((x) => { if (byUser[x.user_id]) byUser[x.user_id].prefs = x.prefs; });
   const admins = new Set((await d.get("profiles?select=id&role=in.(admin,super_admin)&limit=200")).map((x) => x.id));
-  const members = Object.values(byUser); members.forEach((m) => { m.isAdmin = admins.has(m.user_id); });
+  const members = Object.values(byUser); members.forEach((m) => { m.isAdmin = admins.has(m.user_id); const tz = m.prefs && m.prefs.cal && m.prefs.cal.tz; if (tz) m.off = offsetOf(tz, now); });
 
   const ids = members.map((m) => m.user_id);
   const plans = await d.get("reading_plans?select=user_id,plans&limit=5000" + (ids.length <= 100 ? "&user_id=in.(" + ids.join(",") + ")" : "")).catch(() => []);
-  const cands = await gather(env, now, d, plans);
+  const cands = await gather(env, now, d, plans, members);
   const due = plan(cands, members, now);
   const since = new Date(now - 4 * 86400000).toISOString();
   const logged = new Set((await d.get("reminder_log?select=user_id,reminder_key&sent_at=gte." + since + "&limit=20000")).map((x) => x.user_id + "|" + x.reminder_key));

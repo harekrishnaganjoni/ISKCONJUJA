@@ -12,6 +12,7 @@
   var STEPS = [
     { p: "dashboard.html", s: "#ph-today", t: "Today in the Vaishnava calendar", d: "The lunar day today. Tap it for the coming fasts and festivals." },
     { p: "dashboard.html", s: '.pm-card[href="juja.html"]', t: "ISKCON Juja", d: "Programs, events and contacts of the centre. If you live elsewhere, you can hide it in My profile, under Account." },
+    { p: "calendar.html", s: "#gc-place", t: "Where you are", d: "Fasting days and times differ from place to place. Choose your city, or use your location and the calendar changes with you when you travel." },
     { p: "calendar.html", s: "#gc-sync", t: "Ekadasi on your phone", d: "This puts the fasting and festival days in your phone\u2019s own calendar." },
     { p: "songbook.html", s: '#sb-tabs [data-t="program"]', t: "The temple program", d: "The whole day in order, from Mangala-arati to Sayana arati, with each song in its place. After Siksastakam comes one excerpt of Sri Namamrta a day." },
     { p: "songbook.html", s: ".sb-opts", t: "Songs, your way", d: "Hide or move the translation, choose the simpler spelling, or make the text larger." },

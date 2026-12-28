@@ -1,5 +1,5 @@
 {
- "_about": "Reference days taken from the owner's Nairobi temple wall calendar (photos of Jan, Feb, Apr, Oct, Nov and Dec 2026). The data must always agree with these. Add more months here when the owner sends more photos. Only entries that were clearly legible in the photos are used.",
+ "_about": "Reference days for Nairobi. From the owner's temple wall calendar (photos of Jan, Feb, Apr, Oct, Nov and Dec 2026) and, added 28 Dec 2026, all fasts and break-fast times of 2026 and 2027 from the official ISKCON calendar of www.vaisnavacalendar.info (GCal 11, build 5). The data must always agree with these. Add more months here when the owner sends more photos.",
  "days": [
   {
    "date": "2026-01-03",
@@ -30,14 +30,39 @@
    ]
   },
   {
+   "date": "2026-01-25",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
    "date": "2026-01-29",
    "ekadasi": "Bhaimi Ekadasi",
    "fast": 1
   },
   {
+   "date": "2026-01-30",
+   "parana": [
+    400,
+    521
+   ]
+  },
+  {
+   "date": "2026-01-31",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
    "date": "2026-02-01",
    "tithi": 29,
    "tithiName": "Purnima"
+  },
+  {
+   "date": "2026-02-06",
+   "events": [
+    "(Fast till noon)"
+   ]
   },
   {
    "date": "2026-02-13",
@@ -60,6 +85,49 @@
    "date": "2026-02-27",
    "ekadasi": "Amalaki vrata Ekadasi",
    "fast": 1
+  },
+  {
+   "date": "2026-02-28",
+   "parana": [
+    401,
+    643
+   ]
+  },
+  {
+   "date": "2026-03-03",
+   "events": [
+    "(Fast till moonrise)"
+   ]
+  },
+  {
+   "date": "2026-03-15",
+   "fast": 1,
+   "ekadasi": "Papamocani Ekadasi"
+  },
+  {
+   "date": "2026-03-16",
+   "parana": [
+    397,
+    433
+   ]
+  },
+  {
+   "date": "2026-03-27",
+   "events": [
+    "(Fast till sunset)"
+   ]
+  },
+  {
+   "date": "2026-03-29",
+   "fast": 1,
+   "ekadasi": "Kamada Ekadasi"
+  },
+  {
+   "date": "2026-03-30",
+   "parana": [
+    394,
+    636
+   ]
   },
   {
    "date": "2026-04-01",
@@ -101,7 +169,164 @@
   {
    "date": "2026-04-30",
    "events": [
-    "Nrsimha Caturdasi: Appearance of Lord Nrsimhadeva"
+    "Nrsimha Caturdasi: Appearance of Lord Nrsimhadeva",
+    "(Fast till dusk)"
+   ]
+  },
+  {
+   "date": "2026-05-13",
+   "fast": 1,
+   "ekadasi": "Apara Ekadasi"
+  },
+  {
+   "date": "2026-05-14",
+   "parana": [
+    387,
+    533
+   ]
+  },
+  {
+   "date": "2026-05-26",
+   "fast": 1,
+   "ekadasi": "Padmini Ekadasi"
+  },
+  {
+   "date": "2026-05-27",
+   "parana": [
+    618,
+    629
+   ]
+  },
+  {
+   "date": "2026-06-11",
+   "fast": 1,
+   "ekadasi": "Parama Ekadasi"
+  },
+  {
+   "date": "2026-06-12",
+   "parana": [
+    391,
+    632
+   ]
+  },
+  {
+   "date": "2026-06-25",
+   "fast": 1,
+   "ekadasi": "Pandava Nirjala Ekadasi"
+  },
+  {
+   "date": "2026-06-26",
+   "parana": [
+    394,
+    635
+   ]
+  },
+  {
+   "date": "2026-07-11",
+   "fast": 1,
+   "ekadasi": "Yogini Ekadasi"
+  },
+  {
+   "date": "2026-07-12",
+   "parana": [
+    396,
+    637
+   ]
+  },
+  {
+   "date": "2026-07-14",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2026-07-25",
+   "fast": 1,
+   "ekadasi": "Sayana Ekadasi"
+  },
+  {
+   "date": "2026-07-26",
+   "parana": [
+    397,
+    638
+   ]
+  },
+  {
+   "date": "2026-08-09",
+   "fast": 1,
+   "ekadasi": "Kamika Ekadasi"
+  },
+  {
+   "date": "2026-08-10",
+   "parana": [
+    396,
+    637
+   ]
+  },
+  {
+   "date": "2026-08-23",
+   "fast": 1,
+   "ekadasi": "Pavitraropana Ekadasi"
+  },
+  {
+   "date": "2026-08-24",
+   "parana": [
+    500,
+    634
+   ]
+  },
+  {
+   "date": "2026-08-28",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2026-09-04",
+   "events": [
+    "(Fast till midnight)"
+   ]
+  },
+  {
+   "date": "2026-09-05",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2026-09-07",
+   "fast": 1,
+   "ekadasi": "Annada Ekadasi"
+  },
+  {
+   "date": "2026-09-08",
+   "parana": [
+    387,
+    629
+   ]
+  },
+  {
+   "date": "2026-09-19",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2026-09-22",
+   "fast": 1,
+   "ekadasi": "Parsva Ekadasi"
+  },
+  {
+   "date": "2026-09-23",
+   "parana": [
+    381,
+    624
+   ]
+  },
+  {
+   "date": "2026-09-24",
+   "events": [
+    "(Fast till noon)"
    ]
   },
   {
@@ -114,6 +339,13 @@
    "date": "2026-10-06",
    "ekadasi": "Indira Ekadasi",
    "fast": 1
+  },
+  {
+   "date": "2026-10-07",
+   "parana": [
+    376,
+    619
+   ]
   },
   {
    "date": "2026-10-10",
@@ -190,7 +422,8 @@
   {
    "date": "2026-11-13",
    "events": [
-    "Srila Prabhupada -- Disappearance"
+    "Srila Prabhupada -- Disappearance",
+    "(Fast till noon)"
    ]
   },
   {
@@ -200,9 +433,22 @@
    ]
   },
   {
+   "date": "2026-11-20",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
    "date": "2026-11-21",
    "ekadasi": "Utthana Ekadasi",
    "fast": 1
+  },
+  {
+   "date": "2026-11-22",
+   "parana": [
+    373,
+    616
+   ]
   },
   {
    "date": "2026-11-24",
@@ -224,6 +470,10 @@
    "date": "2026-12-05",
    "events": [
     "Sri Kaliya Krsnadasa -- Disappearance"
+   ],
+   "parana": [
+    377,
+    621
    ]
   },
   {
@@ -261,7 +511,398 @@
   {
    "date": "2026-12-27",
    "events": [
-    "Srila Bhaktisiddhanta Sarasvati Thakura -- Disappearance"
+    "Srila Bhaktisiddhanta Sarasvati Thakura -- Disappearance",
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-01-03",
+   "fast": 1,
+   "ekadasi": "Saphala Ekadasi"
+  },
+  {
+   "date": "2027-01-04",
+   "parana": [
+    391,
+    635
+   ]
+  },
+  {
+   "date": "2027-01-19",
+   "fast": 1,
+   "ekadasi": "Putrada Ekadasi"
+  },
+  {
+   "date": "2027-01-20",
+   "parana": [
+    398,
+    641
+   ]
+  },
+  {
+   "date": "2027-02-02",
+   "fast": 1,
+   "ekadasi": "Sat-tila Ekadasi"
+  },
+  {
+   "date": "2027-02-03",
+   "parana": [
+    401,
+    644
+   ]
+  },
+  {
+   "date": "2027-02-13",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-02-17",
+   "fast": 1,
+   "ekadasi": "Bhaimi Ekadasi"
+  },
+  {
+   "date": "2027-02-18",
+   "parana": [
+    402,
+    645
+   ]
+  },
+  {
+   "date": "2027-02-19",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-02-25",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-03-04",
+   "fast": 1,
+   "ekadasi": "Vijaya Ekadasi"
+  },
+  {
+   "date": "2027-03-05",
+   "parana": [
+    400,
+    445
+   ]
+  },
+  {
+   "date": "2027-03-18",
+   "fast": 1,
+   "ekadasi": "Amalaki vrata Ekadasi"
+  },
+  {
+   "date": "2027-03-19",
+   "parana": [
+    397,
+    639
+   ]
+  },
+  {
+   "date": "2027-03-22",
+   "events": [
+    "(Fast till moonrise)"
+   ]
+  },
+  {
+   "date": "2027-04-02",
+   "fast": 1,
+   "ekadasi": "Papamocani Ekadasi"
+  },
+  {
+   "date": "2027-04-03",
+   "parana": [
+    407,
+    635
+   ]
+  },
+  {
+   "date": "2027-04-15",
+   "events": [
+    "(Fast till sunset)"
+   ]
+  },
+  {
+   "date": "2027-04-17",
+   "fast": 1,
+   "ekadasi": "Kamada Ekadasi"
+  },
+  {
+   "date": "2027-04-18",
+   "parana": [
+    389,
+    631
+   ]
+  },
+  {
+   "date": "2027-05-02",
+   "fast": 1,
+   "ekadasi": "Varuthini Ekadasi"
+  },
+  {
+   "date": "2027-05-03",
+   "parana": [
+    387,
+    628
+   ]
+  },
+  {
+   "date": "2027-05-16",
+   "fast": 1,
+   "ekadasi": "Mohini Ekadasi"
+  },
+  {
+   "date": "2027-05-17",
+   "parana": [
+    387,
+    628
+   ]
+  },
+  {
+   "date": "2027-05-19",
+   "events": [
+    "(Fast till dusk)"
+   ]
+  },
+  {
+   "date": "2027-06-01",
+   "fast": 1,
+   "ekadasi": "Apara Ekadasi"
+  },
+  {
+   "date": "2027-06-02",
+   "parana": [
+    389,
+    630
+   ]
+  },
+  {
+   "date": "2027-06-14",
+   "fast": 1,
+   "ekadasi": "Pandava Nirjala Ekadasi"
+  },
+  {
+   "date": "2027-06-15",
+   "parana": [
+    391,
+    632
+   ]
+  },
+  {
+   "date": "2027-06-30",
+   "fast": 1,
+   "ekadasi": "Yogini Ekadasi"
+  },
+  {
+   "date": "2027-07-01",
+   "parana": [
+    395,
+    636
+   ]
+  },
+  {
+   "date": "2027-07-04",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-07-14",
+   "fast": 1,
+   "ekadasi": "Sayana Ekadasi"
+  },
+  {
+   "date": "2027-07-15",
+   "parana": [
+    397,
+    638
+   ]
+  },
+  {
+   "date": "2027-07-30",
+   "fast": 1,
+   "ekadasi": "Kamika Ekadasi"
+  },
+  {
+   "date": "2027-07-31",
+   "parana": [
+    397,
+    638
+   ]
+  },
+  {
+   "date": "2027-08-12",
+   "fast": 1,
+   "ekadasi": "Pavitraropana Ekadasi"
+  },
+  {
+   "date": "2027-08-13",
+   "parana": [
+    426,
+    636
+   ]
+  },
+  {
+   "date": "2027-08-17",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-08-25",
+   "events": [
+    "(Fast till midnight)"
+   ]
+  },
+  {
+   "date": "2027-08-26",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-08-28",
+   "fast": 1,
+   "ekadasi": "Annada Ekadasi"
+  },
+  {
+   "date": "2027-08-29",
+   "parana": [
+    391,
+    427
+   ]
+  },
+  {
+   "date": "2027-09-08",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-09-11",
+   "fast": 1,
+   "ekadasi": "Parsva Ekadasi"
+  },
+  {
+   "date": "2027-09-12",
+   "parana": [
+    386,
+    628
+   ]
+  },
+  {
+   "date": "2027-09-13",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-09-26",
+   "fast": 1,
+   "ekadasi": "Indira Ekadasi"
+  },
+  {
+   "date": "2027-09-27",
+   "parana": [
+    380,
+    622
+   ]
+  },
+  {
+   "date": "2027-10-11",
+   "fast": 1,
+   "ekadasi": "Pasankusa Ekadasi"
+  },
+  {
+   "date": "2027-10-12",
+   "parana": [
+    375,
+    617
+   ]
+  },
+  {
+   "date": "2027-10-25",
+   "fast": 1,
+   "ekadasi": "Rama Ekadasi"
+  },
+  {
+   "date": "2027-10-26",
+   "parana": [
+    379,
+    615
+   ]
+  },
+  {
+   "date": "2027-11-02",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-11-09",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-11-10",
+   "fast": 1,
+   "ekadasi": "Utthana Ekadasi"
+  },
+  {
+   "date": "2027-11-11",
+   "parana": [
+    371,
+    458
+   ]
+  },
+  {
+   "date": "2027-11-24",
+   "fast": 1,
+   "ekadasi": "Utpanna Ekadasi"
+  },
+  {
+   "date": "2027-11-25",
+   "parana": [
+    374,
+    502
+   ]
+  },
+  {
+   "date": "2027-12-09",
+   "fast": 1,
+   "ekadasi": "Moksada Ekadasi"
+  },
+  {
+   "date": "2027-12-10",
+   "parana": [
+    404,
+    623
+   ]
+  },
+  {
+   "date": "2027-12-17",
+   "events": [
+    "(Fast till noon)"
+   ]
+  },
+  {
+   "date": "2027-12-23",
+   "fast": 1,
+   "ekadasi": "Saphala Ekadasi"
+  },
+  {
+   "date": "2027-12-24",
+   "parana": [
+    386,
+    630
    ]
   }
  ]

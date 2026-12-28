@@ -6,6 +6,7 @@
   var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
   var WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   var now = G.today(), view = { y: now.y, m: now.m }, sel = now;
+  try { var chosen = JSON.parse(localStorage.getItem("gc_place") || "null"); if (chosen && chosen.n) document.getElementById("gc-place-n").textContent = chosen.n; } catch (e) {}   // place.js
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function label(dt) { return WD[G.weekday(dt)] + ", " + dt.d + " " + MON[dt.m - 1] + " " + dt.y; }
   function short(dt) { return WD[G.weekday(dt)].slice(0, 3) + " " + dt.d + " " + MON[dt.m - 1].slice(0, 3); }
@@ -19,7 +20,7 @@
       '<p class="gc-line">Star (naksatra): ' + esc(v.naksatra) + ' &middot; Yoga (sun-moon combination): ' + esc(v.yoga) + '</p>' +
       '<p class="gc-line">&#127749; Sunrise <b>' + G.hm(v.sunrise) + '</b> &middot; Sunset <b>' + G.hm(v.sunset) + '</b>' + (v.moonrise >= 0 ? ' &middot; Moonrise ' + G.hm(v.moonrise) : '') + '</p>';
     if (v.ekadasi && v.fast) h += '<p class="gc-fast">&#127807; Fast today: <b>' + esc(v.ekadasi) + '</b></p>';
-    else if (v.fast) h += '<p class="gc-fast">&#127807; Fasting day</p>';
+    else if (v.fast) h += '<p class="gc-fast">&#127807; ' + (v.events.join("|").match(/\((Fast till (?:noon|sunset|dusk|moonrise|midnight))/) || [0, "Fasting day"])[1] + '</p>';
     if (v.parana) h += '<p class="gc-parana">Break the fast: <b>' + G.hm(v.parana.from) + (v.parana.to >= 0 ? ' &ndash; ' + G.hm(v.parana.to) : ' onwards') + '</b></p>';
     if (v.events.length) h += '<ul class="gc-events">' + v.events.map(function (t) { return '<li>&#10048; ' + esc(t) + '</li>'; }).join("") + '</ul>';
     h += '<details class="gc-muh"><summary>Muhurtas for this day</summary><ul>' + v.muhurtas.map(function (m) {
@@ -85,7 +86,7 @@
     G.majorEvents(now, 366).then(function (ev) {
       function ymd(x) { return x.y + ("0" + x.m).slice(-2) + ("0" + x.d).slice(-2); }
       function t(s) { return String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n"); }
-      var stamp = ymd(now) + "T000000Z", out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ISKCON JUJA//Vaishnava calendar//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Vaishnava calendar (Nairobi)"];
+      var stamp = ymd(now) + "T000000Z", out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ISKCON JUJA//Vaishnava calendar//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:" + t("Vaishnava calendar (" + (G.place ? G.place.n : "Nairobi") + ")")];
       ev.forEach(function (e) {
         var alarm = e.fast || e.items.some(function (x) { return /masa begins|month begins|Kartika ends/.test(x); });
         var title = e.items.slice(0, 2).join(" / "), desc = e.items.join("\n");

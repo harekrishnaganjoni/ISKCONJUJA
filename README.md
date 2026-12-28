@@ -1,10 +1,10 @@
 # ISKCON JUJA WEBSITE: MASTER PROJECT README
 
-**Purpose of this document:** a complete, self-contained brief. Paste it into any AI chat (with the project files attached) and the AI should be able to continue the project with the same rules, decisions, and results. Last updated: 27 Dec 2026.
+**Purpose of this document:** a complete, self-contained brief. Paste it into any AI chat (with the project files attached) and the AI should be able to continue the project with the same rules, decisions, and results. Last updated: 28 Dec 2026.
 
 ---
 
-## CURRENT STATE (27 Dec 2026): read this first. Where an older section below disagrees, this section wins.
+## CURRENT STATE (28 Dec 2026): read this first. Where an older section below disagrees, this section wins.
 
 - **Hosting is Cloudflare, not Netlify** (since 29 Oct 2026). Every push to `main` of `harekrishnaganjoni/ISKCONJUJA` goes live by itself in about a minute. Anything below about dragging folders into Netlify is history.
 - **Addresses:** public site `iskconjuja.co.ke`, member portal `portal.iskconjuja.co.ke`, book files `media.iskconjuja.co.ke` (repository `iskconjuja-media`), image library `images.iskconjuja.co.ke`.
@@ -19,6 +19,8 @@
 - **After changing any `.js` or `.css` file, run `python tools/stamp_versions.py`** before publishing. It updates the `?v=...` in every page so visitors get the new file at once. (An automatic check on GitHub, `site-check.yml`, was written but is NOT installed; offer it to the owner at the end of the project.)
 - **This is a personal app, not a temple or group app (owner, 27 Dec 2026):** each member uses every feature alone and at their own pace, with their own place and settings. Admins never set or reset anything for a member's own use.
 - **In every change (owner, 27 Dec 2026):** keep search engines and accessibility in mind (keyboard, screen readers, page titles and descriptions; public addresses are written without `.html`); support the gestures people expect, such as swiping to the next verse; do not explain what is normal in every app ("tap to open").
+- **App guide (owner, 28 Dec 2026):** `tour.js` walks new members through the real pages. After EVERY change to a member page, read its STEPS and update them. `stamp_versions.py` stops if a step points at something that is gone.
+- **The daily excerpt of Sri Namamrta is part of the temple program** (Songs & Prayers, after Siksastakam), not of the Books page (owner, 28 Dec 2026).
 - **Backups:** Admin > Overview > Download a backup (`backup.js`), monthly and before big changes. A new database table must be added to its TABLES list. To put rows back: `python tools/restore_backup.py <backup file> <table names>`, then run the SQL files it makes in Supabase. Backups hold members' details: never put one in this folder.
 
 ---

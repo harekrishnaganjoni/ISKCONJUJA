@@ -210,6 +210,69 @@
   var isAdmin = false;
   function editLink(label) { return isAdmin ? ' <a class="sb-edit" href="admin.html#content" data-edit="program">&#9998; ' + label + "</a>" : ""; }
   function noWhy(p) { return isAdmin && !/^>/m.test(String(p.details || "")) && !/^[^>#@|\-\n][^\n]{120,}/m.test(String(p.details || "")) ? '<p class="sb-nowhy">Admin note: this block has no explanation yet. Use Edit to add one (quote the source).</p>' : ""; }
+  // ---- The daily excerpt of Sri Namamrta: part of the temple program, after Siksastakam. One excerpt a day, in the order of the book (books/sri-namamrta/daily.json, made by tools/convert_namamrta.py).
+  // Each reader has their own place: n = how many excerpts are read, d = the day the last one was read, t = when this was saved. It moves on only after "Done", so a skipped day loses nothing.
+  // The place is kept in this browser and in the reader's own account (user_metadata.reading), so it follows them to their other devices. The newest one counts.
+  var DAILY = "sri-namamrta", DAYBOX = '<div class="sb-day"></div>', dayUid = "", dayPl = null, dayFiles = {};
+  function flat(s) { return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
+  function isNam(s) { return /namamrta/i.test(flat(s)); }
+  function dayLoad(path, ver) {
+    if (dayFiles[path]) return dayFiles[path];
+    var p = window.ISKCON_BOOKLOADER ? Promise.resolve(window.ISKCON_BOOKLOADER(path, ver)) : fetch((window.ISKCON_MEDIA_BOOKS || "https://media.iskconjuja.co.ke/books/") + path + (ver ? "?v=" + encodeURIComponent(ver) : "")).then(function (r) { if (!r.ok) throw new Error(path + " " + r.status); return r.json(); });
+    dayFiles[path] = p; p.catch(function () { delete dayFiles[path]; }); return p;
+  }
+  function localDay() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function goodPlace(x) { return x && x.n >= 0 && x.t > 0 ? { n: Math.floor(+x.n), d: String(x.d || ""), t: +x.t } : null; }
+  function dayLocal(v) {
+    try { if (v) localStorage.setItem("bk_day_" + dayUid, JSON.stringify(v)); return goodPlace(JSON.parse(localStorage.getItem("bk_day_" + dayUid) || "null")); } catch (e) { return null; }
+  }
+  function dayCloud(v) { var o = {}; o[DAILY] = v; return D.client.auth.updateUser({ data: { reading: o } }).then(function (r) { if (r.error) throw r.error; }); }
+  function dayPlace() {
+    return D.client.auth.getSession().then(function (s) {
+      dayUid = (s.data && s.data.session && s.data.session.user.id) || "";
+      return D.client.auth.getUser();
+    }).then(function (r) { if (r.error || !r.data.user) throw r.error; return goodPlace(((r.data.user.user_metadata || {}).reading || {})[DAILY]) || { n: 0, d: "", t: 0 }; }).then(function (c) {
+      var l = dayLocal();
+      if (l && l.t > c.t) { dayCloud(l).catch(function () {}); return l; }   // read while offline: send it now
+      if (c.t) dayLocal(c);
+      return c;
+    }, function () { return dayLocal() || dayPl || { n: 0, d: "", t: 0 }; }).then(function (x) { return (dayPl = dayPl && dayPl.t > x.t ? dayPl : x); });
+  }
+  function dayFill(box) {
+    if (box.getAttribute("data-day") === localDay()) return;
+    box.setAttribute("data-day", localDay()); box.innerHTML = '<p class="sb-empty">Loading...</p>';
+    dayLoad("index.json").then(function (ix) {
+      var book = ((ix && ix.books) || []).filter(function (b) { return b.slug === DAILY; })[0]; if (!book) throw new Error("no book");
+      return Promise.all([dayLoad(DAILY + "/daily.json", book.v), dayLoad(DAILY + "/book.json", book.v), dayPlace()]).then(function (r) {
+        var days = r[0].days, n = days.length, pl = r[2], done = pl.d === localDay() && pl.n > 0, i = (done ? pl.n - 1 : pl.n) % n, d = days[i], sec = r[1].sections[d[0]];
+        return dayLoad(DAILY + "/" + sec.file, book.v).then(function (rows) {
+          function P(s) { return "<p>" + T(s).replace(/\n\s*\n/g, "</p><p>").replace(/\n/g, "<br>") + "</p>"; }
+          var it = rows[d[1]], h = "";
+          d[6].forEach(function (k) { var x = rows[k]; if (x.heading) h += "<h3>" + T(x.heading) + "</h3>"; if (x.body) h += '<div class="sb-day-open">' + P(x.body) + "</div>"; });
+          if (it.heading) h += "<h3>" + T(it.heading) + "</h3>";
+          h += P((it.body || "").split("\n\n").slice(d[2], d[3] + 1).join("\n\n"));
+          var ok = '<strong class="sb-day-ok" role="status">&#10003; Read today</strong>';
+          box.innerHTML = '<p class="sb-day-src">' + T(sec.name) + (d[5] > 1 ? " (" + d[4] + " of " + d[5] + ")" : "") + "</p>" + h + '<p class="sb-day-act">' + (done ? ok : '<button type="button" class="sb-pbtn">Done</button>') + "</p>";
+          var b = box.querySelector("button");
+          if (b) b.addEventListener("click", function () {
+            dayPl = { n: i + 1, d: localDay(), t: Date.now() }; dayLocal(dayPl); b.outerHTML = ok;
+            dayCloud(dayPl).catch(function () {});   // without internet the place is safe in this browser and is sent later
+          });
+        });
+      });
+    }).catch(function () { box.removeAttribute("data-day"); box.innerHTML = '<p class="sb-empty">This could not be loaded right now. Please try again later.</p>'; });
+  }
+  list.addEventListener("toggle", function (e) {
+    if (!e.target.open || !e.target.classList || !e.target.classList.contains("sb-sec")) return;
+    var b = e.target.querySelector(".sb-day"); if (b) dayFill(b);
+  }, true);
+  var goDay = location.hash === "#namamrta";   // old links to the reading open it here
+  function openDay() {
+    var b = goDay && list.querySelector(".sb-day"); if (!b) return; goDay = false;
+    for (var d = b.closest("details"); d; d = d.parentNode.closest("details")) d.open = true;
+    b.closest(".sb-sec").scrollIntoView({ block: "center" });
+  }
+
   function detailsHtml(p) {
     var t = String(p.details || "").replace(/\r/g, "").trim(); if (!t && !p.image_url) return "";
     var ls = t.split("\n"), title = "More details";
@@ -224,8 +287,9 @@
     parts.push(cur);
     parts.forEach(function (x) {
       if (x.head === null) h += blockHtml(x.lines);
-      else h += '<details class="sb-sub sb-sec"' + "" + "><summary>" + T(x.head) + "</summary>" + blockHtml(x.lines) + (/Sri Namamrta/i.test(x.head) ? '<p class="sb-edit"><a href="books.html#daily">Today\'s reading</a></p>' : "") + "</details>";
+      else h += '<details class="sb-sub sb-sec"' + "" + "><summary>" + T(x.head) + "</summary>" + blockHtml(x.lines) + (isNam(x.head) ? DAYBOX : "") + "</details>";
     });
+    if (/siksastaka|sikshashtaka/i.test(flat(p.title)) && !parts.some(function (x) { return isNam(x.head); })) h += '<details class="sb-sub sb-sec"><summary>Sri Namamrta</summary>' + DAYBOX + "</details>";
     return '<details class="sb-sub sb-det" open><summary>' + T(title) + "</summary>" + h + "</details>";
   }
   function ordered() { return window.PROGORDER ? window.PROGORDER(program) : program; }
@@ -350,11 +414,13 @@
   function paint() {
     var was = [].map.call(list.querySelectorAll("details.sb-card[open]"), function (d) { return d.getAttribute("data-id"); });
     var blocks = [].map.call(list.querySelectorAll("details.sb-block[open]"), function (d) { return d.id; });
+    var dayOpen = !!list.querySelector(".sb-sec[open] .sb-day");   // the reading stays open when the page is drawn again
     list.style.setProperty("--sb", pref.size + "px");
     if (side) { var sh = sideHtml(); side.innerHTML = sh ? '<details class="sb-sidebox" open><summary>Jump to</summary>' + sh + "</details>" : ""; side.hidden = !sh; var sd = side.querySelector("details"); if (sd && window.innerWidth < 1000) sd.open = false; }
     list.innerHTML = q.trim() ? viewSearch(q) : tab === "program" ? viewProgram() : tab === "temple" ? viewTemple() : viewAuthor();
     was.forEach(function (id) { var d = list.querySelector('details.sb-card[data-id="' + id + '"]'); if (d) d.open = true; });
     blocks.forEach(function (id) { var d = document.getElementById(id); if (d) d.open = true; });
+    var db = dayOpen && list.querySelector(".sb-day"); if (db) db.closest(".sb-sec").open = true;
     [].forEach.call(list.querySelectorAll("details.sb-card[open]"), fillCard);
   }
   list.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("sb-card") && e.target.open) fillCard(e.target); }, true);
@@ -389,6 +455,7 @@
     if (!program.length && tab === "program") { tab = "temple"; [].forEach.call(document.getElementById("sb-tabs").children, function (c) { c.classList.toggle("on", c.getAttribute("data-t") === "temple"); }); }
     shown = true; paint(); bar();
     if (viewEl) openView(viewId, false);
+    openDay();
   }
   // the words arrived after the titles: fill in what is open, without closing anything the reader opened
   function fillWords() {

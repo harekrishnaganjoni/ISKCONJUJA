@@ -1,4 +1,4 @@
-// MEMBER PORTAL (every portal page): today's Vaishnava date strip, milestone greetings (birthday, initiation, ...) and the "add your birth date" nudge.
+// MEMBER PORTAL (every portal page): today's Vaishnava date strip, milestone greetings (birthday, initiation, ...).
 // Uses gcal.js (calendar) and the member's own private rows in member_details / member_milestones. Works offline from a saved copy.
 (function () {
   "use strict";
@@ -29,7 +29,6 @@
         var live = !q[0].error && !q[1].error, mine = live ? { name: (q[0].data && q[0].data.full_name) || "", items: q[1].data || [], dw: !!(q[0].data && q[0].data.digest_weekly), dm: !!(q[0].data && q[0].data.digest_monthly) } : cached;
         if (live) set(key, JSON.stringify(mine));
         if (!mine) return;
-        if (live && !mine.items.some(function (m) { return m.kind === "birthday"; })) nudge(uid);
         greet(G, D, mine, now); digest(G, mine, now);
       }, function () { if (cached) { greet(G, D, cached, now); digest(G, cached, now); } }); });
     });
@@ -64,14 +63,6 @@
         (v.parana ? ' &middot; <span class="gc-strip-fast">Break fast ' + G.hm(v.parana.from) + (v.parana.to >= 0 ? '&ndash;' + G.hm(v.parana.to) : '+') + '</span>' : '') + '</span>';
       if (slot) slot.appendChild(a); else mount(a);
     }).catch(function () {});
-  }
-  function nudge(uid) {
-    if (get("gc_asked_" + uid)) return;          // asked once on this device, never again: the Profile page is where dates live
-    set("gc_asked_" + uid, "1");
-    var b = document.createElement("div"); b.className = "gc-banner";
-    b.innerHTML = '<span>&#127802; Welcome! If you would like Vaishnava birthday greetings, you can add your dates any time in <a href="profile.html">Profile</a>.</span><button type="button" aria-label="Close">&times;</button>';
-    b.querySelector("button").addEventListener("click", function () { b.remove(); });
-    mount(b);
   }
   // Optional weekly / monthly summary of major events, shown the first time the app is opened in a new week (Monday) or month.
   var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

@@ -23,7 +23,22 @@ def version(name):
         return hashlib.sha1(f.read().replace(b'\r\n', b'\n')).hexdigest()[:8]
 
 
+def guide():
+    """The app guide (tour.js) points at things on the member pages: stop if one of them is gone, so the guide is updated with the change."""
+    path = os.path.join(ROOT, 'tour.js')
+    if not os.path.exists(path):
+        return
+    for page, quote, target in re.findall(r'\{ p: "([^"]+)", s: (["\'])(.*?)\2,', read(path)):
+        html = read(os.path.join(ROOT, page))
+        text = html + ''.join(read(os.path.join(ROOT, n)) for n in re.findall(r'src="/?([\w-]+\.js)', html))
+        parts = [r'(?<![\w-])' + re.escape(n) + r'(?![\w-])' for n in re.findall(r'[#.]([\w-]+)', re.sub(r'\[[^\]]*\]', '', target))]
+        parts += [re.escape('%s="%s"' % x) for x in re.findall(r'\[([\w-]+)="([^"]*)"\]', target)]
+        if not all(re.search(p, text) for p in parts):
+            sys.exit('App guide: a step points at %s on %s, which is not there any more. Update STEPS in tour.js.' % (target, page))
+
+
 def main():
+    guide()
     check, changed, used, plain = '--check' in sys.argv, [], set(), set()
 
     def save(path, old, new):

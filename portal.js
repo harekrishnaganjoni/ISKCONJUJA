@@ -52,6 +52,7 @@
       '<div class="ph-me-menu" id="ph-me-menu" hidden>' +
         '<a href="profile.html"' + on("profile.html") + '>&#128100; My profile</a>' +
         '<a href="admin.html" data-admin-nav hidden>&#128274; Admin portal</a>' +
+        '<a href="#" id="ph-me-tour" role="button">&#10024; App guide</a>' +
         '<span id="ph-me-install"></span>' +
         '<a href="#" class="sign-out-trigger">&#128682; Sign out</a>' +
       '</div></div>';
@@ -100,6 +101,23 @@
     window.addEventListener("load", function () {
       function add(src) { return new Promise(function (ok) { var x = document.createElement("script"); x.src = src; x.onload = x.onerror = ok; document.body.appendChild(x); }); }
       (window.ISKCON_GCAL ? Promise.resolve() : add("gcal.js")).then(function () { return add("birthday.js"); });
+    });
+  }
+
+  // The optional first-use tour (tour.js) is loaded only when needed: offered once on the dashboard, carried on from page to page, or opened from the profile menu.
+  if (page !== "devotees.html" && page !== "register.html" && !isAdminPage) {
+    var tour = function (then) {
+      if (window.ISKCON_TOUR) { then(); return; }
+      var x = document.createElement("script"); x.src = "tour.js"; x.onload = then; document.body.appendChild(x);
+    };
+    window.addEventListener("load", function () {
+      var run = null, asked = null, embed0 = /[?&]embed=1/.test(location.search);
+      try { run = sessionStorage.getItem("iskcon_tour_step"); asked = localStorage.getItem("iskcon_tour"); } catch (e) { return; }
+      if (!embed0 && (run !== null || (page === "dashboard.html" && !asked))) tour(function () { window.ISKCON_TOUR.check(); });
+    });
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest("#ph-me-tour")) return;
+      e.preventDefault(); tour(function () { window.ISKCON_TOUR.start(document.getElementById("ph-me-btn")); });
     });
   }
 

@@ -10,10 +10,10 @@
   var onPortal = !!H.portalLive && host === H.portalHost;
   var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
   if (standalone) return;
+  var CHOOSE = "offline.html";   // the page of the installation where a member chooses what to keep on the device
   var ua = navigator.userAgent || "";
   var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  var deferred = null;
-  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; });
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.ISKCON_PROMPT = e; });
   window.addEventListener("appinstalled", function () { document.querySelectorAll("[data-install-app]").forEach(function (n) { n.hidden = true; }); });
 
   function steps() {
@@ -34,9 +34,15 @@
   function onTap(e) {
     if (!onPortal) return; // on the public site the button is a plain link to the portal
     e.preventDefault();
-    if (deferred) { deferred.prompt(); deferred.userChoice.then(function () { deferred = null; }); }
+    if (!isIOS && window.caches && "serviceWorker" in navigator) location.href = CHOOSE;   // iPhone: the installed app asks it when it is first opened, because it does not share what Safari has saved
     else steps();
   }
+  // Used by offline.js. Answers "accepted", "dismissed", or "steps" when this browser has no install question of its own.
+  window.ISKCON_INSTALL = function () {
+    var p = window.ISKCON_PROMPT; if (!p) { steps(); return Promise.resolve("steps"); }
+    window.ISKCON_PROMPT = null; p.prompt();
+    return p.userChoice.then(function (c) { return c.outcome; }, function () { return "steps"; });
+  };
 
   function make(cls, tag) {
     var a = document.createElement(tag || "a");
@@ -57,7 +63,7 @@
     if (onPortal && me && !me.querySelector("[data-install-app]")) me.appendChild(make("ph-install"));
     var pf = document.querySelector(".ph-foot");
     if (onPortal && pf && !pf.querySelector("[data-install-app]")) { var row = document.createElement("p"); row.className = "pf-row"; row.appendChild(make("ph-install ph-install-foot")); pf.appendChild(row); }
-    if (onPortal && /[?&]install=1/.test(location.search)) { setTimeout(function () { if (deferred) { var b = document.querySelector("[data-install-app]"); if (b) b.classList.add("pulse"); } else if (isIOS || /Android/.test(ua)) steps(); }, 600); }
+    if (onPortal && /[?&]install=1/.test(location.search)) { setTimeout(function () { if (isIOS) steps(); else if (window.ISKCON_CURRENT_ROLE) location.replace(CHOOSE); }, 600); }
   }
   if (document.readyState === "complete") setTimeout(mount, 0); else window.addEventListener("load", function () { setTimeout(mount, 50); });
 })();

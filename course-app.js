@@ -68,12 +68,34 @@
   }
   function minutes(n) { return n ? n + " min" : ""; }
 
+  // ---------- the questions asked to the database (also used by saveAll, so the saved answers are the same ones) ----------
+  function listCourses() {
+    return db.from("courses").select("id,title,subtitle,description,cover_image_url,category,level,estimated_minutes,visibility,order_index,accent_color")
+      .order("order_index", { ascending: true }).order("title", { ascending: true });
+  }
+  function getLesson(id) { return db.from("course_lessons").select("id,title,est_minutes,module_id,course_modules(id,title,course_id)").eq("id", id).maybeSingle(); }
+  function getBlocks(id) { return db.from("course_blocks").select("id,type,content,order_index,published").eq("lesson_id", id).order("order_index", { ascending: true }); }
+  // Offline use (offline.js): reads every course and lesson once, so data.js keeps them on the device.
+  function saveAll() {
+    function each(l, fn) { return l.reduce(function (p, x) { return p.then(function () { return fn(x); }); }, Promise.resolve()); }
+    return listCourses().then(function (r) {
+      if (r.error) throw r.error;
+      return each(r.data, function (c) {
+        return loadCourse(c.id).then(function (d) {
+          if (!d) return;
+          var ls = flatLessons(d.modules).map(function (l) { return l.id; });
+          return getProgress(ls).then(function () { return each(ls, function (id) { return Promise.all([getLesson(id), getBlocks(id)]); }); });
+        });
+      });
+    });
+  }
+  window.ISKCON_COURSES = { saveAll: saveAll };
+
   // ---------- catalogue ----------
   function renderCatalogue() {
     setTitle("");
     loading();
-    db.from("courses").select("id,title,subtitle,description,cover_image_url,category,level,estimated_minutes,visibility,order_index,accent_color")
-      .order("order_index", { ascending: true }).order("title", { ascending: true }).then(function (r) {
+    listCourses().then(function (r) {
         if (r.error) return fail("We could not load the courses. Please try again.");
         var w = shell();
         w.appendChild(el("div", "cr-eyebrow", "Learn"));
@@ -114,7 +136,7 @@
     return getSaver().then(function (c) {
       if (!c || !lessonIds.length) return {};
       return c.from("course_lesson_progress").select("lesson_id,status").in("lesson_id", lessonIds).then(function (r) {
-        var m = {}; (r.data || []).forEach(function (p) { m[p.lesson_id] = p.status; }); return m;
+        var m = {}; (r.data || []).forEach(function (p) { m[p.lesson_id] = p.status; }); later().forEach(function (id) { m[id] = "complete"; }); return m;
       });
     });
   }
@@ -277,11 +299,11 @@
   // ---------- lesson player ----------
   function renderLesson(id) {
     loading();
-    db.from("course_lessons").select("id,title,est_minutes,module_id,course_modules(id,title,course_id)").eq("id", id).maybeSingle().then(function (lr) {
+    getLesson(id).then(function (lr) {
       var lesson = lr.data; if (!lesson) return fail("This lesson is not available.");
       var courseId = lesson.course_modules.course_id;
       return Promise.all([
-        db.from("course_blocks").select("id,type,content,order_index,published").eq("lesson_id", id).order("order_index", { ascending: true }),
+        getBlocks(id),
         loadCourse(courseId)
       ]).then(function (res) {
         var blocks = vis(res[0].data), d = res[1];
@@ -312,21 +334,30 @@
       });
     }).catch(function () { fail("We could not load this lesson."); });
   }
+  // lessons finished without internet are kept here and sent when there is internet again
+  function later(l) { try { if (l) localStorage.setItem("cr_done_later", JSON.stringify(l)); return JSON.parse(localStorage.getItem("cr_done_later") || "[]") || []; } catch (e) { return []; } }
   function markDone(lessonId) {
-    getSaver().then(function (c) {
+    var l = later(); if (l.indexOf(lessonId) < 0) { l.push(lessonId); later(l); }
+    return sendDone();
+  }
+  function sendDone() {
+    var l = later(); if (!l.length) return Promise.resolve();
+    return getSaver().then(function (c) {
       if (!c) return;
-      c.auth.getUser().then(function (u) {
-        if (!u.data || !u.data.user) return;
-        c.from("course_lesson_progress").upsert({ user_id: u.data.user.id, lesson_id: lessonId, status: "complete", completed_at: new Date().toISOString(), updated_at: new Date().toISOString() }, { onConflict: "user_id,lesson_id" });
+      return c.auth.getSession().then(function (u) {
+        var user = u.data && u.data.session && u.data.session.user; if (!user) return;
+        var now = new Date().toISOString();
+        return c.from("course_lesson_progress").upsert(l.map(function (id) { return { user_id: user.id, lesson_id: id, status: "complete", completed_at: now, updated_at: now }; }), { onConflict: "user_id,lesson_id" })
+          .then(function (r) { if (!r.error || r.error.code) later(later().filter(function (id) { return l.indexOf(id) < 0; })); });   // an error with a code = the database refused it: do not keep asking
       });
-    });
+    }).catch(function () {});
   }
 
   // ---------- quiz ----------
   function renderQuiz(id) {
     loading();
     db.rpc("course_quiz_for_learner", { p_quiz: id }).then(function (r) {
-      var q = r.data; if (r.error || !q) return fail("This quiz is not available.");
+      var q = r.data; if (r.error || !q) return fail(navigator.onLine === false ? "Quizzes need the internet." : "This quiz is not available.");
       var qs = q.questions.filter(function (x) { return ["multiple_choice", "true_false", "multi_select", "audio_choice"].indexOf(x.type) >= 0; });
       if (!qs.length) return fail("This quiz has no questions yet.");
       if (q.shuffle_questions) qs = shuffle(qs);
@@ -392,5 +423,7 @@
     else renderCatalogue();
   }
   window.addEventListener("hashchange", route);
+  window.addEventListener("online", sendDone);
+  if (db) sendDone();
   route();
 })();

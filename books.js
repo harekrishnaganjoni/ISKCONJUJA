@@ -31,7 +31,7 @@
   $("bk-minus").addEventListener("click", function () { pref.size = Math.max(15, pref.size - 2); save(); applyView(); });
   $("bk-plus").addEventListener("click", function () { pref.size = Math.min(40, pref.size + 2); save(); applyView(); });
   $("bk-tronly").addEventListener("click", function () { pref.tronly = !pref.tronly; save(); route(); });
-  function fail() { body.innerHTML = '<p class="sb-empty">This could not be loaded right now. Please try again later.</p>'; }
+  function fail() { body.innerHTML = navigator.onLine === false ? '<p class="sb-empty">No internet. This book is not saved on this device.</p>' : '<p class="sb-empty">This could not be loaded right now. Please try again later.</p>'; }
 
   // ---- Book files live on the media site (not in the database), so the portal stays fast.
   // One loader for everything: the future offline app can replace window.ISKCON_BOOKLOADER to read from the phone instead.
@@ -318,18 +318,32 @@
   function localNotes() { try { return JSON.parse(localStorage.getItem(LK) || "[]") || []; } catch (e) { return []; } }
   function putLocal(a) { try { localStorage.setItem(LK, JSON.stringify(a)); } catch (e) {} }
   function nCols(n, noHl) { var o = { book_slug: n.book_slug, book_title: n.book_title, section_idx: n.section_idx, section_name: n.section_name, item_idx: n.item_idx, ref: n.ref, snip: n.snip, quote: n.quote, note: n.note }; if (!noHl) o.hl = n.hl || []; return o; }
+  // changes made without internet to notes that are already in the account: { id: changes, or null when deleted }. Sent at the next loading with internet.
+  var EK = "bk_notes_edits";
+  function edits(v) { try { if (v) localStorage.setItem(EK, JSON.stringify(v)); return JSON.parse(localStorage.getItem(EK) || "{}") || {}; } catch (e) { return {}; } }
+  function editLater(id, up) { var e = edits(); if (up && e[id]) { for (var k in up) e[id][k] = up[k]; } else e[id] = up; edits(e); }
+  function sendEdits() {
+    var e = edits(), ids = Object.keys(e); if (!sb || !ids.length || navigator.onLine === false) return Promise.resolve();
+    return Promise.all(ids.map(function (id) {
+      var t = sb.from("book_notes"); return (e[id] ? t.update(e[id]).eq("id", id) : t.delete().eq("id", id)).then(function (r) { if (!r.error) { var n = edits(); if (JSON.stringify(n[id]) === JSON.stringify(e[id])) { delete n[id]; edits(n); } } });
+    })).catch(function () {});
+  }
+  window.addEventListener("online", sendEdits);
+  function withEdits(rows) {
+    var e = edits(); return rows.filter(function (n) { return e[n.id] !== null; }).map(function (n) { if (e[n.id]) for (var k in e[n.id]) n[k] = e[n.id][k]; return n; });
+  }
   function nLoad(force) {
     if (nLoaded && !force) return nLoaded;
-    nLoaded = (sb ? sb.from("book_notes").select("*").order("created_at", { ascending: false }).limit(2000) : Promise.reject(new Error("off"))).then(function (r) {
+    nLoaded = sendEdits().then(function () { return sb ? sb.from("book_notes").select("*").order("created_at", { ascending: false }).limit(2000) : Promise.reject(new Error("off")); }).then(function (r) {
       if (r.error) throw r.error; cloud = true; var pend = localNotes();
-      if (pend.length) { return sb.from("book_notes").insert(pend.map(function (n) { return nCols(n); })).then(function (q) { if (!q.error) { putLocal([]); return sb.from("book_notes").select("*").order("created_at", { ascending: false }).limit(2000); } return r; }); }
+      if (pend.length) { return sb.from("book_notes").insert(pend.map(function (n) { return nCols(n); })).then(function (q) { if (!q.error) { putLocal([]); return sb.from("book_notes").select("*").order("created_at", { ascending: false }).limit(2000); } return { data: pend.concat(r.data || []) }; }); }
       return r;
-    }).then(function (r) { notes = (r && r.data) || []; return notes; }, function () { cloud = false; notes = localNotes().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }); return notes; });
+    }).then(function (r) { notes = withEdits((r && r.data) || []); return notes; }, function () { cloud = false; notes = localNotes().sort(function (a, b) { return a.created_at < b.created_at ? 1 : -1; }); return notes; });
     return nLoaded;
   }
   function nAdd(n) {
     return nLoad().then(function () {
-      if (cloud) return sb.from("book_notes").insert(nCols(n)).select().single().then(function (r) { if (r.error) return sb.from("book_notes").insert(nCols(n, true)).select().single().then(function (r2) { if (r2.error) throw r2.error; r2.data.hl = n.hl || []; notes.unshift(r2.data); return r2.data; }); notes.unshift(r.data); return r.data; }, function () { cloud = false; return addLocal(); });
+      if (cloud) return sb.from("book_notes").insert(nCols(n)).select().single().then(function (r) { if (r.error) return sb.from("book_notes").insert(nCols(n, true)).select().single().then(function (r2) { if (r2.error) { if (navigator.onLine === false || !r2.error.code) return addLocal(); throw r2.error; } r2.data.hl = n.hl || []; notes.unshift(r2.data); return r2.data; }); notes.unshift(r.data); return r.data; }, function () { cloud = false; return addLocal(); });
       return addLocal();
       function addLocal() { n.id = "l-" + Date.now() + "-" + Math.floor(Math.random() * 1e6); n.created_at = new Date().toISOString(); n.updated_at = n.created_at; var a = localNotes(); a.push(n); putLocal(a); notes.unshift(n); return n; }
     });
@@ -340,12 +354,12 @@
     if (patch.hl) n.quote = (patch.hl[0] && patch.hl[0].t) || "";
     if (String(id).indexOf("l-") === 0) { var a = localNotes(); a.forEach(function (x) { if (x.id === id) { for (var k in patch) x[k] = patch[k]; x.quote = n.quote; x.updated_at = n.updated_at; } }); putLocal(a); return Promise.resolve(); }
     var up = { updated_at: n.updated_at }; for (var q in patch) up[q] = patch[q]; if (patch.hl) up.quote = n.quote;
-    return sb.from("book_notes").update(up).eq("id", id).then(function (r) { if (r.error && up.hl) { delete up.hl; return sb.from("book_notes").update(up).eq("id", id); } }).then(function () {});
+    return sb.from("book_notes").update(up).eq("id", id).then(function (r) { if (r.error && up.hl) { delete up.hl; return sb.from("book_notes").update(up).eq("id", id); } return r; }).then(function (r) { if (r && r.error && !r.error.code) editLater(id, up); }, function () { editLater(id, up); });
   }
   function nDelete(id) {
     notes = notes.filter(function (x) { return x.id !== id; });
     if (String(id).indexOf("l-") === 0) { putLocal(localNotes().filter(function (x) { return x.id !== id; })); return Promise.resolve(); }
-    return sb.from("book_notes").delete().eq("id", id).then(function () {});
+    return sb.from("book_notes").delete().eq("id", id).then(function (r) { if (r.error && !r.error.code) editLater(id, null); }, function () { editLater(id, null); });
   }
   function noteById(id) { return notes.filter(function (x) { return x.id === id; })[0]; }
   function fmtDate(iso) { try { return new Date(iso).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; } }

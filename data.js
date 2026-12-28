@@ -9,7 +9,51 @@
   "use strict";
 
   var READY = !!(window.SUPABASE_URL && window.SUPABASE_ANON_KEY && window.supabase);
-  var client = READY ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY) : null;
+
+  // ---------- WITHOUT INTERNET (member portal only) ----------
+  // The sign-in is kept in this browser. Without internet it cannot be renewed, but the member is still the same person: the saved one is used to show the saved pages.
+  var TOKEN = "sb-" + String(window.SUPABASE_URL || "").replace(/^https?:\/\//, "").split(".")[0] + "-auth-token";
+  function savedSession() {
+    if (!window.ISKCON_IN_PORTAL) return null;
+    try { var s = JSON.parse(localStorage.getItem(TOKEN) || "null"); return s && s.user && s.access_token ? s : null; } catch (e) { return null; }
+  }
+  // Members who chose the app for offline use (offline.html): what they read from the database is also kept on their device, and used when there is no internet.
+  // It is kept per person and removed on signing out. Nothing is kept on the admin pages.
+  function keepFetch(url, opt) {
+    var on = false, m = String((opt && opt.method) || "GET").toUpperCase(), u = String((url && url.url) || url);
+    try { on = !!localStorage.getItem("off_app"); } catch (e) {}
+    var read = on && window.ISKCON_IN_PORTAL && window.caches && !/^(admin|course-editor)/.test(window.ISKCON_PAGE || "") && ((m === "GET" && /\/rest\/v1\//.test(u)) || /\/rest\/v1\/rpc\/get_\w+_quote/.test(u));
+    var s = read && savedSession(); if (!s) return fetch(url, opt);
+    var acc = ""; try { acc = new Headers(opt.headers).get("Accept") || ""; } catch (e) {}
+    var store = "offline-data-" + s.user.id, key = u + (u.indexOf("?") < 0 ? "?" : "&") + "_as=" + encodeURIComponent(acc);
+    window.ISKCON_BUSY = (window.ISKCON_BUSY || 0) + 1;
+    function end() { window.ISKCON_BUSY--; }
+    var p = fetch(url, opt).then(function (r) {
+      if (!r.ok) { if (r.status >= 500) window.ISKCON_FAILED = 1; return r; }
+      var c = r.clone(); return caches.open(store).then(function (ca) { return ca.put(key, c); }).then(function () { return r; }, function () { return r; });
+    }, function (e) {
+      window.ISKCON_FAILED = 1;
+      return caches.open(store).then(function (ca) { return ca.match(key); }).then(function (r) { if (r) return r; throw e; });
+    });
+    p.then(end, end); return p;
+  }
+  var client = READY ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY, window.ISKCON_IN_PORTAL ? { global: { fetch: keepFetch } } : undefined) : null;
+  if (client && window.ISKCON_IN_PORTAL) {
+    var askSession = client.auth.getSession.bind(client.auth), askUser = client.auth.getUser.bind(client.auth);
+    // "online" only means that the phone is connected to something, so the site itself is asked
+    var reach = function () {
+      if (navigator.onLine === false) return Promise.resolve(false);
+      return new Promise(function (ok) { setTimeout(function () { ok(false); }, 8000); fetch("/robots.txt", { method: "HEAD", cache: "no-store" }).then(function () { ok(true); }, function () { ok(false); }); });
+    };
+    var orSaved = function (ask, make) {
+      var s = savedSession(); if (!s) return ask();
+      function saved() { var x = savedSession(); return x ? { data: make(x), error: null } : null; }     // still kept = it was not ended, only not renewed
+      function go() { return ask().then(function (r) { var d = r.data || {}; return d.session || d.user ? r : (!r.error || !r.error.status || r.error.status >= 500 ? saved() : null) || r; }); }
+      return s.expires_at * 1000 > Date.now() + 90000 ? go() : reach().then(function (yes) { return yes ? go() : saved() || go(); });
+    };
+    client.auth.getSession = function () { return orSaved(askSession, function (s) { return { session: s }; }); };
+    client.auth.getUser = function (jwt) { return jwt ? askUser(jwt) : orSaved(askUser, function (s) { return { user: s.user }; }); };
+  }
 
   // Public pages show the plain, familiar spellings (Krishna, Prabhupada); the member portal keeps the text as written.
   function pub(t) { return (!window.ISKCON_IN_PORTAL && window.PLAIN) ? PLAIN(t) : t; }
@@ -232,6 +276,7 @@
   function signOut() {
     if (!READY) return Promise.resolve();
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf("iskcon_role_") === 0 || k.indexOf("sb_cache") === 0) localStorage.removeItem(k); }); } catch (e) {}
+    try { caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf("offline-data") === 0) caches.delete(k); }); }).catch(function () {}); localStorage.removeItem("off_app_at"); } catch (e) {}
     return client.auth.signOut();
   }
   // Register: the details and answers travel with the sign-up (the database saves them safely; see supabase/member_onboarding.sql).
@@ -246,6 +291,10 @@
       var session = r.data && r.data.session;
       if (!session) return { session: null, role: null };
       return client.from("profiles").select("role,approval,reject_reason").eq("id", session.user.id).single().then(function (p) {
+        if (p.error && p.error.code !== "PGRST116") {   // the database could not be reached: use what was known about this member (the database itself still decides what they may read)
+          var role = null, ap = null; try { role = localStorage.getItem("iskcon_role_" + session.user.id); ap = localStorage.getItem("iskcon_appr_" + session.user.id); } catch (e) {}
+          if (role) return { session: session, role: role, approval: ap === "rejected" ? "pending" : ap || "approved", reject_reason: null };
+        }
         return { session: session, role: p.data ? p.data.role : "pending", approval: p.data ? (p.data.approval || "approved") : "approved", reject_reason: p.data ? p.data.reject_reason : null };
       });
     });

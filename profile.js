@@ -2,6 +2,8 @@
 // Each date is converted to its Vaishnava (Gaurabda) date and tracked every year. Private to the member (database rule).
 (function () {
   "use strict";
+  // what is installed on this device can be changed here (offline.html); shown only when something is
+  try { var inst = document.getElementById("pf-installed"); if (inst && localStorage.getItem("off_want")) inst.hidden = false; else if (inst && ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true)) inst.hidden = false; } catch (e) {}
   var D = window.ISKCON_DATA, G = window.ISKCON_GCAL, root = document.getElementById("pf");
   if (!root || !G) return;
   if (!D || !D.READY) { root.innerHTML = '<p class="board-note">This page is not available right now.</p>'; return; }

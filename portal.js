@@ -105,7 +105,7 @@
   }
 
   // The optional first-use tour (tour.js) is loaded only when needed: offered once on the dashboard, carried on from page to page, or opened from the profile menu.
-  if (page !== "devotees.html" && page !== "register.html" && !isAdminPage) {
+  if (page !== "devotees.html" && page !== "register.html" && !isAdminPage && window.top === window.self) {
     var tour = function (then) {
       if (window.ISKCON_TOUR) { then(); return; }
       var x = document.createElement("script"); x.src = "tour.js"; x.onload = then; document.body.appendChild(x);
@@ -123,9 +123,22 @@
 
   // Installable app: only on the portal's own address, so the public site never becomes part of it.
   if (onPortalHost) {
+    window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.ISKCON_PROMPT = e; });   // used by install.js
+    // The installed app, opened for the first time without the choice of what to install (an iPhone, or installed from the browser's own menu): ask it now, once.
+    if (page === "dashboard.html" && window.top === window.self && window.caches && "serviceWorker" in navigator && ((window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true)) {
+      var chosen = 1; try { chosen = localStorage.getItem("off_want") || localStorage.getItem("off_asked"); } catch (e) {}
+      if (!chosen && navigator.onLine !== false) window.addEventListener("load", function wait() { if (document.body.classList.contains("auth-checking")) setTimeout(wait, 200); else if (window.ISKCON_CURRENT_ROLE) location.replace("offline.html"); });
+    }
     var l = document.createElement("link"); l.rel = "manifest"; l.href = "/portal.webmanifest"; document.head.appendChild(l); var ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = "/images/apple-touch-icon.png"; document.head.appendChild(ai);
     var m = document.createElement("meta"); m.name = "theme-color"; m.content = "#800020"; document.head.appendChild(m);
     if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/portal-sw.js"); } catch (e) {} }
+    // Members who installed everything for offline use: fetch what is new, about once a day, a little after the page has opened.
+    if (!isAdminPage && page !== "offline.html" && window.top === window.self) window.addEventListener("load", function () {
+      setTimeout(function () {
+        try { if ((localStorage.getItem("off_want") || "").indexOf('"all":true') < 0 || navigator.onLine === false || Date.now() - (+localStorage.getItem("off_sync") || 0) < 72e6) return; } catch (e) { return; }
+        var x = document.createElement("script"); x.src = "offline.js"; x.onload = function () { if (window.ISKCON_OFFLINE) window.ISKCON_OFFLINE.sync(true).catch(function () {}); }; document.body.appendChild(x);
+      }, 8000);
+    });
   }
 
   // Profile menu open/close.

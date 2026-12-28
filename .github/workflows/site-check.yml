@@ -1,0 +1,19 @@
+# Checks every change to the site: all scripts can be read, and the ?v= versions match the files.
+# If it fails, GitHub emails the person who pushed. It never changes the site by itself.
+name: site-check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scripts have no typing errors
+        run: for f in *.js nectar/*.js; do node --check "$f" || exit 1; done
+      - name: Versions are up to date
+        run: python3 tools/stamp_versions.py --check

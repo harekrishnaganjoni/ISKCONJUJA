@@ -79,6 +79,7 @@
         (page === "devotees.html" || page === "register.html" ? '<a href="#" class="sign-out-trigger ph-out" data-member-nav hidden>Sign Out</a>' : profileMenu()) +
       '</div>') +
     '</div>';
+  if (!isAdminPage && head.querySelector(".ph-nav")) document.documentElement.classList.add("has-nav");   // on phones the menu is at the bottom of the screen (portal.css, "THE LOOK")
   if (old) { old.parentNode.insertBefore(brandBar, old); old.parentNode.insertBefore(head, old); old.parentNode.removeChild(old); }
   else { document.body.insertBefore(head, document.body.firstChild); document.body.insertBefore(brandBar, head); }
 

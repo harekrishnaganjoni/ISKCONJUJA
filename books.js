@@ -94,9 +94,9 @@
   // ---- floating buttons, swipe and keys (verse view: previous / next verse; chapter view: previous / next chapter, with a longer swipe so that the place is not lost by accident)
   var nav = null, fl = document.createElement("div");
   fl.id = "bk-float"; fl.hidden = true;
-  fl.innerHTML = '<button type="button" id="bk-fprev" aria-label="Previous">&lsaquo;</button><button type="button" id="bk-fnext" aria-label="Next">Next &rsaquo;</button>';
+  fl.innerHTML = '<button type="button" id="bk-fprev" aria-label="Previous">&lsaquo;</button><button type="button" id="bk-fnext" aria-label="Next">&rsaquo;</button>';
   document.body.appendChild(fl);
-  function setNav(n) { nav = n; fl.hidden = !n; if (n) { $("bk-fprev").hidden = !n.prev; $("bk-fnext").hidden = !n.next; $("bk-fnext").innerHTML = (n.nextLabel || "Next") + " &rsaquo;"; } if (window.__bkNotesSync) window.__bkNotesSync(); }
+  function setNav(n) { nav = n; fl.hidden = !n; if (n) { $("bk-fprev").hidden = !n.prev; $("bk-fnext").hidden = !n.next; $("bk-fnext").setAttribute("aria-label", n.nextLabel || "Next text"); $("bk-fprev").setAttribute("aria-label", n.prevLabel || "Previous text"); } if (window.__bkNotesSync) window.__bkNotesSync(); }
   function go(dir) { if (nav && nav[dir]) nav[dir](); }
   $("bk-fprev").addEventListener("click", function () { go("prev"); });
   $("bk-fnext").addEventListener("click", function () { go("next"); });
@@ -568,17 +568,32 @@
     });
   }
 
+  // ---- side menu (side-menu.js): the chapters of the open book, and the other books
+  var SIDE = window.ISKCON_SIDE;
+  function shelves() {   // Srila Prabhupada's own books first, other shelves (e.g. Compilations) after
+    var cats = [], by = {}; books.forEach(function (b) { var c = b.category || ""; if (!by[c]) { by[c] = []; cats.push(c); } by[c].push(b); });
+    cats.sort(function (a, b) { return (a === "") ? -1 : (b === "") ? 1 : 0; });
+    return cats.map(function (c) { return { name: c, books: by[c], head: cats.length > 1 ? (c ? T(c) : "Books by Srila Prabhupada") : "" }; });
+  }
+  function side(book, idx) {
+    if (!SIDE) return; if (!book) { SIDE.set(null); return; }
+    var here = location.hash;
+    meta(book).then(function (m) {
+      if (openBook() !== book || (idx === null && location.hash !== here)) return;
+      SIDE.set({ key: book.slug + (idx === null ? "" : "/"), label: "Chapters and books", on: idx === null ? 1 : 0, here: ["#b/" + book.slug, "#b/" + book.slug + "/" + idx], tabs: [
+        { n: "Chapters", h: "<ul>" + (m.sections || []).map(function (s, i) { return '<li><a href="#b/' + esc(book.slug) + "/" + i + '">' + T(s.name) + "</a></li>"; }).join("") + "</ul>" },
+        { n: "Books", h: shelves().map(function (g) { return (g.head ? "<h3>" + g.head + "</h3>" : "") + "<ul>" + g.books.map(function (b) { return '<li><a href="#b/' + esc(b.slug) + '">' + T(b.title) + "</a></li>"; }).join("") + "</ul>"; }).join("") }] });
+    }).catch(function () {});
+  }
   function library() {
-    setNav(null); cur = null; bar.hidden = true;
+    side(null); setNav(null); cur = null; bar.hidden = true;
     crumb.innerHTML = ""; setTitle("Books"); lead.textContent = "Read the books of Srila Prabhupada and the acaryas here, as they were given."; sbox.value = "";
     function card(b) { return '<a class="bk-card" href="#b/' + esc(b.slug) + '">' + (b.cover ? '<img class="bk-cover" loading="lazy" alt="" src="' + esc(BASE + b.slug + "/" + b.cover) + '">' : "") + "<strong>" + T(b.title) + "</strong>" + (b.author ? "<small>" + T(b.author) + "</small>" : "") + (b.description ? "<span>" + T(b.description) + "</span>" : "") + "</a>"; }
-    var cats = [], by = {}; books.forEach(function (b) { var c = b.category || ""; if (!by[c]) { by[c] = []; cats.push(c); } by[c].push(b); });
-    cats.sort(function (a, b) { return (a === "") ? -1 : (b === "") ? 1 : 0; });   // Srila Prabhupada's own books first, other shelves (e.g. Compilations) after
-    body.innerHTML = books.length ? cats.map(function (c) { return (cats.length > 1 ? '<h2 class="bk-shelf-h">' + (c ? T(c) : "Books by Srila Prabhupada") + "</h2>" : "") + '<div class="bk-shelf">' + by[c].map(card).join("") + "</div>"; }).join("") : '<p class="sb-empty">The library is being prepared. Books will appear here.</p>';
+    body.innerHTML = books.length ? shelves().map(function (g) { return (g.head ? '<h2 class="bk-shelf-h">' + g.head + "</h2>" : "") + '<div class="bk-shelf">' + g.books.map(card).join("") + "</div>"; }).join("") : '<p class="sb-empty">The library is being prepared. Books will appear here.</p>';
   }
   function bookPage(book) {
     setNav(null); cur = null; bar.hidden = true;
-    crumb.innerHTML = '<a href="#">Books</a>'; setTitle(book.title); lead.textContent = book.author || ""; sbox.value = "";
+    crumb.innerHTML = '<a href="#">Books</a>'; side(book, null); setTitle(book.title); lead.textContent = book.author || ""; sbox.value = "";
     body.innerHTML = '<p class="sb-empty">Loading...</p>';
     meta(book).then(function (m) {
       var secs = m.sections || [];
@@ -596,7 +611,7 @@
     body.innerHTML = '<p class="sb-empty">Loading...</p>'; sbox.value = ""; setNav(null);
     meta(book).then(function (m) {
       var secs = m.sections || [], s = secs[idx]; if (!s) { bookPage(book); return; }
-      crumbFor(book); setTitle(s.name); lead.textContent = ""; bar.hidden = false;
+      crumbFor(book); side(book, idx); setTitle(s.name); lead.textContent = ""; bar.hidden = false;
       return Promise.all([sectionFile(book, s), imagesOf(book)]).then(function (r) {
         var rows = r[0], imgs = r[1];
         rows.forEach(function (it, i) { it.id = idx + "-" + i; });
@@ -605,7 +620,7 @@
         body.className = "bk-body" + (pref.tronly ? " bk-only" : "");
         body.innerHTML = pn + rows.map(function (it, i) { return itemHtml(it, book, imgs, i); }).join("") + pn;
         applyView(); applyHl();
-        setNav({ next: idx < secs.length - 1 ? function () { location.hash = "b/" + book.slug + "/" + (idx + 1); } : null, prev: idx > 0 ? function () { location.hash = "b/" + book.slug + "/" + (idx - 1); } : null, nextLabel: "Next chapter", swipe: "long" });
+        setNav({ next: idx < secs.length - 1 ? function () { location.hash = "b/" + book.slug + "/" + (idx + 1); } : null, prev: idx > 0 ? function () { location.hash = "b/" + book.slug + "/" + (idx - 1); } : null, nextLabel: "Next chapter", prevLabel: "Previous chapter", swipe: "long" });
         savePos(book.slug, idx + "/" + (jump != null ? jump : 0));
         var el = jump != null ? document.getElementById("bki-" + idx + "-" + jump) : null;
         if (el) el.scrollIntoView(); else window.scrollTo(0, 0);
@@ -627,7 +642,7 @@
         function toT(t) { return t ? function () { location.hash = t; } : null; }
         var nx = k < n - 1 ? "b/" + book.slug + "/" + idx + "/" + (k + 1) : (idx < secs.length - 1 ? "b/" + book.slug + "/" + (idx + 1) + "/0" : null);
         var pv = k > 0 ? "b/" + book.slug + "/" + idx + "/" + (k - 1) : (idx > 0 ? "b/" + book.slug + "/" + (idx - 1) + "/-1" : null);
-        crumbFor(book); setTitle(s.name); lead.textContent = ""; bar.hidden = true;
+        crumbFor(book); side(book, idx); setTitle(s.name); lead.textContent = ""; bar.hidden = true;
         var navbar = '<nav class="bk-pn bk-step"><button type="button" class="bk-sb" data-d="prev"' + (pv ? "" : " disabled") + '>&lsaquo; Previous</button><span class="bk-cnt">' + (k + 1) + " / " + n + '</span><button type="button" class="bk-sb" data-d="next"' + (nx ? "" : " disabled") + ">Next &rsaquo;</button></nav>";
         var back = '<a class="bk-back" href="#h/' + esc(book.slug) + "/" + idx + "-" + k + '">&lsaquo; Back to chapter</a>';
         body.className = "bk-body bk-stepmode" + (pref.tronly ? " bk-only" : "");
@@ -686,7 +701,7 @@
     sbox.placeholder = openBook() ? "Search this book" : "Search this library (translation, heading, text number)";
     body.className = "bk-body"; applyView(); if (!/^(b|h)\//.test(h)) nOver = null;
     sbox.style.display = h === "notes" ? "none" : "";
-    if (h === "notes") { tabs("notes"); return notesPage(); }
+    if (h === "notes") { side(null); tabs("notes"); return notesPage(); }
     if (/^daily/.test(h)) { location.replace("songbook.html#namamrta"); return; }   // the daily excerpt is part of the temple program (songbook.js)
     tabs("lib");
     if ((m = /^b\/([^/]+)\/(\d+)\/(-?\d+)$/.exec(h)) && (b = bookOf(m[1]))) return stepPage(b, +m[2], +m[3]);            // verse view

@@ -147,15 +147,26 @@
     [].forEach.call(body.querySelectorAll(".sb-text"), function (t) { var st = t.closest(".sb-stz"), n = st ? st.querySelector(".sb-n") : null; var w = t.scrollWidth + (n ? n.offsetWidth + 10 : 0); if (w > widest) widest = w; });
     if (widest > avail) body.style.setProperty("--sb", Math.max(7, Math.floor(base * avail / widest * 10) / 10) + "px");
   }
-  function openView(id, push) {
-    var s = byId[id]; if (!s) return; closeView(true);
-    viewId = id; viewEl = document.createElement("div"); viewEl.id = "sb-view";
-    viewEl.innerHTML = '<div class="sb-vbar"><button type="button" class="sb-vback" data-vclose>&larr; Back</button><span class="sb-vtitle">' + T(s.title) + '</span><span class="sb-size"><button type="button" data-vsize="-3" aria-label="Smaller text">A&minus;</button><button type="button" data-vsize="3" aria-label="Larger text">A+</button></span></div><div class="sb-vbody"><div class="sb-acts"><label class="sb-pick"><input type="checkbox" data-pick="' + esc(s.id) + '"' + (picked[s.id] ? " checked" : "") + '> Add to print list</label><button type="button" class="sb-pbtn" data-print-one="' + esc(s.id) + '">Print this song</button></div>' + songHtml(s) + "</div>";
-    document.body.appendChild(viewEl); document.body.classList.add("sb-viewing"); viewEl.scrollTop = 0;
-    if (push !== false) { try { history.pushState({ sbv: id }, ""); } catch (e) {} }
-    fitView();
+  // side menu (side-menu.js) of an open song: the same three lists as the page itself
+  var SIDE = window.ISKCON_SIDE;
+  function sideMenu(id) {
+    if (!SIDE) return;
+    function ul(a) { return "<ul>" + a.map(function (s) { return '<li><a href="#" data-id="' + esc(s.id) + '">' + T(s.title) + "</a></li>"; }).join("") + "</ul>"; }
+    function sec(x) { return songs.filter(function (s) { return s.section === x; }); }
+    var day = ordered().map(function (p) { var a = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean); return a.length ? "<h3>" + T(p.title) + "</h3>" + ul(a) : ""; }).join(""), g = byAuthor();
+    var tabs = [{ t: "program", n: "Temple program", h: day }, { t: "temple", n: "Temple songs", h: "<h3>Pranama mantras</h3>" + ul(sec("pranama")) + "<h3>Temple program prayers</h3>" + ul(sec("temple")) }, { t: "author", n: "By author", h: g.order.map(function (a) { return "<h3>" + T(a) + "</h3>" + ul(g.by[a]); }).join("") }].filter(function (x) { return x.h; });
+    var on = Math.max(0, tabs.map(function (x) { return x.t; }).indexOf(q.trim() ? "author" : tab)); if (tabs[on].h.indexOf('data-id="' + esc(id) + '"') < 0) on = tabs.length - 1;
+    SIDE.set({ key: "songs/" + tab + pref.spell + songs.length + program.length, label: "Other songs", full: true, on: on, here: id, tabs: tabs, pick: function (a) { openView(a.getAttribute("data-id")); } });
   }
-  function closeView(quiet) { if (!viewEl) return; viewEl.remove(); viewEl = null; viewId = null; document.body.classList.remove("sb-viewing"); }
+  function openView(id, push) {
+    var s = byId[id], more = !!viewEl; if (!s) return; if (viewEl) viewEl.remove();
+    viewId = id; viewEl = document.createElement("div"); viewEl.id = "sb-view";
+    viewEl.innerHTML = '<div class="sb-vbar">' + (SIDE ? SIDE.button("Other songs") : "") + '<button type="button" class="sb-vback" data-vclose aria-label="Back">&larr; <span>Back</span></button><span class="sb-vtitle">' + T(s.title) + '</span><span class="sb-size"><button type="button" data-vsize="-3" aria-label="Smaller text">A&minus;</button><button type="button" data-vsize="3" aria-label="Larger text">A+</button></span></div><div class="sb-vbody"><div class="sb-acts"><label class="sb-pick"><input type="checkbox" data-pick="' + esc(s.id) + '"' + (picked[s.id] ? " checked" : "") + '> Add to print list</label><button type="button" class="sb-pbtn" data-print-one="' + esc(s.id) + '">Print this song</button></div>' + songHtml(s) + "</div>";
+    document.body.appendChild(viewEl); document.body.classList.add("sb-viewing"); viewEl.scrollTop = 0;
+    if (push !== false) { try { history[more ? "replaceState" : "pushState"]({ sbv: id }, ""); } catch (e) {} }   // from song to song: Back still returns to the list
+    sideMenu(id); fitView();
+  }
+  function closeView(quiet) { if (!viewEl) return; viewEl.remove(); viewEl = null; viewId = null; document.body.classList.remove("sb-viewing"); if (SIDE) SIDE.set(null); }
   window.addEventListener("popstate", function () { if (viewEl) closeView(true); });
   window.addEventListener("resize", fitView);
   document.addEventListener("click", function (e) {
@@ -318,11 +329,15 @@
     var a = songs.filter(function (s) { return s.section === "pranama"; }), b = songs.filter(function (s) { return s.section === "temple"; });
     return '<h2 class="sb-h">Pranama mantras</h2>' + a.map(function (s) { return cardHtml(s); }).join("") + '<h2 class="sb-h">Temple program prayers</h2>' + b.map(function (s) { return cardHtml(s); }).join("");
   }
-  function viewAuthor() {
+  function byAuthor() {
     var g = {}, order = [];
     songs.filter(function (s) { return s.section !== "pranama"; }).forEach(function (s) { var a = s.author_group || "Author not given"; if (!g[a]) { g[a] = []; order.push(a); } g[a].push(s); });
     order.sort(function (x, y) { return g[y].length - g[x].length || x.localeCompare(y); });
     var ng = order.indexOf("Author not given"); if (ng >= 0) { order.splice(ng, 1); order.push("Author not given"); }
+    return { by: g, order: order };
+  }
+  function viewAuthor() {
+    var x = byAuthor(), g = x.by, order = x.order;
     return order.map(function (a) { return '<details class="sb-group"><summary>' + T(a) + ' <span class="sb-count">' + g[a].length + "</span></summary>" + g[a].map(function (s) { return cardHtml(s); }).join("") + "</details>"; }).join("");
   }
   function viewSearch(qq) {

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#0E2347</color><color name="icon_back">#FFFFFF</color>
+    <!-- light writing for dark wallpapers, dark writing for light ones; each with a soft edge of the other -->
+    <color name="light_text">#FFFFFF</color><color name="light_fast">#FFE08A</color><color name="light_edge">#CC000000</color>
+    <color name="dark_text">#10182A</color><color name="dark_fast">#7A1030</color><color name="dark_edge">#CCFFFFFF</color>
+</resources>

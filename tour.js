@@ -13,14 +13,14 @@
     { p: "dashboard.html", s: "#ph-today", t: "Today in the Vaishnava calendar", d: "The lunar day today. Tap it for the coming fasts and festivals." },
     { p: "dashboard.html", s: '.pm-card[href="juja.html"]', t: "ISKCON Juja", d: "Programs, events and contacts of the centre. If you live elsewhere, you can hide it in My profile, under Account." },
     { p: "calendar.html", s: "#gc-place", t: "Where you are", d: "Fasting days and times differ from place to place. Choose your city, or use your location and the calendar changes with you when you travel." },
-    { p: "calendar.html", s: "#gc-sync", t: "Ekadasi on your phone", d: "This puts the fasting and festival days in your phone\u2019s own calendar." },
+    { p: "calendar.html", s: "#gc-sync", t: "Ekadashi on your phone", d: "This puts the fasting and festival days in your phone\u2019s own calendar." },
     { p: "songbook.html", s: '#sb-tabs [data-t="program"]', t: "The temple program", d: "The whole day in order, from Mangala-arati to Sayana arati, with each song in its place. After Siksastakam comes one excerpt of Sri Namamrta a day." },
     { p: "songbook.html", s: ".sb-opts", t: "Songs, your way", d: "Hide or move the translation, choose the simpler spelling, or make the text larger." },
     { p: "books.html", s: ".bk-card", t: "The library", d: "In any book, tap a verse to open it alone, then swipe for the next one. The button at the top left of an open book shows its chapters and the other books. A verse on which Srila Prabhupada lectured has a button for his lectures. Each book remembers where you stopped." },
     { p: "books.html", s: "#bk-tab-notes", t: "Your notes", d: "Everything you note while reading is kept here." },
     { p: "books.html", s: "#bk-tab-plans", t: "Reading plans", d: "Choose one book or several, how much to read, and on which days. Your reading for the day then appears on the home page, and waits for you if you miss a day. Choose a time in the plan and your phone reminds you." },
     { p: "profile.html", s: '.pf-nav a[href="#pf-dates"]', t: "Your own dates", d: "Add a birthday, initiation or anniversary, and it is followed every year by the Vaishnava calendar." },
-    { p: "profile.html", s: '.pf-nav a[href="#pf-remind"]', t: "Notifications", d: "Your phone can tell you about Ekadasi, festivals and your own dates, the day before and on the day. Choose what you want here." },
+    { p: "profile.html", s: '.pf-nav a[href="#pf-remind"]', t: "Notifications", d: "Your phone can tell you about Ekadashi, festivals and your own dates, the day before and on the day. Choose what you want here." },
     { p: "profile.html", s: "#ph-me-btn", t: "That is all", d: "The app guide stays in this menu." }
   ];
   if (window.ISKCON_JUJA_OFF) STEPS = STEPS.filter(function (x) { return x.s.indexOf("juja.html") < 0; });

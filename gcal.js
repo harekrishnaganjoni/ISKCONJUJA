@@ -9,6 +9,13 @@
 // ============================================================
 (function () {
   "use strict";
+  // ---------- names as they are pronounced (owner, 28 Dec 2026): Panchami, Dvadashi, Saphala Ekadashi ----------
+  // Only for showing. Events and Ekadasi names stay as the engine writes them, because articles, reminders and festivals are recognised by them.
+  var SOUND = {};
+  "Krsna Krishna Krsnadasa Krishnadasa Caitanya Chaitanya Acarya Acharya Ekadasi Ekadashi Dvadasi Dvadashi Mahadvadasi Mahadvadashi Trayodasi Trayodashi Caturdasi Chaturdashi Dasami Dashami Pancami Panchami Caturthi Chaturthi Sasti Shashthi sasthi Shashthi Astami Ashtami Janmastami Janmashtami Radhastami Radhashtami Bahulastami Bahulashtami Bhismastami Bhishmashtami Gopastami Gopashtami Gosthastami Goshthashtami Trtiya Tritiya Visnu Vishnu Hrsikesa Hrishikesha Kesava Keshava Purusottama Purushottama Moksada Mokshada Sat-tila Shat-tila Papamocani Papamochani Pasankusa Pashankusha Parsva Parshva Sayana Shayana Aksaya Akshaya Candana Chandana Laksmi Lakshmi Nrsimha Nrisimha Nrsimhadeva Nrisimhadeva Siva Shiva Sivananda Shivananda Isvara Ishvara Kasisvara Kashishvara Paramesvari Parameshvari Vakresvara Vakreshvara Mahesa Mahesha Jagadisa Jagadisha Locana Lochana Madhvacarya Madhvacharya Ramanujacarya Ramanujacharya Nimbarkacarya Nimbarkacharya Ramacandra Ramachandra Syamananda Shyamananda Vamsidasa Vamshidasa Vamsivadana Vamshivadana Visvarupa Vishvarupa Visvanatha Vishvanatha Cakravarti Chakravarti Vrndavana Vrindavana Visnupriya Vishnupriya Bhisma Bhishma Pancaka Panchaka Caturmasya Chaturmasya Pusya Pushya Abhiseka Abhisheka Saradiya Sharadiya Paksa Paksha Trisprsa Trisprisha Cida Chida Krda Krida Gundica Gundicha Saligrama Shaligrama Vidyabhusana Vidyabhushana Kisora Kishora Asvini Ashvini Mrigasira Mrigashira Pusyami Pushyami Aslesa Ashlesha Citra Chitra Visakha Vishakha Jyestha Jyeshtha asadha ashadha Sravana Shravana Dhanista Dhanishtha Satabhisa Shatabhisha Viskumba Vishkumbha Ayusmana Ayushman Sobana Shobhana Sula Shula Vyagata Vyaghata Harsana Harshana Subha Shubha Sukla Shukla Misra Mishra Nasini Nashini".split(" ").forEach(function (w, i, a) { if (i % 2) SOUND[a[i - 1]] = w; });
+  function say(t) { return String(t == null ? "" : t).replace(/[A-Za-z]+(?:-tila)?/g, function (w) { return SOUND.hasOwnProperty(w) ? SOUND[w] : w; }); }
+  window.CAL_SAY = say;
+  // ---------- end of names ----------
   var BASE = "calendar-data/", FIRST = 1900, LAST = 2070, ENGINE = "1", engine = null;
   function loadEngine() {
     if (window.ISKCON_GCAL_ENGINE) return Promise.resolve();
@@ -127,8 +134,8 @@
     function kala(a) { var s = rise + a[wd] * len / 8; return [Math.round(s), Math.round(s + len / 8)]; }
     var ev = masaEvents(N.masa[d[1]], d[1], mStart, mEnd).concat(d[13].map(function (k) { return typeof k === "string" ? k : T[k]; }).filter(function (t) { return !/^Fasting for /.test(t) && !/^Break fast/.test(t); }));
     return {
-      date: dt, weekday: wd, tithi: d[0], tithiName: N.tithi[d[0]], paksa: d[0] >= 15 ? "Gaura" : "Krsna",
-      masa: d[1], masaName: N.masa[d[1]], gaurabdaYear: gy, naksatra: N.naksatra[d[2]], yoga: N.yoga[d[3]],
+      date: dt, weekday: wd, tithi: d[0], tithiName: say(N.tithi[d[0]]), paksa: d[0] >= 15 ? "Gaura" : "Krsna",
+      masa: d[1], masaName: say(N.masa[d[1]]), gaurabdaYear: gy, naksatra: say(N.naksatra[d[2]]), yoga: say(N.yoga[d[3]]),
       sunrise: rise, sunset: set, arunodaya: d[6], moonrise: d[7], moonset: d[8],
       fast: d[9], ekadasi: typeof d[10] === "string" ? d[10].trim() : d[10] >= 0 ? T[d[10]].trim() : "", parana: d[11] ? { from: d[11][0], to: d[11][1] } : null,
       feast: d[12], events: ev, masaStart: mStart, masaEnd: mEnd,
@@ -165,8 +172,8 @@
       var out = [];
       days.forEach(function (v) {
         var l = [];
-        if (v.fast) l.push(v.ekadasi ? v.ekadasi + " (fast)" : "Fasting day");
-        v.events.forEach(function (t) { if (l.join("|").indexOf(t) < 0) l.push(t); });
+        if (v.fast) l.push(v.ekadasi ? say(v.ekadasi) + " (fast)" : "Fasting day");
+        v.events.map(say).forEach(function (t) { if (l.join("|").indexOf(t) < 0) l.push(t); });
         if (v.parana) l.push("Break the fast " + hm(v.parana.from) + (v.parana.to >= 0 ? " to " + hm(v.parana.to) : " onwards"));
         if (v.tithi === 29) l.push("Purnima (full moon)"); else if (v.tithi === 14) l.push("Amavasya (new moon)");
         if (l.length) out.push({ date: v.date, items: l, fast: !!v.fast, parana: v.parana });
@@ -196,7 +203,7 @@
       var v = r[0];
       return normMasaAt(dt.y, doy(dt.y, dt.m, dt.d)).then(function (nm) {
         return loadMeta().then(function (M) {
-          return { tithi: v.tithi, tithiName: v.tithiName, paksa: v.paksa, masa: nm, masaName: M.names.masa[nm], gaurabdaYear: v.gaurabdaYear, adhika: v.masa === 12 };
+          return { tithi: v.tithi, tithiName: v.tithiName, paksa: v.paksa, masa: nm, masaName: say(M.names.masa[nm]), gaurabdaYear: v.gaurabdaYear, adhika: v.masa === 12 };
         });
       });
     });

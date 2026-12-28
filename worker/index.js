@@ -41,7 +41,7 @@ export function ownDays(cal, iso, n) {
 }
 const parseIso = (s) => { const p = s.split("-"); return { y: +p[0], m: +p[1], d: +p[2] }; };
 const isoOf = (d) => d.y + "-" + pad(d.m) + "-" + pad(d.d);
-const plain = (t) => window.PLAIN(t);
+const plain = (t) => window.PLAIN(t), say = (t) => window.CAL_SAY(t);      // say: calendar names as they are pronounced
 const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const WD = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const weekdayOf = (iso) => WD[new Date(iso + "T00:00:00Z").getUTCDay()];
@@ -92,7 +92,7 @@ async function gather(env, now, d, plans, members = []) {
   // Vaishnava calendar: fasts (with the time to break the fast) and festivals / acharya days
   const days = await G.range(parseIso(today), 18);
   const arts = await d.get("articles?select=id,title,match_text&published=eq.true&members_only=eq.true&limit=200").catch(() => []);
-  const artsFor = (names) => arts.filter((a) => a.match_text && a.match_text.split(",").some((w) => { w = norm(w).trim(); return w && names.some((n) => norm(n).includes(w)); }));
+  const artsFor = (names) => arts.filter((a) => a.match_text && a.match_text.split(",").some((w) => { w = norm(w).trim(); return w && names.some((n) => norm(n).includes(w) || norm(say(n)).includes(w)); }));
   // the messages of one day; `to` adds { shared } (the Nairobi calendar) or { only } (one member's own calendar)
   const dayMsgs = (days, v, i, to) => {
     const date = isoOf(v.date), wd = weekdayOf(date);
@@ -106,7 +106,7 @@ async function gather(env, now, d, plans, members = []) {
       days.slice(i, j).forEach((x) => (x.events || []).filter((t) => t && !/^(Fasting|Break fast)/.test(t)).forEach((t) => items.push({ date: isoOf(x.date), name: t, has: artsFor([t]).length > 0 })));
       if (items.length) {
         const missing = items.filter((x) => !x.has), nextE = j < days.length ? isoOf(days[j].date) : null;
-        const list = (missing.length ? missing : items).slice(0, 6).map((x) => x.date.slice(8) + "/" + x.date.slice(5, 7) + " " + plain(x.name)).join("; ");
+        const list = (missing.length ? missing : items).slice(0, 6).map((x) => x.date.slice(8) + "/" + x.date.slice(5, 7) + " " + say(x.name)).join("; ");
         out.push({ cat: "art_digest", adminOnly: true, key: "digest:" + date, at: atMs(date, "08:00"), until: HOUR * 5, url: "/admin.html",
           title: "Ekadashi: posts for the events until " + (nextE ? "the next ekadashi (" + nextE + ")" : "the next two weeks"),
           body: missing.length ? missing.length + " of " + items.length + " have no article yet: " + list + (missing.length > 6 ? "; and more" : "") + ". Open Admin, Content, Articles." : "All " + items.length + " events have an article. Hare Krishna!" });
@@ -121,16 +121,16 @@ async function gather(env, now, d, plans, members = []) {
     if (fasting) {
       const nx = days[i + 1], par = nx && nx.parana;
       const brk = par ? " Break the fast " + G.hm(par.from) + (par.to >= 0 ? " to " + G.hm(par.to) : " onwards") + " on " + weekdayOf(isoOf(nx.date)) + "." : "";
-      two("fast", "fast", plain(v.ekadasi), "A fast on " + wd + "." + brk, "/calendar.html");
+      two("fast", "fast", say(v.ekadasi), "A fast on " + wd + "." + brk, "/calendar.html");
     }
     const fests = (v.events || []).filter((t) => t && !/^(Fasting|Break fast|\(|Last day of)/.test(t));
-    const say = (a) => plain(a.map((t) => t.replace(/ -- (\w+)/g, (m, x) => " (" + x.toLowerCase() + ")").replace(/\s*\[.*?\]/g, "")).join(", "));
+    const list = (a) => say(a.map((t) => t.replace(/ -- (\w+)/g, (m, x) => " (" + x.toLowerCase() + ")").replace(/\s*\[.*?\]/g, "")).join(", "));
     const read = art ? "Read the " + (dayArts.length > 1 ? "articles: " : "article: ") + dayArts.map((x) => plain(x.title)).join("; ") : "";
     const main = fests.filter(G.isMain), other = fests.filter((t) => !G.isMain(t));
     [["main", main], ["fest", other]].forEach(([cat, a]) => {
       if (!a.length) return;
       const own = cat === "main" || !main.length ? read : "";
-      two(cat, cat, say(a), [wd + "." + (v.fast && !fasting && (cat === "main" || !main.length) ? " " + ((v.events || []).join("|").match(/\((Fast till (?:noon|sunset|dusk|moonrise|midnight))/) || [0, "A fasting day"])[1] + "." : ""), "Hare Krishna!"].join(" "), "/calendar.html");
+      two(cat, cat, list(a), [wd + "." + (v.fast && !fasting && (cat === "main" || !main.length) ? " " + ((v.events || []).join("|").match(/\((Fast till (?:noon|sunset|dusk|moonrise|midnight))/) || [0, "A fasting day"])[1] + "." : ""), "Hare Krishna!"].join(" "), "/calendar.html");
       if (own) { const t = out[out.length - 1]; t.body = own; t.url = "/dashboard.html?article=" + art.id; }
     });
   };
@@ -276,10 +276,15 @@ async function status(env) {
   return new Response(JSON.stringify(seen.o), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
 
+// The Android app (iskcon-juja-project/android) may open the portal without the address bar and show its notifications: the fingerprint of the key that signs it.
+const ANDROID = [{ relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.use_as_origin"], target: { namespace: "android_app", package_name: "ke.co.iskconjuja.portal",
+  sha256_cert_fingerprints: ["6C:45:FC:A6:48:15:FF:0F:9A:36:7C:8A:CB:71:07:80:0B:92:B6:7E:46:BE:2C:9C:FE:60:CA:8C:72:9D:50:95"] } }];
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(run(env, Date.now()).catch(async (e) => { try { await heartbeat(db(env), Date.now(), "problem: " + String(e.message || e).slice(0, 150)); } catch (x) {} })); },
   async fetch(request, env) {
-    if (new URL(request.url).pathname === "/reminders-status") return status(env);
+    const path = new URL(request.url).pathname;
+    if (path === "/reminders-status") return status(env);
+    if (path === "/.well-known/assetlinks.json") return Response.json(ANDROID);
     return env.ASSETS.fetch(request);
   }
 };

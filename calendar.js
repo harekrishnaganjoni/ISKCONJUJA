@@ -19,10 +19,10 @@
       '<p class="gc-line">' + esc(v.masaName) + ' month &middot; Gaurabda year ' + v.gaurabdaYear + '</p>' +
       '<p class="gc-line">Star (naksatra): ' + esc(v.naksatra) + ' &middot; Yoga (sun-moon combination): ' + esc(v.yoga) + '</p>' +
       '<p class="gc-line">&#127749; Sunrise <b>' + G.hm(v.sunrise) + '</b> &middot; Sunset <b>' + G.hm(v.sunset) + '</b>' + (v.moonrise >= 0 ? ' &middot; Moonrise ' + G.hm(v.moonrise) : '') + '</p>';
-    if (v.ekadasi && v.fast) h += '<p class="gc-fast">&#127807; Fast today: <b>' + esc(v.ekadasi) + '</b></p>';
+    if (v.ekadasi && v.fast) h += '<p class="gc-fast">&#127807; Fast today: <b>' + esc(CAL_SAY(v.ekadasi)) + '</b></p>';
     else if (v.fast) h += '<p class="gc-fast">&#127807; ' + (v.events.join("|").match(/\((Fast till (?:noon|sunset|dusk|moonrise|midnight))/) || [0, "Fasting day"])[1] + '</p>';
     if (v.parana) h += '<p class="gc-parana">Break the fast: <b>' + G.hm(v.parana.from) + (v.parana.to >= 0 ? ' &ndash; ' + G.hm(v.parana.to) : ' onwards') + '</b></p>';
-    if (v.events.length) h += '<ul class="gc-events">' + v.events.map(function (t) { return '<li>&#10048; ' + esc(t) + '</li>'; }).join("") + '</ul>';
+    if (v.events.length) h += '<ul class="gc-events">' + v.events.map(function (t) { return '<li>&#10048; ' + esc(CAL_SAY(t)) + '</li>'; }).join("") + '</ul>';
     h += '<details class="gc-muh"><summary>Muhurtas for this day</summary><ul>' + v.muhurtas.map(function (m) {
       return '<li' + (m.avoid ? ' class="gc-avoid"' : '') + '><b>' + esc(m.name) + '</b> ' + G.hm(m.from) + ' &ndash; ' + G.hm(m.to) + '<br><small>' + esc(m.note) + '</small></li>';
     }).join("") + '</ul></details></div>';
@@ -37,11 +37,11 @@
       var cls = "gc-cell", mk = "";
       if (G.cmp(v.date, now) === 0) cls += " gc-today";
       if (G.cmp(v.date, sel) === 0) cls += " gc-sel";
-      if (v.fast === 1) { cls += " gc-ek"; mk += '<i title="Ekadasi fast">&#127807;</i>'; }
+      if (v.fast === 1) { cls += " gc-ek"; mk += '<i title="Ekadashi fast">&#127807;</i>'; }
       else if (v.fast) mk += '<i title="Fasting day">&#127807;</i>';
       if (v.tithi === 29) mk += '<i title="Purnima">&#127765;</i>';
       if (v.tithi === 14) mk += '<i title="Amavasya">&#127761;</i>';
-      if (v.events.length) mk += '<i title="' + esc(v.events.join("; ")) + '">&#10048;</i>';
+      if (v.events.length) mk += '<i title="' + esc(CAL_SAY(v.events.join("; "))) + '">&#10048;</i>';
       h += '<button type="button" class="' + cls + '" data-d="' + G.iso(v.date) + '" aria-label="' + esc(label(v.date)) + ', ' + esc(v.tithiName) + '">' +
         '<b>' + v.date.d + '</b><span>' + esc(v.tithiName.slice(0, 4)) + ' ' + tithiNo(v.tithi) + '</span><em>' + mk + '</em></button>';
     });
@@ -53,7 +53,7 @@
   function showMonth() {
     G.month(view.y, view.m).then(function (days) {
       monthBox.innerHTML = '<div class="gc-nav"><button type="button" data-nav="-1" aria-label="Previous month">&#8249;</button><h3>' + MON[view.m - 1] + ' ' + view.y + '</h3><button type="button" data-nav="1" aria-label="Next month">&#8250;</button></div>' +
-        gridHtml(days) + '<p class="gc-legend">&#127807; Ekadasi / fast &nbsp; &#127869; break the fast &nbsp; &#10048; festival or acharya day &nbsp; &#127765; Purnima &nbsp; &#127761; Amavasya</p>' +
+        gridHtml(days) + '<p class="gc-legend">&#127807; Ekadashi / fast &nbsp; &#127869; break the fast &nbsp; &#10048; festival or acharya day &nbsp; &#127765; Purnima &nbsp; &#127761; Amavasya</p>' +
         '<p><button type="button" class="button secondary" data-nav="today">Today</button></p>';
     }).catch(fail);
   }
@@ -61,8 +61,8 @@
     G.range(now, 75).then(function (list) {
       var rows = list.filter(function (v) { return v.fast || v.events.length || v.parana; }).slice(0, 14);
       upBox.innerHTML = rows.map(function (v) {
-        return '<li><button type="button" data-d="' + G.iso(v.date) + '"><b>' + esc(short(v.date)) + '</b> ' + (v.fast ? '&#127807; ' + esc(v.ekadasi || "Fast") : '') +
-          (v.events.length ? (v.fast ? ' &middot; ' : '') + esc(v.events[0]) + (v.events.length > 1 ? ' +' + (v.events.length - 1) : '') : '') +
+        return '<li><button type="button" data-d="' + G.iso(v.date) + '"><b>' + esc(short(v.date)) + '</b> ' + (v.fast ? '&#127807; ' + esc(CAL_SAY(v.ekadasi || "Fast")) : '') +
+          (v.events.length ? (v.fast ? ' &middot; ' : '') + esc(CAL_SAY(v.events[0])) + (v.events.length > 1 ? ' +' + (v.events.length - 1) : '') : '') +
           (v.parana ? ((v.fast || v.events.length) ? ' &middot; ' : '') + '&#127869; Break the fast ' + G.hm(v.parana.from) + (v.parana.to >= 0 ? '&ndash;' + G.hm(v.parana.to) : ' onwards') : '') + '</button></li>';
       }).join("") || "<li>Nothing in the next 75 days.</li>";
     }).catch(fail);

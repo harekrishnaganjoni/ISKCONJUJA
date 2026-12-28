@@ -9,6 +9,12 @@
 /images/*
   Cache-Control: public, max-age=604800
 
+# the Android app; the name of the file stays the same, so it must always be asked for afresh
+/android/*
+  Content-Type: application/vnd.android.package-archive
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Robots-Tag: noindex
+
 # versions: start (written by tools/stamp_versions.py)
 /admin-books.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800

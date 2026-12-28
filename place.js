@@ -43,7 +43,19 @@
     });
   }
   function save(p, auto, t) { if (auto) p.a = 1; p.t = t || Date.now(); set(KEY, JSON.stringify(p)); set(CHECKED, auto ? String(Date.now()) : null); }
-  function show() { if (page === "calendar.html" || page === "dashboard.html") location.reload(); }
+  function show() { if (tell()) { setTimeout(again, 600); return; } again(); }
+  function again() { if (page === "calendar.html" || page === "dashboard.html") location.reload(); }
+
+  // ---------- the widget of the Android app: it is told the place when that changes (only right after a touch, a browser allows no other moment) ----------
+  function tell() {
+    try { if (sessionStorage.getItem("android_app") !== "1" || navigator.userActivation && !navigator.userActivation.isActive) return false; } catch (e) { return false; }
+    var L = mine(), P = !L || L.nb ? NBO : L, sig = [P.la, P.lo, P.tz].join("|"), was = get("gc_widget");
+    if (!P.tz || sig === was || !L && !was) return false;
+    set("gc_widget", sig);
+    location.href = "intent://place?la=" + P.la + "&lo=" + P.lo + "&tz=" + encodeURIComponent(P.tz) + "#Intent;scheme=iskconjuja;package=ke.co.iskconjuja.portal;end";
+    return true;
+  }
+  document.addEventListener("click", function (e) { if (!e.target.closest("a, form, .pl-dlg")) tell(); });
 
   // ---------- following the device ----------
   var busy = false;

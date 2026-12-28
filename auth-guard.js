@@ -9,6 +9,8 @@
 (function () {
   "use strict";
   document.body.classList.add("auth-checking");
+  // opened by the Android app (its widget is told the chosen place, place.js)
+  try { if (/^android-app:\/\/ke\.co\.iskconjuja\.portal/.test(document.referrer)) sessionStorage.setItem("android_app", "1"); } catch (e) {}
 
   function ready(fn) {
     if (window.ISKCON_DATA) fn(); else document.addEventListener("DOMContentLoaded", fn);

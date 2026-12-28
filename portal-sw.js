@@ -84,7 +84,7 @@ function book(r, u) {
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "ISKCON JUJA", {
-    body: d.body || "", tag: d.tag || undefined, icon: "/images/portal-192.png", badge: "/images/portal-192.png", data: { url: d.url || "/calendar.html" }
+    body: d.body || "", tag: d.tag || undefined, icon: "/images/app-192.png", badge: "/images/app-192.png", data: { url: d.url || "/calendar.html" }
   }));
 });
 self.addEventListener("notificationclick", function (e) {

@@ -56,7 +56,7 @@
     return '<details class="da-card" id="art-' + esc(x.id) + '"' + (open ? " open" : "") + '><summary><span class="da-t">' + esc(x.title) + '</span>' + (tag ? '<small class="da-tag">' + esc(tag) + '</small>' : "") + '</summary><div class="da-body">' +
       (x.source ? '<p class="da-src">' + esc(x.source) + '</p>' : "") + fmt(x.body) + '<p class="da-by">' + esc(x.author || "") + '</p></div></details>';
   }
-  var plainName = function (s) { return window.PLAIN ? window.PLAIN(s) : s; };
+  var plainName = function (s) { return window.CAL_SAY ? window.CAL_SAY(s) : s; };
   // new and full moon; some months that lunar day begins and ends between two sunrises, and then it is counted on the day it falls in
   function skipped(t, next) { return t === 13 && next === 15 || t === 28 && next === 0; }
   function moon(t, next) { return t === 14 || t === 13 && next === 15 ? ["Amavasya (new moon)"] : t === 29 || t === 28 && next === 0 ? ["Purnima (full moon)"] : []; }
@@ -82,7 +82,7 @@
           if (!x.match_text || iso < lower[x.id] || iso > t0) return;
           if (skipped(v.tithi, days[i + 1] && days[i + 1].tithi) && iso < String(x.created_at || t0).slice(0, 10)) return;
           var words = x.match_text.split(",").map(function (w) { return norm(w).trim(); }).filter(Boolean);
-          var hit = names.filter(function (nm) { var n = norm(nm); return words.some(function (w) { return n.indexOf(w) >= 0; }); })[0];
+          var hit = names.filter(function (nm) { var n = norm(nm) + "|" + norm(plainName(nm)); return words.some(function (w) { return n.indexOf(w) >= 0; }); })[0];
           if (hit && (!hits[x.id] || iso > hits[x.id].iso)) hits[x.id] = { iso: iso, name: hit };
         });
       });

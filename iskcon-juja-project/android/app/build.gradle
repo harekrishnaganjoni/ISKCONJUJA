@@ -1,0 +1,16 @@
+plugins { id "com.android.application" }
+// The signing key is never kept with the code: its place and passwords come from keystore.properties, outside the site folder.
+def keys = new Properties()
+def kf = new File(System.getenv("ISKCON_KEYS") ?: "$rootDir/keystore.properties")
+if (kf.exists()) kf.withInputStream { keys.load(it) }
+android {
+    namespace "ke.co.iskconjuja.portal"
+    compileSdk 36
+    defaultConfig { applicationId "ke.co.iskconjuja.portal"; minSdk 24; targetSdk 36; versionCode 1; versionName "1.0" }
+    signingConfigs { release { if (kf.exists()) { storeFile new File(kf.parentFile, keys.storeFile); storePassword keys.storePassword; keyAlias keys.keyAlias; keyPassword keys.keyPassword } } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"); if (kf.exists()) signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.8.0"
+}

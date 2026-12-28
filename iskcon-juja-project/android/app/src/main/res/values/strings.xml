@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ISKCON Juja</string>
+    <string name="widget_about">The Vaishnava date, fasts and festivals of today</string>
+    <string name="open">Vaishnava date</string>
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://portal.iskconjuja.co.ke\"}}]</string>
+</resources>

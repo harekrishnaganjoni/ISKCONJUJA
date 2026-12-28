@@ -65,8 +65,8 @@
     function group(title, sub, inside) { return '<fieldset class="nt"><legend>' + title + "</legend>" + (sub ? "<p>" + sub + "</p>" : "") + inside + "</fieldset>"; }
     function pair(a) { return chk(a + "_eve", p[a + "_eve"], "The day before") + chk(a + "_day", p[a + "_day"], "On the day"); }
     h += '<form id="rm-form">' +
-      group("Ekadasi", "With the time to break the fast", pair("fast")) +
-      group("Main festivals", "", "<details><summary>Which days</summary><p>Gaura Purnima, Rama Navami, Nrsimha Caturdasi, Balarama Purnima, Janmastami, Radhastami, Nityananda Trayodasi, Advaita Acarya, Varaha Dvadasi, Vamana Dvadasi, Ratha Yatra, Govardhana Puja, Gita Jayanti; Srila Prabhupada, Srila Bhaktisiddhanta Sarasvati Thakura and Srila Bhaktivinoda Thakura (appearance and disappearance), Srila Gaura Kisora Dasa Babaji (disappearance)</p></details>" + pair("main")) +
+      group("Ekadashi", "With the time to break the fast", pair("fast")) +
+      group("Main festivals", "", "<details><summary>Which days</summary><p>Gaura Purnima, Rama Navami, Nrisimha Chaturdashi, Balarama Purnima, Janmashtami, Radhashtami, Nityananda Trayodashi, Advaita Acharya, Varaha Dvadashi, Vamana Dvadashi, Ratha Yatra, Govardhana Puja, Gita Jayanti; Srila Prabhupada, Srila Bhaktisiddhanta Sarasvati Thakura and Srila Bhaktivinoda Thakura (appearance and disappearance), Srila Gaura Kishora Dasa Babaji (disappearance)</p></details>" + pair("main")) +
       group("Other festivals", "All the other festival and acharya days", pair("fest")) +
       (window.ISKCON_JUJA_OFF ? "" : group("ISKCON Juja: programs and events", "", chk("ev_eve", p.ev_eve, "The day before") + '<label class="nt-r"><input type="checkbox" name="ev_hours"' + (p.ev_hours ? " checked" : "") + '> <span>Before it starts</span><select name="ev_hours_n" aria-label="How long before">' + [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (+p.ev_hours_n === n ? " selected" : "") + ">" + n + " hour" + (n > 1 ? "s" : "") + "</option>"; }).join("") + "</select></label>")) +
       group("My own dates", "", pair("own")) +

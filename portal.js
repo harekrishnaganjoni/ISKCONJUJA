@@ -143,7 +143,7 @@
       var chosen = 1; try { chosen = localStorage.getItem("off_want") || localStorage.getItem("off_asked"); } catch (e) {}
       if (!chosen && !guest && navigator.onLine !== false) window.addEventListener("load", function wait() { if (document.body.classList.contains("auth-checking")) setTimeout(wait, 200); else if (window.ISKCON_CURRENT_ROLE) location.replace("offline.html"); });
     }
-    var l = document.createElement("link"); l.rel = "manifest"; l.href = "/portal.webmanifest"; document.head.appendChild(l); var ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = "/images/apple-touch-icon.png"; document.head.appendChild(ai);
+    var l = document.createElement("link"); l.rel = "manifest"; l.href = "/portal.webmanifest"; document.head.appendChild(l); var ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = "/images/app-180.png"; document.head.appendChild(ai);
     var m = document.createElement("meta"); m.name = "theme-color"; m.content = "#800020"; document.head.appendChild(m);
     if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/portal-sw.js"); } catch (e) {} }
     // Members who installed everything for offline use: fetch what is new, about once a day, a little after the page has opened.

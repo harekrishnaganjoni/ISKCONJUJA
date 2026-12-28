@@ -26,29 +26,29 @@
       btn.addEventListener("click", function () { collapsed = !collapsed; try { localStorage.setItem("admin-menu-collapsed", collapsed ? "1" : "0"); } catch (e) {} apply(); });
       apply();
     })();
-    // Each major section is its own page in the portal header; its sub-pages live in the side menu.
-    var SECTIONS = { overview: ["overview"], community: ["people", "responses", "aboutq", "testimonials", "registrations"], content: ["events", "quotes", "courses", "songbook", "books", "program", "articles"], shop: ["products", "card", "flyer", "pamphlet", "settings"] };
-    var SEC_TITLES = { overview: "Overview", community: "People & community", content: "Content", shop: "Shop & site" };
+    // The menu has one entry for each section; a section with several parts shows them as a row of buttons above the page.
+    var SECTIONS = { overview: ["overview"], people: ["people", "testimonials", "responses"], events: ["events", "registrations"], books: ["books"], songs: ["songbook", "program"], courses: ["courses"], quotes: ["quotes", "articles"], print: ["flyer", "pamphlet", "card"] };
+    var OLD = { community: "people", content: "events", shop: "print" };   // names from before 28 Dec 2026, still in saved links
     function sectionOf(tab) { for (var k in SECTIONS) if (SECTIONS[k].indexOf(tab) >= 0) return k; return "overview"; }
     function paintSection(sec) {
       var tabs = SECTIONS[sec] || SECTIONS.overview, lay = document.getElementById("admin-layout");
       document.querySelectorAll(".admin-tab-btn").forEach(function (b) { b.hidden = tabs.indexOf(b.getAttribute("data-tab")) < 0; });
-      document.querySelectorAll(".admin-group-label").forEach(function (l) { l.hidden = true; });
-      if (lay) { lay.classList.toggle("no-side", tabs.length < 2); lay.setAttribute("data-section", sec); }
-      var h = document.getElementById("admin-side-title"); if (h) h.textContent = SEC_TITLES[sec];
-      document.querySelectorAll(".ph-nav a[data-sec]").forEach(function (a) { var on = a.getAttribute("data-sec") === sec; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+      var row = document.getElementById("adm-tabs"); if (row) row.hidden = tabs.length < 2;
+      if (lay) { lay.setAttribute("data-section", sec); }
+      document.querySelectorAll(".adm-nav a[data-sec]").forEach(function (a) { var on = a.getAttribute("data-sec") === sec; a.classList.toggle("on", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
     }
     function openSection(sec) {
-      if (!SECTIONS[sec]) sec = "overview";
+      sec = OLD[sec] || sec; if (!SECTIONS[sec]) sec = "overview";
       paintSection(sec);
       var cur = document.querySelector(".admin-tab-btn.active"), curTab = cur && cur.getAttribute("data-tab");
       if (SECTIONS[sec].indexOf(curTab) < 0) { var b = document.querySelector('.admin-tab-btn[data-tab="' + SECTIONS[sec][0] + '"]'); if (b) b.click(); }
     }
-    window.addEventListener("hashchange", function () { openSection((location.hash || "#overview").slice(1)); });
+    window.addEventListener("hashchange", function () { openSection((location.hash || "#overview").slice(1)); window.scrollTo(0, 0); });
     document.querySelectorAll(".admin-tab-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
         document.querySelectorAll(".admin-tab-btn").forEach(function (b) { b.classList.remove("active"); });
         btn.classList.add("active");
+        document.querySelectorAll(".admin-tab-btn").forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
         var tab = btn.getAttribute("data-tab");
         var sec = sectionOf(tab); paintSection(sec);
         try { if (location.hash !== "#" + sec) history.replaceState(null, "", "#" + sec); } catch (e) {}
@@ -170,62 +170,22 @@
     // ============================================================
     var settingsForm = document.getElementById("settings-form");
     var settingsStatus = document.getElementById("settings-status");
-    var TEXT_KEYS = ["mpesa_till", "pesapal_donate_url", "whatsapp_group_invite", "facebook_url", "instagram_url", "youtube_url", "tiktok_url", "address_short", "whatsapp_primary", "whatsapp_secondary", "sunday_title", "sunday_text", "sunday_schedule", "sunday_when"];
-    var BOOL_KEYS = ["store_enabled", "articles_enabled", "special_events_enabled", "google_signin_enabled", "forgot_password_enabled"];
+    var TEXT_KEYS = ["whatsapp_group_invite", "facebook_url", "instagram_url", "youtube_url", "tiktok_url", "address_short", "whatsapp_primary", "whatsapp_secondary"];   // the other settings change rarely: they are changed in the table site_settings (README)
 
     client.from("site_settings").select("key,value").then(function (r) {
       if (r.error || !r.data) return;
       r.data.forEach(function (row) {
-        if (row.key === "homepage_hero_image_url") {
-          var span = document.getElementById("hero-photo-current");
-          if (span && row.value) span.textContent = "Current photo is set. Choose a new file to replace it.";
-          return;
-        }
         var el = settingsForm.elements[row.key];
         if (!el) return;
-        if (el.type === "checkbox") el.checked = row.value === "true";
-        else el.value = row.value;
+        el.value = row.value;
       });
     });
-
-    // ---------- Homepage hero photo upload ----------
-    var heroInput = document.getElementById("hero-photo-input");
-    if (heroInput) {
-      heroInput.addEventListener("change", function () {
-        var file = heroInput.files[0];
-        if (!file) return;
-        var span = document.getElementById("hero-photo-current");
-        if (span) span.textContent = "Uploading...";
-        var path = "homepage-hero-" + Date.now() + "-" + file.name.replace(/[^a-zA-Z0-9.]/g, "_");
-        client.storage.from("site-images").upload(path, file, { upsert: true }).then(function (up) {
-          if (up.error) { if (span) span.textContent = "Upload failed: " + up.error.message; return; }
-          var publicUrl = client.storage.from("site-images").getPublicUrl(path).data.publicUrl;
-          client.from("site_settings").upsert({ key: "homepage_hero_image_url", value: publicUrl }).then(function (saveRes) {
-            if (span) span.textContent = saveRes.error ? saveRes.error.message : "New photo saved — live on the homepage now.";
-          });
-        });
-      });
-    }
-
-    var heroLinkBtn = document.getElementById("hero-photo-link-btn");
-    if (heroLinkBtn) {
-      heroLinkBtn.addEventListener("click", function () {
-        var inp = document.getElementById("hero-photo-link"), span = document.getElementById("hero-photo-current");
-        var v = (inp.value || "").trim();
-        if (v && !/^https?:\/\//i.test(v)) v = "https://" + v;
-        if (!/^https:\/\/\S+\.\S+/i.test(v)) { if (span) span.textContent = "Paste a full image link that starts with https://"; return; }
-        if (span) span.textContent = "Saving...";
-        client.from("site_settings").upsert({ key: "homepage_hero_image_url", value: v }).then(function (saveRes) {
-          if (span) span.textContent = saveRes.error ? saveRes.error.message : "Photo link saved \u2014 live on the homepage now.";
-        });
-      });
-    }
 
     settingsForm.addEventListener("submit", function (e) {
       e.preventDefault();
       settingsStatus.textContent = "Saving...";
       var updates = [];
-      var URL_KEYS = ["pesapal_donate_url", "whatsapp_group_invite", "facebook_url", "instagram_url", "youtube_url", "tiktok_url"];
+      var URL_KEYS = ["whatsapp_group_invite", "facebook_url", "instagram_url", "youtube_url", "tiktok_url"];
       TEXT_KEYS.forEach(function (k) {
         var v = (settingsForm.elements[k].value || "").trim();
         if (URL_KEYS.indexOf(k) >= 0 && v && !/^https?:\/\//i.test(v)) v = "https://" + v;   // forgive a missing https://
@@ -233,7 +193,6 @@
         settingsForm.elements[k].value = v;
         updates.push({ key: k, value: v });
       });
-      BOOL_KEYS.forEach(function (k) { updates.push({ key: k, value: settingsForm.elements[k].checked ? "true" : "false" }); });
       client.from("site_settings").upsert(updates).then(function (r) {
         settingsStatus.style.color = r.error ? "#b33a2e" : "#2E7D32";
         settingsStatus.textContent = r.error ? r.error.message : "Saved. Changes are live on the public site now.";
@@ -302,60 +261,6 @@
       });
     }
     loadResponses();
-
-    // ============================================================
-    // ABOUT ME QUESTIONS (admin decides what members are asked)
-    // ============================================================
-    var aqRows = [];
-    function loadAboutQ() {
-      var host = document.getElementById("aboutq-list"); if (!host) return;
-      client.from("profile_questions").select("*").order("sort", { ascending: true }).order("created_at", { ascending: true }).then(function (r) {
-        if (r.error) { host.innerHTML = '<p style="font-size:13px;color:#b33a2e;">This is not switched on yet: the database step (file 31) still has to be run. ' + esc(r.error.message) + '</p>'; return; }
-        aqRows = r.data || [];
-        host.innerHTML = aqRows.map(function (q, i) {
-          var builtIn = !!q.key, kind = { text: "short written answer", single: "choose one", multi: "tick any" }[q.kind] || q.kind;
-          return '<div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:8px;" data-aq="' + q.id + '">' +
-            '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><label style="display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px;"><input type="checkbox" data-aq-show' + (q.active ? " checked" : "") + ' style="width:auto;"> Show</label>' +
-            '<span style="font-size:12px;color:var(--muted);">' + (builtIn ? "Built-in &middot; " : "Yours &middot; ") + esc(kind) + '</span><span style="flex:1"></span>' +
-            '<button type="button" class="button secondary" data-aq-up' + (i === 0 ? " disabled" : "") + ' aria-label="Move up">&uarr;</button><button type="button" class="button secondary" data-aq-down' + (i === aqRows.length - 1 ? " disabled" : "") + ' aria-label="Move down">&darr;</button></div>' +
-            (builtIn ? '<div style="font-size:14px;">' + esc(q.label) + '</div>' :
-              '<input data-aq-label value="' + esc(q.label) + '" maxlength="300" style="width:100%;padding:8px;">' +
-              (q.kind === "text" ? "" : '<textarea data-aq-opts rows="4" style="width:100%;padding:8px;" aria-label="Choices, one per line">' + esc((q.options || []).join("\n")) + '</textarea>') +
-              '<div><button type="button" class="button secondary" data-aq-save>Save changes</button> <button type="button" class="button secondary" data-aq-del>Delete</button></div>') +
-            '</div>';
-        }).join("") || '<p style="font-size:13px;color:var(--muted);">No questions yet.</p>';
-      });
-    }
-    (function () {
-      var host = document.getElementById("aboutq-list"), form = document.getElementById("aboutq-add"); if (!host || !form) return;
-      function lines(t) { return String(t || "").split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 40); }
-      function rowOf(el) { var d = el.closest("[data-aq]"); return d && d.getAttribute("data-aq"); }
-      function fail(r) { if (r && r.error) alert(r.error.message); loadAboutQ(); }
-      host.addEventListener("click", function (e) {
-        var id = rowOf(e.target); if (!id) return;
-        var t = e.target.closest("button"); if (!t) return;
-        if (t.hasAttribute("data-aq-save")) { var d = e.target.closest("[data-aq]"), o = d.querySelector("[data-aq-opts]"), patch = { label: d.querySelector("[data-aq-label]").value.trim() }; if (o) patch.options = lines(o.value); client.from("profile_questions").update(patch).eq("id", id).then(fail); }
-        else if (t.hasAttribute("data-aq-del")) { if (confirm("Delete this question and everyone's answers to it?")) client.from("profile_questions").delete().eq("id", id).then(fail); }
-        else if (t.hasAttribute("data-aq-up") || t.hasAttribute("data-aq-down")) {
-          var i = aqRows.findIndex(function (q) { return q.id === id; }), j = i + (t.hasAttribute("data-aq-up") ? -1 : 1);
-          if (i < 0 || j < 0 || j >= aqRows.length) return;
-          var order = aqRows.slice(); var tmp = order[i]; order[i] = order[j]; order[j] = tmp;
-          Promise.all(order.map(function (q, k) { return q.sort === (k + 1) * 10 ? null : client.from("profile_questions").update({ sort: (k + 1) * 10 }).eq("id", q.id); }).filter(Boolean)).then(function () { loadAboutQ(); });
-        }
-      });
-      host.addEventListener("change", function (e) { if (e.target.hasAttribute("data-aq-show")) client.from("profile_questions").update({ active: e.target.checked }).eq("id", rowOf(e.target)).then(fail); });
-      form.kind.addEventListener("change", function () { document.getElementById("aboutq-opts-wrap").hidden = form.kind.value === "text"; });
-      form.addEventListener("submit", function (e) {
-        e.preventDefault(); var st = document.getElementById("aboutq-status"), opts = lines(form.options.value);
-        if (form.kind.value !== "text" && opts.length < 2) { st.style.color = "#b33a2e"; st.textContent = "Add at least two choices."; return; }
-        var last = aqRows.reduce(function (m, q) { return Math.max(m, q.sort || 0); }, 0);
-        client.from("profile_questions").insert({ label: form.label.value.trim(), kind: form.kind.value, options: form.kind.value === "text" ? [] : opts, sort: last + 10 }).then(function (r) {
-          st.style.color = r.error ? "#b33a2e" : "#2E7D32"; st.textContent = r.error ? r.error.message : "Added.";
-          if (!r.error) { form.reset(); document.getElementById("aboutq-opts-wrap").hidden = true; loadAboutQ(); }
-        });
-      });
-    })();
-    loadAboutQ();
 
     // ============================================================
     // PEOPLE
@@ -562,72 +467,7 @@
     wireTable("temple_program", "program-form", "program-admin-list", "program-status", function (r) {
       return rowShell("temple_program", r.id, r.published, (r.time_text ? r.time_text + "  " : "") + r.title, "");
     });
-    (function () {
-      var f = document.getElementById("songbook-filter"); if (!f) return;
-      f.addEventListener("input", function () { var q = f.value.trim().toLowerCase(); [].forEach.call(document.querySelectorAll("#songbook-admin-list > *"), function (n) { n.style.display = !q || n.textContent.toLowerCase().indexOf(q) >= 0 ? "" : "none"; }); });
-      var go = document.getElementById("sb-import-go"), st = document.getElementById("sb-import-status");
-      if (!go) return;
-      var COLS = ["title", "section", "author", "author_group", "official_name", "book", "note", "intro", "stanzas", "tr_all", "purport", "wfw", "temple_order", "sort_order", "source", "published"];
-      go.addEventListener("click", function () {
-        var file = document.getElementById("sb-import-file").files[0];
-        if (!file) { st.textContent = "Choose the songs file first."; return; }
-        st.textContent = "Reading the file...";
-        file.text().then(function (txt) {
-          var rows = JSON.parse(txt); if (!Array.isArray(rows) || !rows.length) throw new Error("The file has no songs.");
-          rows = rows.map(function (r) { var o = {}; COLS.forEach(function (c) { if (r[c] !== undefined) o[c] = r[c]; }); return o; });
-          var replace = document.getElementById("sb-import-replace").checked, src = rows[0].source;
-          var prep = replace && src ? client.from("songbook").delete().eq("source", src) : Promise.resolve({});
-          return Promise.resolve(prep).then(function (d) {
-            if (d && d.error) throw d.error;
-            return client.from("songbook").select("title");
-          }).then(function (ex) {
-            if (ex.error) throw ex.error;
-            var have = {}; (ex.data || []).forEach(function (x) { have[x.title] = 1; });
-            var todo = rows.filter(function (r) { return !have[r.title]; });
-            var skipped = rows.length - todo.length, done = 0, chain = Promise.resolve();
-            for (var i = 0; i < todo.length; i += 20) (function (part) {
-              chain = chain.then(function () { return client.from("songbook").insert(part).then(function (r) { if (r.error) throw r.error; done += part.length; st.textContent = "Imported " + done + " of " + todo.length + "..."; }); });
-            })(todo.slice(i, i + 20));
-            return chain.then(function () { st.textContent = "Done. " + done + " songs imported" + (skipped ? ", " + skipped + " skipped because they were already there." : "."); if (window.location) setTimeout(function () { location.reload(); }, 1500); });
-          });
-        }).catch(function (e) { st.textContent = "This did not work: " + (e && e.message ? e.message : e); });
-      });
-    })();
 
-
-    (function () { // Books: import one book per file, list, show/hide, remove
-      var go = document.getElementById("bk-import-go"), st = document.getElementById("bk-import-status"), box = document.getElementById("books-admin-list");
-      if (!go || !box) return;
-      var ICOLS = ["section", "ref", "heading", "sanskrit", "translit", "synonyms", "translation", "purport", "body"];
-      function listBooks() {
-        client.from("books").select("id,slug,title,author,published,sort_order").order("sort_order").order("title").then(function (r) {
-          if (r.error) { box.textContent = "Run SQL 47 first (" + r.error.message + ")."; return; }
-          box.innerHTML = (r.data || []).map(function (b) { return '<div class="card" style="padding:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><strong style="flex:1;min-width:160px;">' + String(b.title).replace(/</g, "&lt;") + '</strong><small>' + String(b.author || "").replace(/</g, "&lt;") + '</small><label style="font-size:13px;display:flex;gap:6px;align-items:center;"><input type="checkbox" data-bk-pub="' + b.id + '" ' + (b.published ? "checked" : "") + ' style="width:auto;"> Show to members</label><button class="button secondary" type="button" data-bk-del="' + b.id + '">Remove</button></div>'; }).join("") || "<p>No books yet.</p>";
-        });
-      }
-      box.addEventListener("change", function (e) { var id = e.target.getAttribute("data-bk-pub"); if (id) client.from("books").update({ published: e.target.checked }).eq("id", id).then(function () {}); });
-      box.addEventListener("click", function (e) { var id = e.target.getAttribute("data-bk-del"); if (!id) return; if (e.target.getAttribute("data-sure") !== "1") { e.target.setAttribute("data-sure", "1"); e.target.textContent = "Tap again to remove the book and all its text"; return; } client.from("books").delete().eq("id", id).then(function (r) { if (r.error) alert(r.error.message); listBooks(); }); });
-      listBooks();
-      go.addEventListener("click", function () {
-        var file = document.getElementById("bk-import-file").files[0];
-        if (!file) { st.textContent = "Choose the book file first."; return; }
-        st.textContent = "Reading the file...";
-        file.text().then(function (txt) {
-          var b = JSON.parse(txt); if (!b.slug || !b.title || !Array.isArray(b.items) || !b.items.length) throw new Error("The file needs slug, title and items.");
-          var replace = document.getElementById("bk-import-replace").checked;
-          return client.from("books").select("id").eq("slug", b.slug).maybeSingle().then(function (ex) {
-            if (ex.data && !replace) throw new Error("This book is already there. Tick Replace to import it again.");
-            var prep = ex.data ? client.from("book_items").delete().eq("book_id", ex.data.id).then(function () { return ex.data.id; }) : client.from("books").insert({ slug: b.slug, title: b.title, author: b.author || null, description: b.description || null, source: b.source || null, sort_order: b.sort_order || 100, published: false }).select("id").single().then(function (r) { if (r.error) throw r.error; return r.data.id; });
-            return Promise.resolve(prep);
-          }).then(function (bookId) {
-            var rows = b.items.map(function (it, i) { var o = { book_id: bookId, sort_order: i + 1 }; ICOLS.forEach(function (c) { if (it[c] != null && it[c] !== "") o[c] = it[c]; }); return o; });
-            var done = 0, chain = Promise.resolve();
-            for (var i = 0; i < rows.length; i += 200) (function (part) { chain = chain.then(function () { return client.from("book_items").insert(part).then(function (r) { if (r.error) throw r.error; done += part.length; st.textContent = "Imported " + done + " of " + rows.length + "..."; }); }); })(rows.slice(i, i + 200));
-            return chain.then(function () { st.textContent = "Done. " + done + " texts imported. The book is hidden until you tick Show to members."; listBooks(); });
-          });
-        }).catch(function (e) { st.textContent = "This did not work: " + (e && e.message ? e.message : e); });
-      });
-    })();
 
     var THEMES = ["Sun: Devotion and service", "Mon: The mind and self-control", "Tue: Who we are", "Wed: Knowledge and wisdom", "Thu: Peace and real happiness", "Fri: Chanting, good company and community", "Sat: Work, duty and detachment"];
     var reloadQuotes = wireTable("quotes", "quote-form", "quotes-admin-list", "quote-status", function (q) {
@@ -764,7 +604,7 @@
     })();
 
     var DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    wireTable("programs", "program-form", "programs-admin-list", "program-status", function (g) {
+    wireTable("programs", "weekly-form", "programs-admin-list", "weekly-status", function (g) {
       return rowShell("programs", g.id, g.published, g.title, DAY_NAMES[g.weekday] + " " + String(g.start_time).slice(0, 5) + "\u2013" + String(g.end_time).slice(0, 5));
     });
     wireTable("events", "event-form", "events-admin-list", "event-status", function (ev) {
@@ -897,15 +737,8 @@
       });
       if (link.form) link.form.addEventListener("reset", function () { setTimeout(function () { link.value = ""; }, 0); });
     }
-    wireLink("product-photo-link", "product-image-url", "product-photo-status", "product-photo-input");
     wireLink("event-photo-link", "event-image-url", "event-photo-status", "event-photo-input");
-    wirePhoto("product-photo-input", "product-image-url", "product-photo-status", "product");
     wirePhoto("event-photo-input", "event-image-url", "event-photo-status", "event");
-
-    wireTable("products", "product-form", "products-admin-list", "product-status", function (p) {
-      var price = p.price_kes ? "KES " + p.price_kes : "Free";
-      return rowShell("products", p.id, p.published, p.name, p.category + " · " + price);
-    });
 
     wireTable("courses", "course-form", "courses-admin-list", "course-status", function (c) {
       return rowShell("courses", c.id, c.published, c.title, (c.visibility || "members") + " \u00b7 " + (c.schedule || "No schedule set"));

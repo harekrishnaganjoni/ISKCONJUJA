@@ -219,7 +219,7 @@
     return h;
   }
   var isAdmin = false;
-  function editLink(label) { return isAdmin ? ' <a class="sb-edit" href="admin.html#content" data-edit="program">&#9998; ' + label + "</a>" : ""; }
+  function editLink(label) { return isAdmin ? ' <a class="sb-edit" href="admin.html#songs" data-edit="program">&#9998; ' + label + "</a>" : ""; }
   function noWhy(p) { return isAdmin && !/^>/m.test(String(p.details || "")) && !/^[^>#@|\-\n][^\n]{120,}/m.test(String(p.details || "")) ? '<p class="sb-nowhy">Admin note: this block has no explanation yet. Use Edit to add one (quote the source).</p>' : ""; }
   // ---- The daily excerpt of Sri Namamrta: part of the temple program, after Siksastakam. One excerpt a day, in the order of the book (books/sri-namamrta/daily.json, made by tools/convert_namamrta.py).
   // Each reader has their own place: n = how many excerpts are read, d = the day the last one was read, t = when this was saved. It moves on only after "Done", so a skipped day loses nothing.

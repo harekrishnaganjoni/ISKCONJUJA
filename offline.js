@@ -13,7 +13,7 @@
 (function () {
   "use strict";
   if (window.ISKCON_OFFLINE || window.top !== window.self || !window.caches) return;
-  var BASE = window.ISKCON_MEDIA_BOOKS || "https://media.iskconjuja.co.ke/books/", STORE = "offline-books", READING = "sri-namamrta", APP_KB = 3100, APP_DISK = 5200, BIG = 20480;   // BIG (KB): from this size the member is asked once more
+  var BASE = window.ISKCON_MEDIA_BOOKS || "https://media.iskconjuja.co.ke/books/", LIBRARY = String(window.SUPABASE_URL || "").replace(/\/$/, "") + "/storage/v1/object/public/library/", STORE = "offline-books", READING = "sri-namamrta", APP_KB = 3100, APP_DISK = 5200, BIG = 20480;   // BIG (KB): from this size the member is asked once more
   var PAGES = ["dashboard.html", "calendar.html", "songbook.html", "books.html#notes", "my-courses.html", "profile.html", "offline.html", "course.html"];
   var books = [], running = null, stopped = false, prog = {}, onChange = function () {};
 
@@ -25,19 +25,19 @@
   function have() { return get("off_have", {}); }                 // { slug: version saved }
   function setHave(slug, v) { var h = have(); if (v) h[slug] = v; else delete h[slug]; set("off_have", h); }
   function bookOf(s) { return books.filter(function (b) { return b.slug === s; })[0]; }
-  function ver(b) { return (b.v || "1") + (b.xv ? "+" + b.xv : ""); }   // extra lists of a book (link_lectures.py) have their own version
+  function ver(b) { return (b.v || "1") + (b.xv ? "+" + b.xv : "") + (b.cover ? "+" + b.cover.split("/").pop() : ""); }   // extra lists of a book (link_lectures.py) have their own version
   function needed() { var w = want(); return books.filter(function (b) { return inWant(w, b); }).map(function (b) { return b.slug; }); }
 
   function list() {
     return caches.open(STORE).then(function (c) {
       return fetch(BASE + "index.json").then(function (r) { if (!r.ok) throw new Error("list " + r.status); return c.put(BASE + "index.json", r.clone()).then(function () { return r.json(); }); })
         .catch(function (e) { return c.match(BASE + "index.json").then(function (m) { if (!m) throw e; return m.json(); }); });
-    }).then(function (j) { books = (j && j.books) || []; return books; });
+    }).then(function (j) { var l = (j && j.books) || [], D = window.ISKCON_DATA; return D && D.addLibrary ? D.addLibrary(l) : l; }).then(function (l) { books = l; return books; });
   }
 
   // ---- one book: files that are already here are not fetched again, so a stopped download goes on where it was
   function saveBook(b) {
-    var q = "?v=" + encodeURIComponent(b.v || ""), xq = b.xv ? "?v=" + encodeURIComponent(b.xv) : q, extra = b.extra || [], dir = BASE + b.slug + "/";
+    var q = "?v=" + encodeURIComponent(b.v || ""), xq = b.xv ? "?v=" + encodeURIComponent(b.xv) : q, extra = b.extra || [], dir = (b.base || BASE) + b.slug + "/";
     return caches.open(STORE).then(function (c) {
       function one(name) {
         var url = dir + name + (extra.indexOf(name) >= 0 ? xq : b.v ? q : "");
@@ -53,13 +53,20 @@
           return one(names[at++]).then(function () { done++; prog[b.slug] = done / names.length; onChange(); return next(); });
         }
         return Promise.all([next(), next(), next(), next()]);
-      }).then(function () { return clean(c, dir, q, xq); });
+      }).then(function () { return clean(c, dir, q, xq); }).then(function () {
+        if (!/^https:/.test(b.cover || "")) return covers(c, b.slug, "");   // the cover from Admin > Books; a book is not held up by a picture
+        return covers(c, b.slug, b.cover).then(function () { return c.match(b.cover); }).then(function (m) { return m || fetch(b.cover).then(function (r) { if (r.ok) return c.put(b.cover, r); }); }).catch(function () {});
+      });
     }).then(function () { setHave(b.slug, ver(b)); delete prog[b.slug]; onChange(); });
   }
   function clean(c, dir, keepQ, alsoQ) {   // keepQ, alsoQ: the versions that stay; nothing = remove the book
     return c.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return k.url.indexOf(dir) === 0 && (!keepQ || (k.url.slice(-keepQ.length) !== keepQ && k.url.slice(-alsoQ.length) !== alsoQ)) ? c.delete(k) : null; })); });
   }
-  function removeBook(slug) { return caches.open(STORE).then(function (c) { return clean(c, BASE + slug + "/", ""); }).then(function () { setHave(slug, null); }); }
+  function covers(c, slug, keep) {   // removes the saved covers of a book, except "keep"
+    var re = new RegExp("/library/covers/" + slug + "-[a-z0-9]+\\.(webp|jpg)$");
+    return c.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return re.test(k.url) && k.url !== keep ? c.delete(k) : null; })); });
+  }
+  function removeBook(slug) { return caches.open(STORE).then(function (c) { return Promise.all([clean(c, BASE + slug + "/", ""), clean(c, LIBRARY + slug + "/", ""), covers(c, slug, "")]); }).then(function () { setHave(slug, null); }); }
 
   // ---- the app: open each page once, out of sight, and wait until it has finished loading
   function openPage(page) {

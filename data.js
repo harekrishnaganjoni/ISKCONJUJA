@@ -566,8 +566,30 @@
     }
   });
 
+  // ---------- THE LIBRARY: covers, and the books added in Admin > Books (table library_books, SQL 62) ----------
+  // They are added to the list of the media site (index.json). The last answer is kept, so the page does not wait for it; "changed" is called when a newer answer differs.
+  function addLibrary(list, changed) {
+    var KEY = "library_extra", old = null; try { old = localStorage.getItem(KEY); } catch (e) {}
+    function mix(rows) {
+      var out = list.map(function (b) { var c = {}; for (var k in b) c[k] = b[k]; return c; }), at = {}; out.forEach(function (b) { at[b.slug] = b; });
+      rows.forEach(function (r) { if (r.book && !at[r.slug]) { at[r.slug] = r.book; out.push(r.book); } if (r.cover && at[r.slug]) at[r.slug].cover = r.cover; });
+      var order = []; out.forEach(function (b) { var c = b.category || ""; if (order.indexOf(c) < 0) order.push(c); });
+      var LIB = ["Canonical books", "Other translations and compilations of Srila Prabhupada", "Books by other acharyas", "Books by ISKCON devotees"];
+      function rank(c) { var i = LIB.indexOf(c); return i < 0 ? LIB.length + order.indexOf(c) : i; }
+      return out.map(function (b, i) { return [b, i]; }).sort(function (a, b) { return rank(a[0].category || "") - rank(b[0].category || "") || a[1] - b[1]; }).map(function (x) { return x[0]; });
+    }
+    function saved() { try { return mix(JSON.parse(old) || []); } catch (e) { return mix([]); } }
+    if (!READY) return Promise.resolve(saved());
+    var fresh = client.from("library_books").select("slug,cover,book").eq("published", true).order("slug").then(function (r) {
+      if (r.error) return saved(); var now = JSON.stringify(r.data || []); try { localStorage.setItem(KEY, now); } catch (e) {}
+      if (now === old) return saved(); var l = mix(r.data || []); if (old && changed) changed(l); return l;
+    }, saved);
+    if (old && changed) return Promise.resolve(saved());
+    return Promise.race([fresh, new Promise(function (ok) { setTimeout(function () { ok(saved()); }, 8000); })]);
+  }
+
   window.ISKCON_DATA = {
-    READY: READY, client: client,
+    READY: READY, addLibrary: addLibrary, client: client,
     signIn: signIn, signUp: signUp, finishRejection: finishRejection, signOut: signOut, getSessionAndRole: getSessionAndRole,
     signInWithGoogle: signInWithGoogle, requestPasswordReset: requestPasswordReset, setNewPassword: setNewPassword, onPasswordRecovery: onPasswordRecovery
   };

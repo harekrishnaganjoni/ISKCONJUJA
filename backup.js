@@ -8,7 +8,7 @@
   var TABLES = {
     site_settings: "key", profiles: "id", member_onboarding: "user_id", membership_applications: "id", profile_questions: "id", profile_answers: "user_id,question_id",
     programs: "id", events: "id", registrations: "id", testimonials: "id", articles: "id", products: "id",
-    quotes: "id", votd_day: "day", weekly_quote: "week_key", songbook: "id", temple_program: "id",
+    quotes: "id", votd_day: "day", library_books: "slug", weekly_quote: "week_key", songbook: "id", temple_program: "id",
     courses: "id", course_modules: "id", course_lessons: "id", course_blocks: "id", course_lesson_faqs: "id", course_quizzes: "id", course_questions: "id", course_question_options: "id",
     course_groups: "id", course_group_members: "group_id,user_id", course_enrolments: "id", course_cohorts: "id", course_cohort_teachers: "cohort_id,user_id", course_cohort_students: "cohort_id,user_id",
     course_module_unlocks: "cohort_id,module_id", course_lesson_progress: "id", course_quiz_attempts: "id", course_attempt_answers: "id", course_practice_logs: "id", course_submissions: "id",

@@ -38,14 +38,16 @@
   var BASE = (window.ISKCON_MEDIA_BOOKS || "https://media.iskconjuja.co.ke/books/"), files = {}, imgc = {};
   function load(path, ver) {
     var key = path + "|" + (ver || ""); if (files[key]) return files[key];
-    var p = window.ISKCON_BOOKLOADER ? Promise.resolve(window.ISKCON_BOOKLOADER(path, ver)) : fetch(BASE + path + (ver ? "?v=" + encodeURIComponent(ver) : "")).then(function (r) { if (!r.ok) throw new Error(path + " " + r.status); return r.json(); });
+    var p = window.ISKCON_BOOKLOADER ? Promise.resolve(window.ISKCON_BOOKLOADER(path, ver)) : fetch(dirOf(path.split("/")[0]) + path + (ver ? "?v=" + encodeURIComponent(ver) : "")).then(function (r) { if (!r.ok) throw new Error(path + " " + r.status); return r.json(); });
     files[key] = p; p.catch(function () { delete files[key]; }); return p;
   }
+  function dirOf(slug) { var b = bookOf(slug); return (b && b.base) || BASE; }   // a book added in Admin > Books has its files in Supabase ("base")
   function bookOf(slug) { return books.filter(function (x) { return x.slug === slug; })[0]; }
   function meta(book) { return load(book.slug + "/book.json", book.v); }
   function sectionFile(book, s) { return load(book.slug + "/" + s.file, book.v); }
   // Pictures are added later, without touching the text: books/<slug>/images.json = {"items": {"Bg. 2.13": ["pic.jpg"], "3-5": [{"f":"pic.jpg","cap":"..."}]}}, files in books/<slug>/img/. Cover: "cover" in index.json.
   function imagesOf(book) {
+    if (book.base) return Promise.resolve({});
     if (!imgc[book.slug]) imgc[book.slug] = load(book.slug + "/images.json", book.v).then(function (j) { return (j && j.items) || {}; }, function () { return {}; });
     return imgc[book.slug];
   }
@@ -588,8 +590,8 @@
   function library() {
     side(null); setNav(null); cur = null; bar.hidden = true;
     crumb.innerHTML = ""; setTitle("Books"); lead.textContent = "Read the books of Srila Prabhupada and the acaryas here, as they were given."; sbox.value = "";
-    function card(b) { return '<a class="bk-card" href="#b/' + esc(b.slug) + '">' + (b.cover ? '<img class="bk-cover" loading="lazy" alt="" src="' + esc(BASE + b.slug + "/" + b.cover) + '">' : "") + "<strong>" + T(b.title) + "</strong>" + (b.author ? "<small>" + T(b.author) + "</small>" : "") + (b.description ? "<span>" + T(b.description) + "</span>" : "") + "</a>"; }
-    body.innerHTML = books.length ? shelves().map(function (g) { return (g.head ? '<h2 class="bk-shelf-h">' + g.head + "</h2>" : "") + '<div class="bk-shelf">' + g.books.map(card).join("") + "</div>"; }).join("") : '<p class="sb-empty">The library is being prepared. Books will appear here.</p>';
+    function card(b, pics) { return '<a class="bk-card' + (pics ? " bk-pics" : "") + '" href="#b/' + esc(b.slug) + '">' + (b.cover ? '<img class="bk-cover" loading="lazy" alt="" crossorigin="anonymous" src="' + esc(/^https:/.test(b.cover) ? b.cover : BASE + b.slug + "/" + b.cover) + '">' : pics ? '<i class="bk-cover"></i>' : "") + "<strong>" + T(b.title) + "</strong>" + (b.author ? "<small>" + T(b.author) + "</small>" : "") + (b.description ? "<span>" + T(b.description) + "</span>" : "") + "</a>"; }
+    body.innerHTML = books.length ? shelves().map(function (g) { return (g.head ? '<h2 class="bk-shelf-h">' + g.head + "</h2>" : "") + '<div class="bk-shelf">' + g.books.map(function (b) { return card(b, g.books.some(function (x) { return x.cover; })); }).join("") + "</div>"; }).join("") : '<p class="sb-empty">The library is being prepared. Books will appear here.</p>';
   }
   function bookPage(book) {
     setNav(null); cur = null; bar.hidden = true;
@@ -853,5 +855,8 @@
   }
   window.addEventListener("hashchange", route);
   applyView();
-  load("index.json").then(function (r) { books = (r && r.books) || []; route(); }).catch(function () { books = []; library(); });
+  load("index.json").then(function (r) {
+    var list = (r && r.books) || [];
+    return D && D.addLibrary ? D.addLibrary(list, function (l) { books = l; if (!location.hash.replace("#", "") && !sbox.value) library(); }) : list;
+  }).then(function (l) { books = l; route(); }).catch(function () { books = []; library(); });
 })();

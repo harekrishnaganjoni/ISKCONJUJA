@@ -10,6 +10,8 @@
   Cache-Control: public, max-age=604800
 
 # versions: start (written by tools/stamp_versions.py)
+/admin-books.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /admin.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /ads-config.js
@@ -19,6 +21,8 @@
 /art.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /backup.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/book-file.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /books.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800

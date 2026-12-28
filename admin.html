@@ -6,8 +6,8 @@
  <title>Admin Control Panel | ISKCON JUJA</title>
  <meta name="robots" content="noindex, nofollow">
  <link rel="icon" href="images/favicon.png" type="image/png">
- <link rel="stylesheet" href="styles.css?v=667f0b9b">
- <link rel="stylesheet" href="portal.css?v=2507b23a">
+ <link rel="stylesheet" href="styles.css?v=c84fa472">
+ <link rel="stylesheet" href="portal.css?v=4666713e">
  </head>
 <body data-pat="3" class="internal-portal admin-workspace" data-no-toc>
  <header class="site-header">
@@ -77,38 +77,37 @@
  </header>
  <main class="adm-main">
     <div class="adm-wrap">
-     <div id="admin-not-super" class="empty-state" style="margin-bottom:24px;" hidden>
-      <p>You are signed in as an admin. Only the super admin can add or remove other admins.</p>
-     </div>
 
      <div class="admin-layout" id="admin-layout">
-      <nav class="admin-tabs" aria-label="Admin sections">
+      <nav class="admin-tabs adm-nav" aria-label="Admin menu">
        <button type="button" class="admin-collapse" id="admin-collapse" aria-label="Collapse menu" title="Collapse menu">&#8249;</button>
-       <div class="admin-side-title" id="admin-side-title"></div>
-       <button type="button" class="admin-tab-btn active" data-tab="overview">&#127968; Overview</button>
-       <div class="admin-group-label">People &amp; community</div>
-       <button type="button" class="admin-tab-btn" data-tab="people">People <i class="adm-badge" id="badge-people" hidden></i></button>
-       <button type="button" class="admin-tab-btn" data-tab="responses">About me answers</button>
-       <button type="button" class="admin-tab-btn" data-tab="aboutq">About me questions</button>
-       <button type="button" class="admin-tab-btn" data-tab="testimonials">Testimonials <i class="adm-badge" id="badge-testimonials" hidden></i></button>
-       <button type="button" class="admin-tab-btn" data-tab="registrations">Sign-ups</button>
-       <div class="admin-group-label">Content</div>
-       <button type="button" class="admin-tab-btn" data-tab="events">Events &amp; programs</button>
-       <button type="button" class="admin-tab-btn" data-tab="quotes">Quotes</button>
-       <button type="button" class="admin-tab-btn" data-tab="courses">Courses</button>
-       <button type="button" class="admin-tab-btn" data-tab="songbook">Songs &amp; prayers</button>
-       <button type="button" class="admin-tab-btn" data-tab="books">Books</button>
-       <button type="button" class="admin-tab-btn" data-tab="program">Temple program</button>
-       <button type="button" class="admin-tab-btn" data-tab="articles">Articles <small class="adm-later">later</small></button>
-       <div class="admin-group-label">Shop &amp; site</div>
-       <button type="button" class="admin-tab-btn" data-tab="products">Merchandise</button>
-       <button type="button" class="admin-tab-btn" data-tab="card">Business card</button>
-       <button type="button" class="admin-tab-btn" data-tab="flyer">Fliers</button>
-       <button type="button" class="admin-tab-btn" data-tab="pamphlet">Pamphlets</button>
-       <button type="button" class="admin-tab-btn" data-tab="settings">Settings</button>
+       <a href="#overview" data-sec="overview"><span>Overview</span></a>
+       <a href="#people" data-sec="people"><span>People</span> <i class="adm-badge" id="badge-people" hidden></i></a>
+       <a href="#events" data-sec="events"><span>Events</span></a>
+       <a href="#books" data-sec="books"><span>Books</span></a>
+       <a href="#songs" data-sec="songs"><span>Songs</span></a>
+       <a href="#courses" data-sec="courses"><span>Courses</span></a>
+       <a href="#quotes" data-sec="quotes"><span>Quotes</span></a>
+       <a href="#print" data-sec="print"><span>Print</span></a>
       </nav>
       <div class="admin-content">
-
+      <div class="adm-tabs" id="adm-tabs" role="group" aria-label="Parts of this section">
+       <button type="button" class="admin-tab-btn" data-tab="overview">Overview</button>
+       <button type="button" class="admin-tab-btn" data-tab="people">Members</button>
+       <button type="button" class="admin-tab-btn" data-tab="testimonials">Testimonials <i class="adm-badge" id="badge-testimonials" hidden></i></button>
+       <button type="button" class="admin-tab-btn" data-tab="responses">About me answers</button>
+       <button type="button" class="admin-tab-btn" data-tab="events">Events and programs</button>
+       <button type="button" class="admin-tab-btn" data-tab="registrations">Sign-ups</button>
+       <button type="button" class="admin-tab-btn" data-tab="books">Books</button>
+       <button type="button" class="admin-tab-btn" data-tab="songbook">Songs</button>
+       <button type="button" class="admin-tab-btn" data-tab="program">Temple program</button>
+       <button type="button" class="admin-tab-btn" data-tab="courses">Courses</button>
+       <button type="button" class="admin-tab-btn" data-tab="quotes">Quotes</button>
+       <button type="button" class="admin-tab-btn" data-tab="articles">Articles</button>
+       <button type="button" class="admin-tab-btn" data-tab="flyer">Fliers</button>
+       <button type="button" class="admin-tab-btn" data-tab="pamphlet">Pamphlets</button>
+       <button type="button" class="admin-tab-btn" data-tab="card">Business card</button>
+      </div>
 
      <!-- OVERVIEW TAB -->
      <section class="admin-tab-panel" data-tab-panel="overview">
@@ -126,29 +125,10 @@
       <div class="adm-panels">
        <section class="adm-panel"><h4>From the calendar and your events</h4><div id="ov-events"><p class="adm-help">Loading...</p></div></section>
       </div>
-      <h3 class="adm-sub">Quick actions</h3>
-      <div class="adm-quick">
-       <button type="button" class="button secondary" data-goto="events">+ Add an event</button>
-       <button type="button" class="button secondary" data-goto="quotes">+ Add a quote</button>
-       <button type="button" class="button secondary" data-goto="people">Review new members</button>
-       <button type="button" class="button secondary" data-goto="settings">Site settings</button>
-      </div>
+      <h3 class="adm-sub">Website</h3>
+      <details class="adm-drawer" id="ov-contacts"><summary><span class="dt">Contacts and links</span><small>Address, WhatsApp and social media, as shown on the public site</small></summary><div class="adm-drawer-body"><form id="settings-form" class="adm-form"><label class="fld"><span class="l">Address shown in the footer</span><input name="address_short" type="text"><small>Short, one line.</small></label><div class="fld-grid"><label class="fld"><span class="l">Program contact (WhatsApp)</span><input name="whatsapp_primary" type="text" inputmode="tel" placeholder="254714211692"><small>Country code first, no + or spaces.</small></label><label class="fld"><span class="l">Backup contact (WhatsApp)</span><input name="whatsapp_secondary" type="text" inputmode="tel" placeholder="254743184998"><small>Used when the first one is not set.</small></label></div><label class="fld"><span class="l">WhatsApp group invite link</span><input name="whatsapp_group_invite" type="text" inputmode="url" placeholder="https://chat.whatsapp.com/..."><small>Shown to people who want to join the group.</small></label><div class="fld-grid"><label class="fld"><span class="l">Facebook</span><input name="facebook_url" type="text" inputmode="url"></label><label class="fld"><span class="l">Instagram</span><input name="instagram_url" type="text" inputmode="url"></label><label class="fld"><span class="l">YouTube</span><input name="youtube_url" type="text" inputmode="url"></label><label class="fld"><span class="l">TikTok</span><input name="tiktok_url" type="text" inputmode="url"></label></div>
+       <div class="adm-savebar"><button class="button" type="submit">Save</button><p id="settings-status" role="status" aria-live="polite"></p></div></form></div></details>
       <div id="ov-backup"></div>
-     </section>
-
-     <!-- SETTINGS TAB -->
-     <section class="admin-tab-panel" data-tab-panel="settings" hidden>
-      <h2 class="adm-title">Site settings</h2>
-      <p class="adm-lead">Anything left blank stays hidden on the public site. Open a group, change what you need, then press <b>Save settings</b> at the bottom.</p>
-      <form id="settings-form" class="adm-form">
-<details class="adm-drawer" open><summary><span class="dt">Contact &amp; WhatsApp</span><small>Address and the numbers every &ldquo;WhatsApp us&rdquo; button uses</small></summary><div class="adm-drawer-body"><label class="fld"><span class="l">Address shown in the footer</span><input name="address_short" type="text"><small>Short, one line.</small></label><div class="fld-grid"><label class="fld"><span class="l">Program contact (WhatsApp)</span><input name="whatsapp_primary" type="text" inputmode="tel" placeholder="254714211692"><small>Country code first, no + or spaces.</small></label><label class="fld"><span class="l">Backup contact (WhatsApp)</span><input name="whatsapp_secondary" type="text" inputmode="tel" placeholder="254743184998"><small>Used when the first one is not set.</small></label></div><label class="fld"><span class="l">WhatsApp group invite link</span><input name="whatsapp_group_invite" type="text" inputmode="url" placeholder="https://chat.whatsapp.com/..."><small>Shown to people who want to join the group.</small></label></div></details>
-<details class="adm-drawer"><summary><span class="dt">Social media</span><small>Links shown in the footer; empty ones stay hidden</small></summary><div class="adm-drawer-body"><div class="fld-grid"><label class="fld"><span class="l">Facebook</span><input name="facebook_url" type="text" inputmode="url"></label><label class="fld"><span class="l">Instagram</span><input name="instagram_url" type="text" inputmode="url"></label><label class="fld"><span class="l">YouTube</span><input name="youtube_url" type="text" inputmode="url"></label><label class="fld"><span class="l">TikTok</span><input name="tiktok_url" type="text" inputmode="url"></label></div></div></details>
-<details class="adm-drawer"><summary><span class="dt">Sunday trip card</span><small>The Nairobi temple trip card in the home page Events section</small></summary><div class="adm-drawer-body"><p class="adm-help">Leave a box empty to keep the built-in wording.</p><label class="fld"><span class="l">When (the line under the heading)</span><input name="sunday_when" type="text" maxlength="160" placeholder="Group trip, usually leaving Saturday evening or Sunday 6:30 AM"></label><label class="fld"><span class="l">Heading</span><input name="sunday_title" type="text" maxlength="120" placeholder="Visit the Main Temple &mdash; Nairobi (Ngara)"></label><label class="fld"><span class="l">Paragraph</span><textarea name="sunday_text" maxlength="800" rows="3" placeholder="We don&#39;t run a local Sunday program ..."></textarea></label><label class="fld"><span class="l">Schedule</span><textarea name="sunday_schedule" maxlength="800" rows="4" placeholder="7:45 AM | Class&#10;9:00 AM | Breakfast"></textarea><small>One line each: time | what happens.</small></label></div></details>
-<details class="adm-drawer"><summary><span class="dt">Homepage</span><small>Hero photo and which sections show</small></summary><div class="adm-drawer-body"><label class="fld"><span class="l">Homepage hero photo</span><input type="file" id="hero-photo-input" accept="image/*"><span class="l" style="margin-top:8px;display:block;">Or paste a link to a photo</span><input type="text" id="hero-photo-link" placeholder="https://your-images-site/photo.jpg"><button type="button" class="btn" id="hero-photo-link-btn" style="margin-top:6px;">Use this link</button><small id="hero-photo-current">No custom photo set &mdash; using the default.</small></label><label class="tgl"><input name="articles_enabled" type="checkbox"><span class="tgl-track" aria-hidden="true"></span><span class="tgl-text"><b>Articles section</b><small>Show the articles section on the homepage.</small></span></label><label class="tgl"><input name="special_events_enabled" type="checkbox"><span class="tgl-track" aria-hidden="true"></span><span class="tgl-text"><b>Special events section</b><small>Show the special events section on the homepage.</small></span></label></div></details>
-<details class="adm-drawer"><summary><span class="dt">Sign-in &amp; menu</span><small>What visitors see in the menu and on the login pages</small></summary><div class="adm-drawer-body"><label class="tgl"><input name="google_signin_enabled" type="checkbox"><span class="tgl-track" aria-hidden="true"></span><span class="tgl-text"><b>&ldquo;Continue with Google&rdquo;</b><small>Switch on only after Google sign-in is set up.</small></span></label><label class="tgl"><input name="forgot_password_enabled" type="checkbox"><span class="tgl-track" aria-hidden="true"></span><span class="tgl-text"><b>&ldquo;Forgot your password?&rdquo;</b><small>Switch on only after email sending is set up.</small></span></label><label class="tgl"><input name="store_enabled" type="checkbox"><span class="tgl-track" aria-hidden="true"></span><span class="tgl-text"><b>Merchandise in the menu</b><small>Show the Merchandise page in the menu.</small></span></label></div></details>
-<details class="adm-drawer"><summary><span class="dt">Payments (on hold)</span><small>Till number and donation link; not in use yet</small></summary><div class="adm-drawer-body"><div class="fld-grid"><label class="fld"><span class="l">M-Pesa till number</span><input name="mpesa_till" type="text" placeholder="e.g. 123456"></label><label class="fld"><span class="l">Pesapal donation link</span><input name="pesapal_donate_url" type="text" inputmode="url" placeholder="https://..."></label></div></div></details>
-       <div class="adm-savebar"><button class="button" type="submit">Save settings</button><p id="settings-status" role="status" aria-live="polite"></p></div>
-      </form>
       <details class="adm-drawer" id="pr-drawer" style="margin-top:14px;"><summary><span class="dt">Phone reminders</span><small>One-time set-up of the keys that let the site send reminders to members' phones</small></summary><div class="adm-drawer-body">
        <p id="pr-state" class="adm-lead" style="margin:0 0 8px;">Checking&hellip;</p>
        <p class="gc-small">Members choose which reminders they want in their own profile. This button makes the two keys the sender needs. The <b>public key</b> is saved on the site automatically. The <b>secret key</b> is shown only once: copy it into Cloudflare as <code>VAPID_PRIVATE</code> (the steps are in the file I sent with this update). Making new keys again switches every member's phone reminders off until they switch them on again.</p>
@@ -159,7 +139,10 @@
 
      <!-- PEOPLE TAB -->
      <section class="admin-tab-panel" data-tab-panel="people" hidden>
-      <h2 class="adm-title">People</h2>
+      <h2 class="adm-title">Members</h2>
+     <div id="admin-not-super" class="empty-state" style="margin-bottom:24px;" hidden>
+      <p>You are signed in as an admin. Only the super admin can add or remove other admins.</p>
+     </div>
       <details class="admin-drawer card" id="apps-drawer" open>
       <summary>Membership applications<small>People who asked to become members</small></summary>
       <div class="admin-drawer-body">
@@ -269,23 +252,6 @@
       <div id="resp-list" style="display:flex;flex-direction:column;gap:10px;"></div>
      </section>
 
-     <!-- ABOUT ME QUESTIONS TAB -->
-     <section class="admin-tab-panel" data-tab-panel="aboutq" hidden>
-      <h2 class="adm-title">About me questions</h2>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;max-width:660px;">These are the optional questions members see under <strong>My profile &rarr; About me</strong>. Tick <strong>Show</strong> to switch a question on or off. Your own questions can also be edited or deleted; the built-in ones can only be hidden. Answers are private to the member and the admins. (The sign-up form keeps its own short set.)</p>
-      <div id="aboutq-list" style="display:flex;flex-direction:column;gap:10px;"></div>
-      <details class="admin-drawer card" style="margin-top:16px;">
-       <summary>Add a question</summary>
-       <form id="aboutq-add" style="display:flex;flex-direction:column;gap:10px;padding-top:10px;max-width:560px;">
-        <label style="font-size:13px;font-weight:700;">Question <input name="label" required minlength="3" maxlength="300" style="width:100%;padding:8px;margin-top:4px;"></label>
-        <label style="font-size:13px;font-weight:700;">Type
-         <select name="kind" style="width:100%;padding:8px;margin-top:4px;"><option value="text">A short written answer</option><option value="single">Choose one from a list</option><option value="multi">Tick any from a list</option></select></label>
-        <label style="font-size:13px;font-weight:700;" id="aboutq-opts-wrap" hidden>The choices (one per line)<textarea name="options" rows="5" style="width:100%;padding:8px;margin-top:4px;"></textarea></label>
-        <div><button type="submit" class="button">Add question</button> <span id="aboutq-status" style="font-size:13px;"></span></div>
-       </form>
-      </details>
-     </section>
-
      <!-- TESTIMONIALS TAB -->
      <section class="admin-tab-panel" data-tab-panel="testimonials" hidden>
       <h2 class="adm-title">Testimonials</h2>
@@ -321,34 +287,14 @@
 
      <section class="admin-tab-panel" data-tab-panel="books" hidden>
       <h2 class="adm-title">Books</h2>
-      <p style="font-size:13px;color:var(--muted);max-width:680px;">Shown to signed-in members on the Books page. Texts must stay exactly as the author gave them. Run SQL 47 first. Each book is one file (see books-import-format.md).</p>
-      <details class="admin-drawer card" open>
-       <summary>Import a book from a file<small></small></summary>
-       <div class="admin-drawer-body">
-        <input id="bk-import-file" type="file" accept=".json,application/json">
-        <label style="font-size:13px;display:flex;align-items:center;gap:8px;margin-top:8px;"><input id="bk-import-replace" type="checkbox" style="width:auto;"> Replace: if this book is already there, remove its text first and import again</label>
-        <button class="button" type="button" id="bk-import-go" style="margin-top:10px;">Import</button>
-        <p id="bk-import-status" style="font-size:13px;"></p>
-       </div>
-      </details>
-      <div id="books-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
+      <div id="lib-admin"></div>
      </section>
 
      <section class="admin-tab-panel" data-tab-panel="songbook" hidden>
       <h2 class="adm-title">Songs &amp; prayers</h2>
-      <p style="font-size:13px;color:var(--muted);max-width:680px;">Shown to signed-in members on the Songs &amp; Prayers page. Texts must stay exactly as the acaryas gave them. Fix mistakes with Edit; the stanzas of imported songs are corrected by sending the corrected file again.</p>
+      <p style="font-size:13px;color:var(--muted);max-width:680px;">Shown to signed-in members on the Songs &amp; Prayers page. Texts must stay exactly as the acaryas gave them.</p>
       <details class="admin-drawer card">
-       <summary>Import songs from a file<small></small></summary>
-       <div class="admin-drawer-body">
-        <p style="font-size:13px;color:var(--muted);">Choose the songs file Claude gave you (songbook-import.json). Songs already there with the same title are skipped, unless you tick the box below.</p>
-        <input id="sb-import-file" type="file" accept=".json,application/json">
-        <label style="font-size:13px;display:flex;align-items:center;gap:8px;margin-top:8px;"><input id="sb-import-replace" type="checkbox" style="width:auto;"> Replace: first remove all songs that came from the same book, then import</label>
-        <button class="button" type="button" id="sb-import-go" style="margin-top:10px;">Import</button>
-        <p id="sb-import-status" style="font-size:13px;"></p>
-       </div>
-      </details>
-      <details class="admin-drawer card">
-       <summary>+ Add a song or prayer by hand<small></small></summary>
+       <summary>+ Add a song or prayer<small></small></summary>
        <div class="admin-drawer-body">
         <form id="songbook-form" style="display:flex;flex-direction:column;gap:12px;">
          <input name="title" placeholder="Title" required style="padding:8px;border:1px solid var(--line);border-radius:4px;">
@@ -449,7 +395,7 @@
       <summary>Weekly programs<small>The regular days and times shown in the home page Events section</small></summary>
       <div class="admin-drawer-body">
        <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">These are the weekly programs in the home page Events section (and in the visitor's calendar file). Times are Nairobi time. Un-tick <strong>Published</strong> to hide one.</p>
-       <form id="program-form" style="display:flex;flex-direction:column;gap:12px;">
+       <form id="weekly-form" style="display:flex;flex-direction:column;gap:12px;">
         <label style="font-size:12px;font-weight:700;">Day
          <select name="weekday" required style="width:100%;padding:8px;margin-top:4px;border:1px solid var(--line);border-radius:4px;"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
         <input name="title" placeholder="Name, e.g. Tuesday" required maxlength="100" style="padding:8px;border:1px solid var(--line);border-radius:4px;">
@@ -459,7 +405,7 @@
         <textarea name="description" placeholder="What happens (music, talk, feast...)" maxlength="600" style="padding:8px;border:1px solid var(--line);border-radius:4px;min-height:70px;"></textarea>
         <label style="font-size:13px;display:flex;align-items:center;gap:8px;"><input name="published" type="checkbox" checked style="width:auto;"> Published</label>
         <button class="button" type="submit" style="width:100%;">Add Program</button>
-        <p id="program-status" style="font-size:13px;"></p>
+        <p id="weekly-status" style="font-size:13px;"></p>
        </form>
        <div id="programs-admin-list" style="display:flex;flex-direction:column;gap:10px;margin-top:10px;"></div>
       </div>
@@ -496,42 +442,6 @@
       </div>
      </details>
       <div id="events-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
-     </section>
-
-     <!-- PRODUCTS TAB -->
-     <section class="admin-tab-panel" data-tab-panel="products" hidden>
-      <h2 class="adm-title">Merchandise</h2>
-      <details class="admin-drawer card">
-      <summary>+ Add a product<small></small></summary>
-      <div class="admin-drawer-body">
-       <form id="product-form" style="display:flex;flex-direction:column;gap:12px;">
-        <input name="name" placeholder="Product name" required style="padding:8px;border:1px solid var(--line);border-radius:4px;">
-        <select name="category" style="padding:8px;border:1px solid var(--line);border-radius:4px;">
-         <option value="book">Book</option>
-         <option value="audio">Audio</option>
-         <option value="wallpaper">Wallpaper</option>
-         <option value="apparel">Apparel</option>
-         <option value="other">Other</option>
-        </select>
-        <textarea name="description" placeholder="Short description (shown on the product card)" style="padding:8px;border:1px solid var(--line);border-radius:4px;min-height:60px;"></textarea>
-        <textarea name="synopsis" placeholder="Synopsis (for books — a longer summary of what it's about)" style="padding:8px;border:1px solid var(--line);border-radius:4px;min-height:90px;"></textarea>
-        <label style="font-size:12px;font-weight:700;">Price in KES (leave blank or 0 for a free download)
-         <input name="price_kes" type="number" min="0" step="1" style="width:100%;padding:8px;margin-top:4px;border:1px solid var(--line);border-radius:4px;"></label>
-        <input name="file_url" type="url" placeholder="Download link (for free items)" style="padding:8px;border:1px solid var(--line);border-radius:4px;">
-        <label style="font-size:12px;font-weight:700;">Photo (optional)
-         <input type="file" id="product-photo-input" accept="image/*" style="width:100%;padding:8px;margin-top:4px;border:1px solid var(--line);border-radius:4px;">
-         <input type="url" id="product-photo-link" placeholder="Or paste a picture link: https://your-images-site/photo.jpg" style="width:100%;padding:8px;margin-top:6px;border:1px solid var(--line);border-radius:4px;">
-         <input type="hidden" name="image_url" id="product-image-url">
-         <span id="product-photo-status" style="font-size:12px;color:var(--muted);display:block;margin-top:4px;"></span>
-        </label>
-        <label style="font-size:13px;display:flex;align-items:center;gap:8px;"><input name="published" type="checkbox" checked style="width:auto;"> Publish immediately</label>
-        <button class="button" type="submit" style="width:100%;">Add Product</button>
-        <p id="product-status" style="font-size:13px;"></p>
-       </form>
-      
-      </div>
-     </details>
-      <div id="products-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
      </section>
 
      <!-- COURSES TAB -->
@@ -648,12 +558,12 @@
    </div>
   </footer>
   <script src="supabase-config.js?v=10dc659e"></script>
-  <script src="portal.js?v=1e1cfc7a" data-mode="always"></script>
+  <script src="portal.js?v=358d81a2" data-mode="always"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="plain.js?v=a5a9e8bc"></script>
   <script src="progorder.js?v=f92773f7"></script>
   <script src="evdate.js?v=f29585dd"></script>
-  <script src="data.js?v=f44381e6"></script>
+  <script src="data.js?v=6adcadfb"></script>
   <script src="site.js?v=2d47057c"></script>
   <script src="auth-guard.js?v=c1f9c693" data-require="admin"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -661,8 +571,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="phones.js?v=943bdb73"></script>
   <script src="art.js?v=1b73dc27"></script>
-  <script src="admin.js?v=4da988c3"></script>
-  <script src="backup.js?v=49b12f07"></script>
+  <script src="admin.js?v=c088e67e"></script>
+  <script src="book-file.js?v=7fb2cd02"></script>
+  <script src="admin-books.js?v=be85da59"></script>
+  <script src="backup.js?v=ccbc5747"></script>
   <script src="flyer.js?v=6d9129ff"></script>
   <script src="pamphlet.js?v=275b0090"></script>
   <div class="float-stack">

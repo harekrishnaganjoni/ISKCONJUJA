@@ -48,6 +48,8 @@
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /plain.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/plans.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /portal.css
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /portal.js
@@ -59,6 +61,8 @@
 /register.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /reminders.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/side-menu.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /signup.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800

@@ -600,6 +600,7 @@
       if (!secs.length) { body.innerHTML = '<p class="sb-empty">This book has no text yet.</p>'; return; }
       var cont = "";
       if (pos[book.slug] && /^\d+\/\d+$/.test(pos[book.slug])) { var pp = pos[book.slug].split("/"), sc = secs[+pp[0]]; if (sc) cont = '<p><a class="bk-resume" href="#h/' + esc(book.slug) + "/" + pp[0] + "-" + pp[1] + '">Continue where you stopped: ' + T(sc.name) + " &middot; text " + (+pp[1] + 1) + " &rsaquo;</a></p>"; }
+      if (PLANS && book.len) cont += '<p><a class="bk-resume bk-mkplan" href="#plans/new/' + esc(book.slug) + '">Make a reading plan</a></p>';
       if (trBook() === book) { body.innerHTML = trMonths(book, secs, cont); return; }
       body.innerHTML = cont + '<ul class="bk-toc">' + secs.map(function (s, i) { return '<li><a href="#b/' + esc(book.slug) + "/" + i + '"><strong>' + T(s.name) + "</strong><small>" + s.count + " text" + (s.count > 1 ? "s" : "") + "</small></a></li>"; }).join("") + "</ul>";
     }).catch(fail);
@@ -773,14 +774,71 @@
     next();
   }
   sbox.addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { search(sbox.value); }, 500); });
-  function tabs(w) { $("bk-tab-lib").classList.toggle("on", w === "lib"); $("bk-tab-notes").classList.toggle("on", w === "notes"); }
+  // ---- reading plans (plans.js): the list and the form are made there; the portion of the day is shown here, with everything a chapter offers
+  var PLANS = window.ISKCON_PLANS, onward = "";   // onward: the plan whose next portion is read after today's is done
+  function sizes(book) { return load(book.slug + "/plan.json", book.xv); }
+  function planApi() { var h = location.hash; return { el: body, book: bookOf, books: function () { return books; }, sizes: sizes, meta: meta, shelves: shelves, here: function () { return location.hash === h; } }; }
+  function plansPage(arg) {
+    side(null); setNav(null); cur = null; bar.hidden = true; crumb.innerHTML = '<a href="#">Books</a>'; setTitle("Reading plans"); lead.textContent = "";
+    PLANS.page(planApi(), arg); window.scrollTo(0, 0);
+  }
+  function planPage(id, k) {
+    nOver = null; if (window.__bkEnd) window.__bkEnd();
+    side(null); setNav(null); cur = null; bar.hidden = true; lead.textContent = ""; crumb.innerHTML = '<a href="#">Books</a> &rsaquo; <a href="#plans">Reading plans</a>'; body.innerHTML = '<p class="sb-empty">Loading...</p>';
+    var at = location.hash, api = planApi();
+    PLANS.load().then(function () {
+      var p = PLANS.byId(id), book = p && bookOf(p.bk[p.i]); if (location.hash !== at) return; if (!book) { location.replace("#plans"); return; }
+      if (p.f || (PLANS.doneToday(p) && onward !== id)) {
+        setTitle(book.title);
+        body.innerHTML = '<div class="rp-end"><p class="rp-done" role="status">\u2713 ' + (p.f ? "You have finished this plan" : "Read today") + "</p>" + (p.f || !p.nx ? "" : "<p>Next: " + T(p.nx) + "</p>") + '<p class="rp-act">' + (p.f ? "" : '<button type="button" class="button" data-pl="on">Read on now</button>') + '<a class="rp-l" href="dashboard.html">Home</a>' + (p.pv ? '<button type="button" class="rp-l" data-pl="undo">Undo</button>' : "") + "</p></div>";
+        body.querySelector(".rp-act").addEventListener("click", function (e) {
+          var a = e.target.getAttribute("data-pl"); if (a === "on") { onward = id; planPage(id, 0); }
+          if (a === "undo") { e.target.disabled = true; PLANS.undo(p, api).then(function () { onward = id; planPage(id, 0); }); }
+        });
+        window.scrollTo(0, 0); return;
+      }
+      return Promise.all([sizes(book), meta(book)]).then(function (r) {
+        var q = PLANS.portion(p, r[0]), x = q.parts[k] || q.parts[k = 0]; if (!x) { location.replace("#b/" + book.slug); return; }
+        var s = r[1].sections[x.s];
+        return Promise.all([sectionFile(book, s), imagesOf(book)]).then(function (f) {
+          if (location.hash !== at) return;
+          var rows = f[0], idx = x.s, n = q.parts.length, last = x.to[1] ? x.to[0] : x.to[0] - 1;
+          rows.forEach(function (it, i) { it.id = idx + "-" + i; });
+          cur = { book: book, idx: idx, rows: rows, secName: s.name, step: false };
+          setTitle(s.name); lead.textContent = book.title + (n > 1 ? " \u00b7 part " + (k + 1) + " of " + n : ""); bar.hidden = false;
+          body.className = "bk-body" + (pref.tronly ? " bk-only" : "");
+          var h = ""; for (var i = x.from[0]; i <= last; i++) if (rows[i]) h += itemHtml(rows[i], book, f[1], i);
+          body.innerHTML = h + '<div class="rp-end">' + (k + 1 < n ? '<a class="button" href="#plan/' + id + "/" + (k + 1) + '">Continue</a>' : '<button type="button" class="button" data-pl="done">Done</button>') + "</div>";
+          cut(x.from[0], 0, x.from[1]); if (x.to[1]) cut(last, x.to[1], 1e9);
+          applyView(); applyHl(); addLectures(book, idx);
+          function to(j) { return q.parts[j] ? function () { location.hash = "plan/" + id + "/" + j; } : null; }
+          setNav(n > 1 ? { next: to(k + 1), prev: to(k - 1), nextLabel: "Next part", prevLabel: "Previous part" } : null);
+          var b = body.querySelector("[data-pl]"); if (b) b.addEventListener("click", function () { b.disabled = true; PLANS.done(p, q, api).then(function () { onward = ""; if (k) location.replace("#plan/" + id); else planPage(id, 0); }); });
+          window.scrollTo(0, 0);
+        });
+      });
+    }).catch(fail);
+  }
+  // hides the paragraphs from a up to b of a long text: they belong to another day. They stay in the page, so that highlighted words keep their places.
+  function cut(k, a, b) {
+    var el = body.querySelector('.bk-item[data-k="' + k + '"]'); if (!el || a >= b) return;
+    [].forEach.call(el.querySelectorAll(".bk-bd > p, .bk-pu > p, .bk-pu .bk-bx > p"), function (p, i) { if (i >= a && i < b) p.hidden = true; });
+    if (!a) [].forEach.call(el.querySelectorAll("h3, .bk-san, .bk-tl, .bk-syn, .bk-tr, .bk-fig"), function (x) { x.hidden = true; });
+  }
+
+  function tabs(w) { $("bk-tab-plans").classList.toggle("on", w === "plans");  $("bk-tab-lib").classList.toggle("on", w === "lib"); $("bk-tab-notes").classList.toggle("on", w === "notes"); }
   function route() {
     var h = location.hash.replace(/^#/, ""), m, b; closeMenu(); sTok++; clearTimeout(st);
     sbox.placeholder = openBook() ? "Search this book" : "Search this library (translation, heading, text number)";
     body.className = "bk-body"; applyView(); if (!/^(b|h)\//.test(h)) nOver = null;
-    sbox.style.display = h === "notes" ? "none" : "";
+    sbox.style.display = h === "notes" || /^plan/.test(h) ? "none" : "";
     if (h === "notes") { side(null); tabs("notes"); return notesPage(); }
     if (/^daily/.test(h)) { location.replace("songbook.html#namamrta"); return; }   // the daily excerpt is part of the temple program (songbook.js)
+    if (!/^plan\//.test(h)) onward = "";
+    if (PLANS && /^plan/.test(h)) {
+      tabs("plans"); if ((m = /^plan\/(\w+)(?:\/(\d+))?$/.exec(h))) return planPage(m[1], +(m[2] || 0));
+      return plansPage((/^plans\/(.+)$/.exec(h) || [])[1]);
+    }
     tabs("lib");
     if (trBook()) {   // the recordings: lists by date and by topic; a recording always opens alone (a whole month at once would be very long)
       if ((m = /^b\/transcripts\/t(?:\/([\w-]+))?$/.exec(h))) return trTopics(trBook(), m[1]);

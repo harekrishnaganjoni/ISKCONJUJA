@@ -58,13 +58,15 @@
       // Big screen (tv.html): used without signing in. Only the pages with nothing personal; the database gives a visitor only what everyone may read.
       var guest = false; try { guest = localStorage.getItem("iskcon_guest") === "1"; if (loggedIn && guest) { localStorage.removeItem("iskcon_guest"); guest = false; [].forEach.call(document.querySelectorAll(".ph-guest"), function (n) { n.remove(); }); } } catch (e) {}
       if (!loggedIn && guest && require === "member") {
-        if (/^(dashboard|songbook|books|calendar)\.html$/.test(window.ISKCON_PAGE || "")) { window.ISKCON_CURRENT_ROLE = "guest"; document.documentElement.classList.add("guest"); document.body.classList.remove("auth-checking"); }
+        if (/^(dashboard|songbook|books|calendar|juja)\.html$/.test(window.ISKCON_PAGE || "")) { window.ISKCON_CURRENT_ROLE = "guest"; document.documentElement.classList.add("guest"); document.body.classList.remove("auth-checking"); }
         else window.location.replace("tv.html");
         return;
       }
       // The account of a centre, temple or institution: its name stands in the bar, and questions meant for a person are left out.
       var meta = (r.session && r.session.user.user_metadata) || {};
       if (meta.account === "centre") { document.documentElement.classList.add("centre"); var tag = document.querySelector(".ph-tag"); if (tag && require === "member" && meta.centre) tag.textContent = meta.centre; }
+      // "Show ISKCON Juja" is kept in the account, so it is the same on every device
+      try { if (meta.juja && (localStorage.getItem("iskcon_juja") === "0") !== (meta.juja === "no")) { localStorage.setItem("iskcon_juja", meta.juja === "no" ? "0" : "1"); if (require === "member") { window.location.reload(); return; } } } catch (e) {}
       var isMember = loggedIn && (role === "member" || role === "admin" || role === "super_admin");
       var isAdmin = loggedIn && (role === "admin" || role === "super_admin");
 

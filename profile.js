@@ -135,6 +135,27 @@
   dw.addEventListener("change", saveDigest); dm.addEventListener("change", saveDigest);
   document.getElementById("dg-ics").addEventListener("click", icsDigest);
   D.getSessionAndRole().then(function (s) { if (!s.session) return; uid = s.session.user.id; load(); loadOnb(); });
+
+  // "Show ISKCON Juja": off for devotees elsewhere. Kept on this device, in the account (other devices) and with the notification choices (worker/index.js).
+  var jj = document.getElementById("pf-juja"), js = document.getElementById("pf-juja-s");
+  if (jj) {
+    jj.checked = !window.ISKCON_JUJA_OFF;
+    jj.addEventListener("change", function () {
+      var on = jj.checked, c = D.client; jj.disabled = true; js.textContent = "";
+      c.auth.updateUser({ data: { juja: on ? "yes" : "no" } }).then(function (r) {
+        if (r.error) throw r.error;
+        return c.from("reminder_prefs").select("prefs").eq("user_id", uid).maybeSingle();
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        var p = Object.assign({}, r.data && r.data.prefs, { juja: on });
+        return c.from("reminder_prefs").upsert({ user_id: uid, prefs: p, updated_at: new Date().toISOString() });
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        try { localStorage.setItem("iskcon_juja", on ? "1" : "0"); } catch (e) {}
+        location.reload();
+      }).catch(function () { jj.checked = !on; jj.disabled = false; js.textContent = "Not saved. Check your connection."; });
+    });
+  }
   mf.kind.addEventListener("change", function () { if (!mf.title.value || Object.keys(TITLE).some(function (k) { return TITLE[k] === mf.title.value; })) mf.title.value = TITLE[mf.kind.value] || ""; });
   mf.title.value = TITLE.birthday;
   f.addEventListener("submit", function (e) {

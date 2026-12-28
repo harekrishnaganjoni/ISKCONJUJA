@@ -68,7 +68,7 @@
       group("Ekadasi", "With the time to break the fast", pair("fast")) +
       group("Main festivals", "", "<details><summary>Which days</summary><p>Gaura Purnima, Rama Navami, Nrsimha Caturdasi, Balarama Purnima, Janmastami, Radhastami, Nityananda Trayodasi, Advaita Acarya, Varaha Dvadasi, Vamana Dvadasi, Ratha Yatra, Govardhana Puja, Gita Jayanti; Srila Prabhupada, Srila Bhaktisiddhanta Sarasvati Thakura and Srila Bhaktivinoda Thakura (appearance and disappearance), Srila Gaura Kisora Dasa Babaji (disappearance)</p></details>" + pair("main")) +
       group("Other festivals", "All the other festival and acharya days", pair("fest")) +
-      group("Programs and events", "", chk("ev_eve", p.ev_eve, "The day before") + '<label class="nt-r"><input type="checkbox" name="ev_hours"' + (p.ev_hours ? " checked" : "") + '> <span>Before it starts</span><select name="ev_hours_n" aria-label="How long before">' + [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (+p.ev_hours_n === n ? " selected" : "") + ">" + n + " hour" + (n > 1 ? "s" : "") + "</option>"; }).join("") + "</select></label>") +
+      (window.ISKCON_JUJA_OFF ? "" : group("ISKCON Juja: programs and events", "", chk("ev_eve", p.ev_eve, "The day before") + '<label class="nt-r"><input type="checkbox" name="ev_hours"' + (p.ev_hours ? " checked" : "") + '> <span>Before it starts</span><select name="ev_hours_n" aria-label="How long before">' + [1, 2, 3, 4, 5].map(function (n) { return '<option value="' + n + '"' + (+p.ev_hours_n === n ? " selected" : "") + ">" + n + " hour" + (n > 1 ? "s" : "") + "</option>"; }).join("") + "</select></label>")) +
       group("My own dates", "", pair("own")) +
       group("Time", "", '<label class="nt-r"><span>The day before, at</span>' + time("tm_eve", 12, 21) + '</label><label class="nt-r"><span>On the day, at</span>' + time("tm_day", 3, 9) + "</label>") +
       group("Reading plans", "", '<p>The time is set in <a href="books.html#plans">each plan</a>.</p>') +
@@ -91,7 +91,7 @@
     }).catch(function () { render("Could not load your reminder choices. Check your connection."); });
   }
   function savePrefs(f) {
-    var p = {}; [].forEach.call(f.elements, function (e) { if (e.name) p[e.name] = e.type === "checkbox" ? e.checked : /_n$|_days$/.test(e.name) ? +e.value : e.value; });
+    var p = Object.assign({}, mine && mine.prefs); [].forEach.call(f.elements, function (e) { if (e.name) p[e.name] = e.type === "checkbox" ? e.checked : /_n$|_days$/.test(e.name) ? +e.value : e.value; });
     return c.from("reminder_prefs").upsert({ user_id: uid, prefs: p, updated_at: new Date().toISOString() }).then(function (r) { if (!r.error) mine = { prefs: p }; return r; });
   }
   root.addEventListener("change", function () {   // every choice is kept at once

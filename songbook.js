@@ -380,7 +380,7 @@
   // ---- printing: any part or the whole page; closed sections are opened for the printout and put back afterwards
   var printHead = document.createElement("div");
   printHead.className = "sb-printhead";
-  printHead.innerHTML = '<img src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"><div><div class="sb-ph1">ISKCON Juja</div><div class="sb-ph2">Founder-Acharya of the International Society for Krishna Consciousness<br><strong>His Divine Grace A.C. Bhaktivedanta Swami Prabhupada</strong></div></div>';
+  printHead.innerHTML = '<img src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"><div><div class="sb-ph1">' + (window.ISKCON_JUJA_OFF ? "ISKCON" : "ISKCON Juja") + '</div><div class="sb-ph2">Founder-Acharya of the International Society for Krishna Consciousness<br><strong>His Divine Grace A.C. Bhaktivedanta Swami Prabhupada</strong></div></div>';
   var printFoot = document.createElement("div");
   printFoot.className = "sb-printfoot";
   printFoot.textContent = "Hare Krishna Hare Krishna Krishna Krishna Hare Hare \u00b7 Hare Rama Hare Rama Rama Rama Hare Hare";

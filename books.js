@@ -222,7 +222,7 @@
       draw(res.hd); var headEnd = y, footTop = H - footH, bh = sumH(bl); y = headEnd + Math.max(0, (footTop - headEnd - bh) / 2); draw(bl);
       x.strokeStyle = "#000"; x.lineWidth = 1; x.beginPath(); x.moveTo(PM, footTop + 6); x.lineTo(PW - PM, footTop + 6); x.stroke();
       x.textAlign = "center"; x.fillStyle = "#000"; x.font = "italic 400 19px " + FS; x.fillText(MM, PW / 2, footTop + 18);
-      x.font = "400 17px " + FS; x.fillText("ISKCON Juja · " + HD1 + ", Founder-Acharya" + (N > 1 ? "  ·  " + (pi + 1) + "/" + N : ""), PW / 2, footTop + 44);
+      x.font = "400 17px " + FS; x.fillText((window.ISKCON_JUJA_OFF ? "" : "ISKCON Juja · ") + HD1 + ", Founder-Acharya" + (N > 1 ? "  ·  " + (pi + 1) + "/" + N : ""), PW / 2, footTop + 44);
       return c;
     });
     return res;

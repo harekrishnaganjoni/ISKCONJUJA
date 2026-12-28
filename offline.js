@@ -14,7 +14,7 @@
   "use strict";
   if (window.ISKCON_OFFLINE || window.top !== window.self || !window.caches) return;
   var BASE = window.ISKCON_MEDIA_BOOKS || "https://media.iskconjuja.co.ke/books/", LIBRARY = String(window.SUPABASE_URL || "").replace(/\/$/, "") + "/storage/v1/object/public/library/", STORE = "offline-books", READING = "sri-namamrta", APP_KB = 3100, APP_DISK = 5200, BIG = 20480;   // BIG (KB): from this size the member is asked once more
-  var PAGES = ["dashboard.html", "calendar.html", "songbook.html", "books.html#notes", "my-courses.html", "profile.html", "offline.html", "course.html"];
+  var PAGES = ["dashboard.html", "calendar.html", "songbook.html", "books.html#notes", "my-courses.html", "profile.html", "juja.html", "offline.html", "course.html"];
   var books = [], running = null, stopped = false, prog = {}, onChange = function () {};
 
   function get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }

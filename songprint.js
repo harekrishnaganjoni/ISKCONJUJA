@@ -53,10 +53,10 @@
 
   function header(scale) { // two short lines, picture of Srila Prabhupada larger than the logo
     var z = scale && scale < 1 ? ' style="zoom:' + scale + '"' : "";
-    return '<div class="pp-head"' + z + '><img class="pp-logo" src="images/juja-logo.svg" alt="ISKCON Juja"><div class="pp-hdt"><div class="pp-hd1">His Divine Grace A.C. Bhaktivedanta Swami Prabhupada</div><div class="pp-hd2">Founder-Acharya of the International Society for Krishna Consciousness \u00b7 ISKCON Juja</div></div><img class="pp-pic" src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"></div>';
+    return '<div class="pp-head"' + z + '>' + (window.ISKCON_JUJA_OFF ? '<img class="pp-logo" src="images/iskcon-logo.svg" alt="ISKCON">' : '<img class="pp-logo" src="images/juja-logo.svg" alt="ISKCON Juja">') + '<div class="pp-hdt"><div class="pp-hd1">His Divine Grace A.C. Bhaktivedanta Swami Prabhupada</div><div class="pp-hd2">Founder-Acharya of the International Society for Krishna Consciousness' + (window.ISKCON_JUJA_OFF ? "" : " \u00b7 ISKCON Juja") + '</div></div><img class="pp-pic" src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"></div>';
   }
   function coverPage(n) {
-    return '<div class="pp-cover"><img src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"><div class="pp-c1">Founder-Acharya of the International Society for Krishna Consciousness</div><div class="pp-c2">His Divine Grace<br>A.C. Bhaktivedanta Swami Prabhupada</div><div class="pp-c3">Songs &amp; Prayers</div><div class="pp-c4">ISKCON Juja</div></div>';
+    return '<div class="pp-cover"><img src="images/prabhupada-sitting.webp" alt="Srila Prabhupada"><div class="pp-c1">Founder-Acharya of the International Society for Krishna Consciousness</div><div class="pp-c2">His Divine Grace<br>A.C. Bhaktivedanta Swami Prabhupada</div><div class="pp-c3">Songs &amp; Prayers</div><div class="pp-c4">' + (window.ISKCON_JUJA_OFF ? "ISKCON" : "ISKCON Juja") + '</div></div>';
   }
 
   var MINFS = 10, MAXFS = 12; // letters never go below 10 pt nor above 12 pt
@@ -252,7 +252,7 @@
     pages.forEach(function (p, i) {
       if (p.classList.contains("pp-iscover")) { p.insertAdjacentHTML("beforeend", '<div class="pp-mm">Hare Krishna Hare Krishna Krishna Krishna Hare Hare \u00b7 Hare Rama Hare Rama Rama Rama Hare Hare</div>'); return; }
       var f = p.querySelector(".pp-foot");
-      if (f) f.innerHTML = '<span class="pp-mm">Hare Krishna Hare Krishna Krishna Krishna Hare Hare \u00b7 Hare Rama Hare Rama Rama Rama Hare Hare</span><span>ISKCON Juja \u00b7 His Divine Grace A.C. Bhaktivedanta Swami Prabhupada, Founder-Acharya</span><span>' + (i + 1) + "</span>";
+      if (f) f.innerHTML = '<span class="pp-mm">Hare Krishna Hare Krishna Krishna Krishna Hare Hare \u00b7 Hare Rama Hare Rama Rama Rama Hare Hare</span><span>' + (window.ISKCON_JUJA_OFF ? "" : "ISKCON Juja \u00b7 ") + 'His Divine Grace A.C. Bhaktivedanta Swami Prabhupada, Founder-Acharya</span><span>' + (i + 1) + "</span>";
     });
     return { pages: pages, size: size, measure: m };
   }

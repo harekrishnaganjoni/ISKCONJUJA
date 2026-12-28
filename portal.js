@@ -33,6 +33,8 @@
   if (page === "tv.html" && kept("iskcon_tv") === null) { try { localStorage.setItem("iskcon_tv", "1"); } catch (e) {} }
   var tv = kept("iskcon_tv") === "1" && page !== "admin.html" && page !== "course-editor.html" && window.top === window.self, guest = kept("iskcon_guest") === "1", alone = page === "devotees.html" || page === "register.html" || page === "tv.html";
   if (tv) { document.documentElement.classList.add("tv"); var tj = document.createElement("script"); tj.src = "tv.js"; document.head.appendChild(tj); }
+  // The Juja part of the app can be switched off by devotees elsewhere (My profile > Account): "juja-only" things are hidden and the plain ISKCON logo is shown. See juja.js.
+  var noJuja = window.ISKCON_JUJA_OFF = kept("iskcon_juja") === "0"; if (noJuja) document.documentElement.classList.add("no-juja");
   function on(p) { return page === p ? ' class="on" aria-current="page"' : ""; }
 
   // HEADER: the official ISKCON JUJA header (logo + title, Hare Krishna maha-mantra, Srila Prabhupada's photo and caption) is NEVER removed.
@@ -49,6 +51,7 @@
   brandBar.className = "ph-top";
   brandBar.innerHTML = topHtml;
   Array.prototype.forEach.call(brandBar.querySelectorAll(".brand-text"), function (n) { n.parentNode.removeChild(n); });   // the logo says it already
+  if (noJuja) { var lg = brandBar.querySelector(".brand-logo"); if (lg) { lg.src = "images/iskcon-logo.svg"; lg.alt = "ISKCON"; } }
   var bl = brandBar.querySelector("a.brand"); if (bl) { bl.setAttribute("href", publicUrl("index.html")); bl.setAttribute("title", "Go to the public website"); }
 
   var isAdminPage = page === "admin.html" || page === "course-editor.html";
@@ -98,9 +101,9 @@
     var pf = document.createElement("footer");
     pf.className = "ph-foot";
     pf.innerHTML =
-      '<p class="pf-row"><span data-setting-text="address_short">Anthusia Apartments, Muraya Access road, Juja</span> &middot; <a data-contact-phone href="#">Call or WhatsApp</a> &middot; <a data-map-link href="https://www.google.com/maps/search/?api=1&amp;query=Anthusia+Apartments+Muraya+Access+Road+Gachororo+Juja+Kenya" target="_blank" rel="noopener">Map</a></p>' +
+      '<p class="pf-row juja-only"><span data-setting-text="address_short">Anthusia Apartments, Muraya Access road, Juja</span> &middot; <a data-contact-phone href="#">Call or WhatsApp</a> &middot; <a data-map-link href="https://www.google.com/maps/search/?api=1&amp;query=Anthusia+Apartments+Muraya+Access+Road+Gachororo+Juja+Kenya" target="_blank" rel="noopener">Map</a></p>' +
       '<p class="pf-row"><a href="https://bbt.org/" target="_blank" rel="noopener">BBT</a> &middot; <a href="https://www.prabhupada.net/" target="_blank" rel="noopener">Srila Prabhupada</a> &middot; <a href="https://iskcon.org/" target="_blank" rel="noopener">ISKCON</a> &middot; <a href="https://vedabase.io/en/" target="_blank" rel="noopener">Vedabase</a>' +
-      ' &middot; <a href="#" data-setting-link="facebook_url" hidden>Facebook</a><a href="#" data-setting-link="instagram_url" hidden>Instagram</a><a href="#" data-setting-link="tiktok_url" hidden>TikTok</a><a href="#" data-setting-link="youtube_url" hidden>YouTube</a></p>' +
+      '<span class="juja-only"> &middot; <a href="#" data-setting-link="facebook_url" hidden>Facebook</a><a href="#" data-setting-link="instagram_url" hidden>Instagram</a><a href="#" data-setting-link="tiktok_url" hidden>TikTok</a><a href="#" data-setting-link="youtube_url" hidden>YouTube</a></span></p>' +
       '<p class="pf-row">&copy; ' + new Date().getFullYear() + ' ISKCON JUJA &middot; <a href="' + publicUrl("privacy.html") + '">Privacy</a> &middot; <a href="' + publicUrl("index.html") + '">Public website</a></p>';
     foot.parentNode.replaceChild(pf, foot);
   }

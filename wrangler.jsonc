@@ -7,6 +7,7 @@
     "binding": "ASSETS",
     "not_found_handling": "404-page"
   },
+  "keep_vars": true,
   "vars": {
     "SUPABASE_URL": "https://zwvgfhgxegxchwlpelbk.supabase.co"
   },

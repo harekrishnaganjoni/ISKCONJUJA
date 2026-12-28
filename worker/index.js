@@ -51,8 +51,8 @@ async function gather(env, now, d, plans) {
     if (e._past || !e.start_date || e.start_date < today) continue;
     const startMs = e.start_time ? atMs(e.start_date, hhmm(e.start_time)) : null;
     const when = e.start_time ? " at " + hhmm(e.start_time) : "";
-    out.push({ cat: "ev_eve", key: "ev:" + e.id + ":" + e.start_date + ":eve", on: addDaysIso(e.start_date, -1), tm: "tm_eve", title: plain(e.title), body: "Tomorrow" + when + ". Hare Krishna, we hope to see you!", url: "/events.html" });
-    if (startMs) out.push({ cat: "ev_hours", key: "ev:" + e.id + ":" + e.start_date + ":h", startMs, title: plain(e.title), bodyFor: (n) => "Starts in " + n + (n > 1 ? " hours" : " hour") + " (" + hhmm(e.start_time) + "). Hare Krishna!", url: "/events.html" });
+    out.push({ cat: "ev_eve", key: "ev:" + e.id + ":" + e.start_date + ":eve", on: addDaysIso(e.start_date, -1), tm: "tm_eve", title: plain(e.title), body: "Tomorrow" + when + ". Hare Krishna, we hope to see you!", url: "/juja.html" });
+    if (startMs) out.push({ cat: "ev_hours", key: "ev:" + e.id + ":" + e.start_date + ":h", startMs, title: plain(e.title), bodyFor: (n) => "Starts in " + n + (n > 1 ? " hours" : " hour") + " (" + hhmm(e.start_time) + "). Hare Krishna!", url: "/juja.html" });
   }
 
   // weekly programs (Tuesday, Friday, ...)
@@ -62,8 +62,8 @@ async function gather(env, now, d, plans) {
       const date = addDaysIso(today, i), wd = new Date(date + "T00:00:00Z").getUTCDay();
       if (wd !== p.weekday) continue;
       const name = "Juja " + plain(p.title) + (/program/i.test(p.title) ? "" : " program"), start = hhmm(p.start_time);
-      out.push({ cat: "ev_eve", key: "pr:" + p.id + ":" + date + ":eve", on: addDaysIso(date, -1), tm: "tm_eve", title: name, body: "Tomorrow at " + start + (p.place ? ", " + plain(p.place) : "") + ". Music, a talk and a free vegetarian feast.", url: "/events.html" });
-      out.push({ cat: "ev_hours", key: "pr:" + p.id + ":" + date + ":h", startMs: atMs(date, start), title: name, bodyFor: (n) => "Starts in " + n + (n > 1 ? " hours" : " hour") + " (" + start + ")" + (p.place ? ", " + plain(p.place) : "") + ".", url: "/events.html" });
+      out.push({ cat: "ev_eve", key: "pr:" + p.id + ":" + date + ":eve", on: addDaysIso(date, -1), tm: "tm_eve", title: name, body: "Tomorrow at " + start + (p.place ? ", " + plain(p.place) : "") + ". Music, a talk and a free vegetarian feast.", url: "/juja.html" });
+      out.push({ cat: "ev_hours", key: "pr:" + p.id + ":" + date + ":h", startMs: atMs(date, start), title: name, bodyFor: (n) => "Starts in " + n + (n > 1 ? " hours" : " hour") + " (" + start + ")" + (p.place ? ", " + plain(p.place) : "") + ".", url: "/juja.html" });
     }
   }
 
@@ -144,6 +144,7 @@ export function plan(cands, members, now) {
       if (c.only && c.only !== m.user_id) continue;
       if (c.adminOnly && !m.isAdmin) continue;
       if (!p[c.cat]) continue;
+      if (p.juja === false && /^ev_/.test(c.cat)) continue;      // "Show ISKCON Juja" is off
       let at = c.tm ? atMs(c.on, /^\d\d:\d\d$/.test(p[c.tm]) ? p[c.tm] : DEF[c.tm]) : c.at, until = c.tm ? HOUR * 4 : c.until, key = c.key, body = c.body;
       if (c.cat === "art_notice") {
         const n = Math.min(14, Math.max(1, +p.art_notice_days || 3));

@@ -44,6 +44,8 @@
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /flyer.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/juja.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /onboard-fields.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /pamphlet.js

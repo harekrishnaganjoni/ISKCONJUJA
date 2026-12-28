@@ -5,6 +5,7 @@
 //   A finish date is turned into an amount when the plan is made. Missed days: the plan waits where the member stopped, so the finish date moves; the portion never grows.
 // "Morning and evening" and "a book for each day of the week" simply make several plans at once.
 // How long each text is comes from plan.json of the book (tools/book_sizes.py). Portions end at the end of a text, or of a paragraph in a long text.
+// A plan may have a reminder time (rm, Nairobi time): the website's sender (worker/index.js) reads the plans and sends the notification, with the first words of the day's reading.
 // Kept in this browser and in the member's own row of the table reading_plans (SQL 61). The newest version of each plan counts, so reading without internet is safe.
 // ============================================================
 (function () {
@@ -103,6 +104,7 @@
   function mins(len) { return Math.max(1, Math.round(len / CPM)); }
   function sayAmount(p) { return p.u === "c" ? "about " + mins(p.n) + " min" : p.n + (p.u === "t" ? (p.n > 1 ? " texts" : " text") : (p.n > 1 ? " chapters" : " chapter")); }
   function sayDays(d) { return d.length === 7 ? "Every day" : d.length === 1 ? "Every " + LONG[d] : DAYS.filter(function (x) { return d.indexOf(x[0]) >= 0; }).map(function (x) { return x[1]; }).join(", "); }
+  function sayTime(t) { var h = +t.slice(0, 2); return (h % 12 || 12) + ":" + t.slice(3) + (h < 12 ? " AM" : " PM"); }
   function sayWhen(p) { return p.w === "m" ? "Morning" : p.w === "e" ? "Evening" : ""; }
 
   // the line shown on the home page and in the list is kept with the plan, so they need no book files
@@ -111,8 +113,16 @@
     return Promise.all([api.sizes(b), api.meta(b)]).then(function (r) {
       var q = portion(p, r[0]); p.ttl = b.title; p.left = rest(p, r[0], api.books());
       if (!q.parts.length) return q;
-      p.nx = r[1].sections[q.parts[0].s].name; p.mn = mins(q.len); return q;
+      p.nx = r[1].sections[q.parts[0].s].name; p.mn = mins(q.len); delete p.q;
+      if (!p.rm || !api.rows) return q;
+      return api.rows(b, r[1].sections[q.parts[0].s]).then(function (rows) { p.q = opening(rows[q.parts[0].from[0]], q.parts[0].from[1]); }).catch(function () {}).then(function () { return q; });
     });
+  }
+  // the first words of the portion, exactly as they stand in the book: shown in the reminder (worker/index.js)
+  function opening(row, at) {
+    if (!row) return ""; var t = !at && row.translation ? row.translation : String(row.body || row.purport || "").split(/\n\s*\n/).slice(at || 0).filter(function (x) { return x.trim().length > 40; })[0] || "";
+    t = t.replace(/[*_]/g, "").replace(/\s+/g, " ").trim(); if (t.length > 170) t = t.slice(0, 170).replace(/\s+\S*$/, "") + "\u2026";
+    return t;
   }
   function done(p, q, api) {
     p.pv = [p.i, p.s, p.r, p.p, p.c || 0, p.last || "", p.left]; p.last = today();
@@ -160,13 +170,14 @@
   }
   function list(api) {
     var a = live().sort(function (x, y) { return (x.f || 0) - (y.f || 0) || order(x, y); });
-    api.el.innerHTML = '<p class="rp-new"><a class="button" href="#plans/new">New reading plan</a></p>' + (a.length ? a.map(function (p) {
+    api.el.innerHTML = '<p class="rp-new"><a class="button" href="#plans/new">New reading plan</a></p><div id="rp-on"></div>' + (a.length ? a.map(function (p) {
       var pc = percent(p, api), end = p.f ? null : endDate(p.d, Math.ceil(p.left / p.n), due(p));
       return '<section class="rp-card" data-id="' + p.id + '"><h2>' + T(names(p, api)) + "</h2>" +
-        (p.f ? "<p>\u2713 Finished on " + sayDate(new Date(p.last + "T12:00")) + "</p>" : "<p>" + T([sayDays(p.d), sayWhen(p), sayAmount(p)].filter(Boolean).join(" \u00b7 ")) + (p.bk.length > 1 ? "<br>Book " + (p.i + 1) + " of " + p.bk.length : "") + (p.nx ? "<br>Next: " + T(p.nx) : "") + "</p>") +
+        (p.f ? "<p>\u2713 Finished on " + sayDate(new Date(p.last + "T12:00")) + "</p>" : "<p>" + T([sayDays(p.d), sayWhen(p), sayAmount(p)].filter(Boolean).join(" \u00b7 ")) + (p.rm ? "<br>Reminder at " + sayTime(p.rm) : "") + (p.bk.length > 1 ? "<br>Book " + (p.i + 1) + " of " + p.bk.length : "") + (p.nx ? "<br>Next: " + T(p.nx) : "") + "</p>") +
         '<div class="rp-bar" role="progressbar" aria-label="Read so far" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><p class="rp-sub">' + pc + "% read" + (end ? " \u00b7 finishes around " + sayDate(end) : "") + "</p>" +
         '<p class="rp-act">' + (p.f ? "" : '<a class="button" href="#plan/' + p.id + '">' + (doneToday(p) ? "\u2713 Read today" : "Read") + '</a><a class="rp-l" href="#plans/' + p.id + '">Change</a>') + '<button type="button" class="rp-l" data-rm="1">Remove</button></p></section>';
     }).join("") : '<p class="sb-empty">No reading plans yet.</p>');
+    if (window.ISKCON_REMIND && a.some(function (p) { return p.rm && !p.f; })) window.ISKCON_REMIND.offer(api.el.querySelector("#rp-on"));   // the reminder needs this phone's permission
     [].forEach.call(api.el.querySelectorAll("[data-rm]"), function (b) {
       b.addEventListener("click", function () {
         var p = byId(b.closest(".rp-card").getAttribute("data-id")); if (!p) return;
@@ -196,10 +207,13 @@
       '<fieldset class="off-set"><legend class="off-l">How much on each reading day</legend><div class="rp-two"><select id="rp-unit" aria-label="Measure"><option value="c">By time</option><option value="t">By texts or verses</option><option value="s">By chapters</option><option value="d">Finish by a date</option></select>' +
       '<select id="rp-n" aria-label="How much"></select><input type="date" id="rp-date" aria-label="Finish by" min="' + iso(min) + '" hidden></div></fieldset>' +
       '<fieldset class="off-set" id="rp-days"><legend class="off-l">Days</legend><div class="rp-days">' + DAYS.map(function (d) { return '<label><input type="checkbox" value="' + d[0] + '"' + (days.indexOf(d[0]) >= 0 ? " checked" : "") + '><span aria-hidden="true">' + d[1] + '</span><span class="rp-vh">' + LONG[d[0]] + "</span></label>"; }).join("") + "</div></fieldset>" +
-      '<label class="rp-f" id="rp-when-f"><span>Time of day</span><select id="rp-when"><option value="">Any time</option><option value="m">Morning</option><option value="e">Evening</option></select></label>' +
+      '<label class="rp-f" id="rp-when-f"><span>Time of day</span><select id="rp-when"><option value="">Any time</option><option value="m">Morning</option><option value="e">Evening</option></select></label><div id="rp-rems"></div>' +
       '<p class="rp-say" id="rp-say" role="status"></p><p class="rp-act"><button type="submit" class="button">' + (p ? "Save" : "Make the plan") + '</button><a class="rp-l" href="#plans">Cancel</a></p></form>';
     var f = el.querySelector("form"), U = f.querySelector("#rp-unit"), N = f.querySelector("#rp-n"), DT = f.querySelector("#rp-date"), W = f.querySelector("#rp-when"), say = f.querySelector("#rp-say"), BX = f.querySelector("#rp-books"), tok = 0;
     U.value = unit; W.value = when;
+    var TM = []; for (var hh = 3; hh < 23; hh++) TM.push(("0" + hh).slice(-2) + ":00", ("0" + hh).slice(-2) + ":30");
+    function rem(id, label) { var v = (f.querySelector("#" + id) || {}).value || (p && p.rm) || ""; return '<label class="rp-f"><span>' + label + '</span><select id="' + id + '"><option value="">No reminder</option>' + TM.map(function (t) { return '<option value="' + t + '"' + (t === v ? " selected" : "") + ">" + sayTime(t) + "</option>"; }).join("") + "</select></label>"; }
+    function reminders() { f.querySelector("#rp-rems").innerHTML = kind === "two" ? rem("rp-rm", "Morning reminder") + rem("rp-rm2", "Evening reminder") : rem("rp-rm", "Reminder"); }
     function amount() { var u = U.value; N.hidden = u === "d"; DT.hidden = u !== "d"; if (u !== "d") { N.innerHTML = u === "c" ? nums(MIN, "minute", "minutes") : u === "t" ? nums(TX, "text", "texts") : nums(CH, "chapter", "chapters"); N.value = String(p && p.u === u ? (u === "c" ? mins(p.n) : p.n) : u === "c" ? 15 : 1); } }
     function bookFields() {
       if (!BX) return;
@@ -207,7 +221,7 @@
         kind === "row" ? '<div id="rp-row">' + pick("First book", "0", slug) + pick("Then", "1") + '</div><p><button type="button" class="rp-l" id="rp-more">Add another book</button></p>' :
         kind === "two" ? pick("Morning", "m", slug) + pick("Evening", "e") : DAYS.map(function (d) { return pick(LONG[d[0]], d[0], "", "No reading"); }).join("");
       f.querySelector("#rp-days").hidden = kind === "week"; f.querySelector("#rp-when-f").hidden = kind === "two";
-      chapters();
+      reminders(); chapters();
     }
     function chapters() {   // "Start from" lists the chapters of the chosen book
       var F = f.querySelector("#rp-from-f"); if (!F) return; var v = f.querySelector('[data-b="0"]').value, b = v && v.indexOf(",") < 0 && api.book(v); F.hidden = true; F.querySelector("select").innerHTML = ""; if (!b) return;
@@ -216,11 +230,12 @@
     function chosenDays() { return ALL.split("").filter(function (d) { return f.querySelector('#rp-days input[value="' + d + '"]').checked; }).join(""); }
     function make() {   // the plans as they stand in the form
       var out = [], d = chosenDays(), w = W.value; function val(n) { var s = f.querySelector('[data-b="' + n + '"]'); return s && s.value ? s.value.split(",") : []; }
-      function add(bk, days, w) { out.push({ bk: bk, d: days, w: w, i: 0, s: 0, r: 0, p: 0 }); }
-      if (p) out.push({ bk: p.bk, d: d, w: w, i: p.i, s: p.s, r: p.r, p: p.p });
+      var rm = f.querySelector("#rp-rm").value;
+      function add(bk, days, w, r2) { out.push({ bk: bk, d: days, w: w, rm: r2 == null ? rm : r2, i: 0, s: 0, r: 0, p: 0 }); }
+      if (p) out.push({ bk: p.bk, d: d, w: w, rm: rm, i: p.i, s: p.s, r: p.r, p: p.p });
       else if (kind === "one") { if (val("0").length) { add(val("0"), d, w); var fr = f.querySelector("#rp-from"); if (fr && fr.value) out[0].s = +fr.value; } }
       else if (kind === "row") { var all = []; [].forEach.call(f.querySelectorAll("[data-b]"), function (s) { if (s.value) s.value.split(",").forEach(function (x) { if (all.indexOf(x) < 0) all.push(x); }); }); if (all.length) add(all, d, w); }
-      else if (kind === "two") { if (val("m").length) add(val("m"), d, "m"); if (val("e").length) add(val("e"), d, "e"); }
+      else if (kind === "two") { if (val("m").length) add(val("m"), d, "m"); if (val("e").length) add(val("e"), d, "e", f.querySelector("#rp-rm2").value); }
       else { var by = {}, keys = []; DAYS.forEach(function (x) { var v = val(x[0]).join(","); if (!v) return; if (!by[v]) { by[v] = ""; keys.push(v); } by[v] += x[0]; }); keys.forEach(function (k) { add(k.split(","), by[k].split("").sort().join(""), w); }); }
       return out;
     }
@@ -270,6 +285,6 @@
         })).then(function (xs) { xs.forEach(function (x) { keep(x); }); location.hash = "plans"; });
       }).catch(function () { oops("This could not be loaded right now. Please try again later."); });
     });
-    amount(); bookFields(); tell();
+    amount(); if (p) reminders(); else bookFields(); tell();
   }
 })();

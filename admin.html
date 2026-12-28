@@ -7,7 +7,7 @@
  <meta name="robots" content="noindex, nofollow">
  <link rel="icon" href="images/favicon.png" type="image/png">
  <link rel="stylesheet" href="styles.css?v=c84fa472">
- <link rel="stylesheet" href="portal.css?v=dc0361b4">
+ <link rel="stylesheet" href="portal.css?v=d2fc50ea">
  </head>
 <body data-pat="3" class="internal-portal admin-workspace" data-no-toc>
  <header class="site-header">
@@ -131,7 +131,7 @@
       <div id="ov-backup"></div>
       <details class="adm-drawer" id="pr-drawer" style="margin-top:14px;"><summary><span class="dt">Phone reminders</span><small>One-time set-up of the keys that let the site send reminders to members' phones</small></summary><div class="adm-drawer-body">
        <p id="pr-state" class="adm-lead" style="margin:0 0 8px;">Checking&hellip;</p>
-       <p class="gc-small">Members choose which reminders they want in their own profile. This button makes the two keys the sender needs. The <b>public key</b> is saved on the site automatically. The <b>secret key</b> is shown only once: copy it into Cloudflare as <code>VAPID_PRIVATE</code> (the steps are in the file I sent with this update). Making new keys again switches every member's phone reminders off until they switch them on again.</p>
+       <p class="gc-small">Members choose which reminders they want in their own profile. This button makes the two keys the sender needs. The <b>public key</b> is saved on the site automatically. The <b>secret key</b> is shown only once: copy it into Cloudflare as <code>VAPID_PRIVATE</code>. Making new keys again switches every member's phone reminders off until they switch them on again.</p>
        <p><button type="button" class="button secondary" id="pr-make">Create the reminder keys</button></p>
        <div id="pr-secret" hidden style="border:1px dashed var(--line);border-radius:8px;padding:10px;"><b>Secret key (copy it now, it will not be shown again):</b><br><code id="pr-priv" style="word-break:break-all;user-select:all;"></code><p><button type="button" class="button" id="pr-copy">Copy the secret key</button></p></div>
       </div></details>
@@ -555,7 +555,7 @@
    </div>
   </footer>
   <script src="supabase-config.js?v=10dc659e"></script>
-  <script src="portal.js?v=04a4aef2" data-mode="always"></script>
+  <script src="portal.js?v=e2b89cf8" data-mode="always"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="plain.js?v=a5a9e8bc"></script>
   <script src="progorder.js?v=f92773f7"></script>

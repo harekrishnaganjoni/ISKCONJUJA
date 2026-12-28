@@ -7,7 +7,7 @@
  <meta name="robots" content="noindex, nofollow">
  <link rel="icon" href="images/favicon.png" type="image/png">
  <link rel="stylesheet" href="styles.css?v=c84fa472">
- <link rel="stylesheet" href="portal.css?v=dc0361b4">
+ <link rel="stylesheet" href="portal.css?v=d2fc50ea">
 </head>
 <body data-pat="4" data-no-toc>
  <header class="site-header">
@@ -84,7 +84,7 @@
     <nav class="pf-nav" aria-label="Profile sections">
      <a href="#pf-details">My details</a>
      <a href="#pf-about">About me</a>
-     <a href="#pf-remind">Phone reminders</a>
+     <a href="#pf-remind">Notifications</a>
      <a href="#pf-plan">Plan ahead</a>
      <a href="#pf-dates">My dates and reminders</a>
      <a href="#pf-account">Account</a>
@@ -114,7 +114,7 @@
      </form>
      </details>
 
-     <details class="pf-sec" id="pf-remind"><summary>Phone reminders <small>choose what your phone tells you</small></summary>
+     <details class="pf-sec" id="pf-remind"><summary>Notifications</summary>
      <div id="rm-box"><p class="gc-small">Loading&hellip;</p></div>
      </details>
 
@@ -165,7 +165,8 @@
 (function(){var secs=[].slice.call(document.querySelectorAll('.pf-sec')),links=[].slice.call(document.querySelectorAll('.pf-nav a'));
 function show(id,scroll){secs.forEach(function(d){d.open=(d.id===id)});links.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+id)});if(scroll){var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}}
 links.forEach(function(a){a.addEventListener('click',function(ev){ev.preventDefault();var id=a.getAttribute('href').slice(1);try{history.replaceState(null,'','#'+id)}catch(e){}show(id,window.innerWidth<860)})});
-show((location.hash||'#pf-details').slice(1),false);})();
+function at(){show((location.hash||'#pf-details').slice(1),false)}
+window.addEventListener('hashchange',at);at();})();
 </script>
 </main>
  <footer class="footer">
@@ -201,17 +202,17 @@ show((location.hash||'#pf-details').slice(1),false);})();
    </div>
   </footer>
   <script src="supabase-config.js?v=10dc659e"></script>
-  <script src="portal.js?v=04a4aef2" data-mode="always"></script>
+  <script src="portal.js?v=e2b89cf8" data-mode="always"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="plain.js?v=a5a9e8bc"></script>
   <script src="evdate.js?v=f29585dd"></script>
   <script src="data.js?v=e7abcfc7"></script>
   <script src="site.js?v=2d47057c"></script>
   <script src="auth-guard.js?v=dd03f981" data-require="member"></script>
-  <script src="gcal.js?v=167289eb"></script>
+  <script src="gcal.js?v=a0d47fa8"></script>
   <script src="onboard-fields.js?v=a8add6a3"></script>
   <script src="profile.js?v=e66ce3ca"></script>
-  <script src="reminders.js?v=ccd3acf3"></script>
+  <script src="reminders.js?v=05408a29"></script>
   <div class="float-stack">
    <button type="button" class="float-whatsapp" id="float-toggle" aria-label="Get involved" title="Get involved" aria-expanded="false" aria-controls="act-panel">
     <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/></svg>

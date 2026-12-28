@@ -9,8 +9,8 @@ import "../evdate.js";
 import { sendPush } from "./push.js";
 
 const HOUR = 3600000;
-const DEF = { ev_eve: true, ev_hours: true, ev_hours_n: 3, fast_eve: true, fest_eve: false, fest_day: true, own_eve: true, own_day: true, art_notice: true, art_notice_days: 3, art_digest: true };
-const MAX_DEVICE_SENDS = 35;      // free Cloudflare plan allows 50 outgoing calls per run; what is left over goes out in the next run (15 min later)
+const DEF = { fast_eve: true, fast_day: true, main_eve: true, main_day: true, fest_eve: false, fest_day: false, ev_eve: true, ev_hours: true, ev_hours_n: 3, own_eve: true, own_day: true, tm_eve: "18:00", tm_day: "06:00", art_notice: true, art_notice_days: 3, art_digest: true, read: true };
+const MAX_DEVICE_SENDS = 30;      // free Cloudflare plan allows 50 outgoing calls per run; what is left over goes out in the next run (15 min later)
 const SITE = "https://iskconjuja.co.ke";
 
 const pad = (n) => (n < 10 ? "0" : "") + n;
@@ -39,8 +39,8 @@ function db(env) {
 }
 
 // ---------- what could be sent, from every source ----------
-// A candidate: { cat, key, at, until, title, body, url, only?: userId, startMs? }
-async function gather(env, now, d) {
+// A candidate: { cat, key, at, until (or on + tm: the date, and which of the member's two times), title, body, url, only?: userId, startMs? }
+async function gather(env, now, d, plans) {
   const G = window.ISKCON_GCAL, EVD = window.EVD, out = [];
   const today = nairobiIso(now), tomorrow = addDaysIso(today, 1);
 
@@ -51,7 +51,7 @@ async function gather(env, now, d) {
     if (e._past || !e.start_date || e.start_date < today) continue;
     const startMs = e.start_time ? atMs(e.start_date, hhmm(e.start_time)) : null;
     const when = e.start_time ? " at " + hhmm(e.start_time) : "";
-    out.push({ cat: "ev_eve", key: "ev:" + e.id + ":" + e.start_date + ":eve", at: atMs(addDaysIso(e.start_date, -1), "18:00"), until: HOUR * 4, title: plain(e.title), body: "Tomorrow" + when + ". Hare Krishna, we hope to see you!", url: "/events.html" });
+    out.push({ cat: "ev_eve", key: "ev:" + e.id + ":" + e.start_date + ":eve", on: addDaysIso(e.start_date, -1), tm: "tm_eve", title: plain(e.title), body: "Tomorrow" + when + ". Hare Krishna, we hope to see you!", url: "/events.html" });
     if (startMs) out.push({ cat: "ev_hours", key: "ev:" + e.id + ":" + e.start_date + ":h", startMs, title: plain(e.title), bodyFor: (n) => "Starts in " + n + (n > 1 ? " hours" : " hour") + " (" + hhmm(e.start_time) + "). Hare Krishna!", url: "/events.html" });
   }
 
@@ -62,7 +62,7 @@ async function gather(env, now, d) {
       const date = addDaysIso(today, i), wd = new Date(date + "T00:00:00Z").getUTCDay();
       if (wd !== p.weekday) continue;
       const name = "Juja " + plain(p.title) + (/program/i.test(p.title) ? "" : " program"), start = hhmm(p.start_time);
-      out.push({ cat: "ev_eve", key: "pr:" + p.id + ":" + date + ":eve", at: atMs(addDaysIso(date, -1), "18:00"), until: HOUR * 4, title: name, body: "Tomorrow at " + start + (p.place ? ", " + plain(p.place) : "") + ". Music, a talk and a free vegetarian feast.", url: "/events.html" });
+      out.push({ cat: "ev_eve", key: "pr:" + p.id + ":" + date + ":eve", on: addDaysIso(date, -1), tm: "tm_eve", title: name, body: "Tomorrow at " + start + (p.place ? ", " + plain(p.place) : "") + ". Music, a talk and a free vegetarian feast.", url: "/events.html" });
       out.push({ cat: "ev_hours", key: "pr:" + p.id + ":" + date + ":h", startMs: atMs(date, start), title: name, bodyFor: (n) => "Starts in " + n + (n > 1 ? " hours" : " hour") + " (" + start + ")" + (p.place ? ", " + plain(p.place) : "") + ".", url: "/events.html" });
     }
   }
@@ -89,17 +89,27 @@ async function gather(env, now, d) {
           body: missing.length ? missing.length + " of " + items.length + " have no article yet: " + list + (missing.length > 6 ? "; and more" : "") + ". Open Admin, Content, Articles." : "All " + items.length + " events have an article. Hare Krishna!" });
       }
     }
-    if (v.fast) {
+    // each day gives up to three messages, the day before ("eve") and on the day; the hour is each member's own choice
+    const two = (cat, id, name, body, url) => {
+      out.push({ cat: cat + "_eve", key: id + ":" + date + ":eve", on: addDaysIso(date, -1), tm: "tm_eve", title: "Tomorrow: " + name, body, url });
+      out.push({ cat: cat + "_day", key: id + ":" + date + ":day", on: date, tm: "tm_day", title: "Today: " + name, body, url });
+    };
+    const fasting = v.fast && v.ekadasi;
+    if (fasting) {
       const nx = days[i + 1], par = nx && nx.parana;
       const brk = par ? " Break the fast " + G.hm(par.from) + (par.to >= 0 ? " to " + G.hm(par.to) : " onwards") + " on " + weekdayOf(isoOf(nx.date)) + "." : "";
-      out.push({ cat: "fast_eve", key: "fast:" + date, at: atMs(addDaysIso(date, -1), "18:00"), until: HOUR * 4, title: "Tomorrow: " + plain(v.ekadasi || "a fasting day"), body: "A fast on " + wd + "." + brk, url: "/calendar.html" });
+      two("fast", "fast", plain(v.ekadasi), "A fast on " + wd + "." + brk, "/calendar.html");
     }
-    const fests = (v.events || []).filter((t) => t && !/^(Fasting|Break fast)/.test(t));
-    if (fests.length) {
-      const names = plain(fests.join(", "));
-      out.push({ cat: "fest_eve", key: "fest:" + date + ":eve", at: atMs(addDaysIso(date, -1), "18:00"), until: HOUR * 4, title: "Tomorrow: " + names, body: "Hare Krishna! " + wd + ".", url: "/calendar.html" });
-      out.push({ cat: "fest_day", key: "fest:" + date + ":day", at: atMs(date, "06:30"), until: HOUR * 4, title: "Today: " + names, body: art ? "Hare Krishna! Read today's " + (dayArts.length > 1 ? "articles: " : "article: ") + dayArts.map((x) => plain(x.title)).join("; ") : "Hare Krishna! Have a blessed day.", url: art ? "/dashboard.html?article=" + art.id : "/calendar.html" });
-    }
+    const fests = (v.events || []).filter((t) => t && !/^(Fasting|Break fast|\(|Last day of)/.test(t));
+    const say = (a) => plain(a.map((t) => t.replace(/ -- (\w+)/g, (m, x) => " (" + x.toLowerCase() + ")").replace(/\s*\[.*?\]/g, "")).join(", "));
+    const read = art ? "Read the " + (dayArts.length > 1 ? "articles: " : "article: ") + dayArts.map((x) => plain(x.title)).join("; ") : "";
+    const main = fests.filter(G.isMain), other = fests.filter((t) => !G.isMain(t));
+    [["main", main], ["fest", other]].forEach(([cat, a]) => {
+      if (!a.length) return;
+      const own = cat === "main" || !main.length ? read : "";
+      two(cat, cat, say(a), [wd + "." + (v.fast && !fasting && (cat === "main" || !main.length) ? " A fasting day." : ""), "Hare Krishna!"].join(" "), "/calendar.html");
+      if (own) { const t = out[out.length - 1]; t.body = own; t.url = "/dashboard.html?article=" + art.id; }
+    });
   });
 
   // members' own dates (birthday, initiation, anniversary): the next date by the Vaishnava calendar
@@ -111,9 +121,16 @@ async function gather(env, now, d) {
       if (!cache[k]) cache[k] = G.vaishnavaDate(parseIso(k)).then((b) => G.birthdaysFrom(b, parseIso(today), 1));
       const next = (await cache[k])[0]; if (!next) continue;
       const nd = isoOf(next.date), w = G.words(m.kind, m.title);
-      if (nd === tomorrow) out.push({ cat: "own_eve", only: m.user_id, key: "own:" + m.id + ":" + nd + ":eve", at: atMs(today, "18:00"), until: HOUR * 4, title: "Tomorrow is " + plain(w.ann), body: "By the Vaishnava calendar. Hare Krishna!", url: "/profile.html#pf-dates" });
-      if (nd === today) out.push({ cat: "own_day", only: m.user_id, key: "own:" + m.id + ":" + nd + ":day", at: atMs(today, "06:30"), until: HOUR * 4, title: plain(w.today) + "!", body: "Hare Krishna! Wishing you a blessed day.", url: "/profile.html#pf-dates" });
+      if (nd === tomorrow) out.push({ cat: "own_eve", only: m.user_id, key: "own:" + m.id + ":" + nd + ":eve", on: today, tm: "tm_eve", title: "Tomorrow is " + plain(w.ann), body: "By the Vaishnava calendar. Hare Krishna!", url: "/profile.html#pf-dates" });
+      if (nd === today) out.push({ cat: "own_day", only: m.user_id, key: "own:" + m.id + ":" + nd + ":day", on: today, tm: "tm_day", title: plain(w.today) + "!", body: "Hare Krishna! Wishing you a blessed day.", url: "/profile.html#pf-dates" });
     } catch (e) { /* one bad date must not stop the rest */ }
+  }
+  // reading plans (plans.js): each member sets the time in the plan; nothing is sent once the day's portion is read
+  const wdNow = String(new Date(today + "T00:00:00Z").getUTCDay());
+  for (const row of plans || []) for (const p of Array.isArray(row.plans) ? row.plans : []) {
+    if (!p || p.x || p.f || !/^\d\d:\d\d$/.test(p.rm || "") || p.last === today || String(p.d || "").indexOf(wdNow) < 0) continue;
+    const about = plain([p.nx, p.mn ? "about " + p.mn + " min" : ""].filter(Boolean).join(", "));
+    out.push({ cat: "read", only: row.user_id, key: "read:" + p.id + ":" + today, at: atMs(today, p.rm), until: HOUR * 1.5, title: plain(p.ttl || "Today's reading"), body: about + (p.q ? "\n" + plain(p.q) : ""), url: "/books.html#plan/" + p.id });
   }
   return out;
 }
@@ -127,7 +144,7 @@ export function plan(cands, members, now) {
       if (c.only && c.only !== m.user_id) continue;
       if (c.adminOnly && !m.isAdmin) continue;
       if (!p[c.cat]) continue;
-      let at = c.at, until = c.until, key = c.key, body = c.body;
+      let at = c.tm ? atMs(c.on, /^\d\d:\d\d$/.test(p[c.tm]) ? p[c.tm] : DEF[c.tm]) : c.at, until = c.tm ? HOUR * 4 : c.until, key = c.key, body = c.body;
       if (c.cat === "art_notice") {
         const n = Math.min(14, Math.max(1, +p.art_notice_days || 3));
         at = atMs(addDaysIso(c.day, -n), "08:00"); until = HOUR * 4; key = c.key + ":" + n;
@@ -162,7 +179,9 @@ async function run(env, now) {
   const admins = new Set((await d.get("profiles?select=id&role=in.(admin,super_admin)&limit=200")).map((x) => x.id));
   const members = Object.values(byUser); members.forEach((m) => { m.isAdmin = admins.has(m.user_id); });
 
-  const cands = await gather(env, now, d);
+  const ids = members.map((m) => m.user_id);
+  const plans = await d.get("reading_plans?select=user_id,plans&limit=5000" + (ids.length <= 100 ? "&user_id=in.(" + ids.join(",") + ")" : "")).catch(() => []);
+  const cands = await gather(env, now, d, plans);
   const due = plan(cands, members, now);
   const since = new Date(now - 4 * 86400000).toISOString();
   const logged = new Set((await d.get("reminder_log?select=user_id,reminder_key&sent_at=gte." + since + "&limit=20000")).map((x) => x.user_id + "|" + x.reminder_key));
@@ -195,8 +214,27 @@ async function heartbeat(d, now, text) {
   try { await d.post("site_settings?on_conflict=key", [{ key: "reminder_last_run", value: new Date(now).toISOString() + " | " + text }], "resolution=merge-duplicates"); } catch (e) {}
 }
 
+// iskconjuja.co.ke/reminders-status: says only which part of the set-up is missing (yes or no), never a key or anything about members
+let seen = null;
+async function status(env) {
+  if (!seen || Date.now() - seen.t > 60000) {
+    const o = { vapid_private: !!env.VAPID_PRIVATE, service_key: !!env.SUPABASE_SERVICE_KEY, database: "not tried", last_run: "" };
+    if (o.service_key) {
+      try {
+        const d = db(env), r = await d.get("site_settings?select=value&key=eq.reminder_last_run"); o.last_run = (r[0] || {}).value || ""; o.database = "ok";
+        await d.get("reminder_devices?select=id&limit=1"); await d.get("reading_plans?select=user_id&limit=1");
+      } catch (e) { o.database = String(e.message || e).slice(0, 80); }
+    }
+    seen = { t: Date.now(), o };
+  }
+  return new Response(JSON.stringify(seen.o), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+}
+
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(run(env, Date.now()).catch(async (e) => { try { await heartbeat(db(env), Date.now(), "problem: " + String(e.message || e).slice(0, 150)); } catch (x) {} })); },
-  async fetch(request, env) { return env.ASSETS.fetch(request); }
+  async fetch(request, env) {
+    if (new URL(request.url).pathname === "/reminders-status") return status(env);
+    return env.ASSETS.fetch(request);
+  }
 };
 export { run, gather };

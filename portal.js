@@ -58,6 +58,7 @@
       '<button type="button" class="ph-me-btn" id="ph-me-btn" aria-haspopup="true" aria-expanded="false" aria-label="My account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></button>' +
       '<div class="ph-me-menu" id="ph-me-menu" hidden>' +
         '<a href="profile.html"' + on("profile.html") + '>&#128100; My profile</a>' +
+        '<a href="profile.html#pf-remind">&#128276; Notifications</a>' +
         '<a href="admin.html" data-admin-nav hidden>&#128274; Admin portal</a>' +
         '<a href="#" id="ph-me-tour" role="button">&#10024; App guide</a>' +
         '<a href="tv.html">&#128250; Big screen</a>' +

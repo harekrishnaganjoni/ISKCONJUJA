@@ -80,7 +80,7 @@ function book(r, u) {
   });
 }
 
-// Phone reminders sent by the website (see worker/reminders.js). The message is a small JSON: { title, body, url, tag }.
+// Phone reminders sent by the website (see worker/index.js). The message is a small JSON: { title, body, url, tag }.
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "ISKCON JUJA", {

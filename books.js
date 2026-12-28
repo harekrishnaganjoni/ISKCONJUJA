@@ -779,7 +779,7 @@
   // ---- reading plans (plans.js): the list and the form are made there; the portion of the day is shown here, with everything a chapter offers
   var PLANS = window.ISKCON_PLANS, onward = "";   // onward: the plan whose next portion is read after today's is done
   function sizes(book) { return load(book.slug + "/plan.json", book.xv); }
-  function planApi() { var h = location.hash; return { el: body, book: bookOf, books: function () { return books; }, sizes: sizes, meta: meta, shelves: shelves, here: function () { return location.hash === h; } }; }
+  function planApi() { var h = location.hash; return { el: body, book: bookOf, books: function () { return books; }, sizes: sizes, meta: meta, rows: sectionFile, shelves: shelves, here: function () { return location.hash === h; } }; }
   function plansPage(arg) {
     side(null); setNav(null); cur = null; bar.hidden = true; crumb.innerHTML = '<a href="#">Books</a>'; setTitle("Reading plans"); lead.textContent = "";
     PLANS.page(planApi(), arg); window.scrollTo(0, 0);

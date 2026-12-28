@@ -228,6 +228,9 @@
     var t = v.tithiName + " (" + G.tithiPlain(v.tithi) + ", " + G.moonPlain(v.paksa) + ")";
     return { tithi: t, month: v.masaName + " month", year: "Gaurabda year " + v.gaurabdaYear, line: t + " \u00B7 " + v.masaName + " month \u00B7 Gaurabda year " + v.gaurabdaYear };
   };
+  // the main festivals: members are told the day before and on the day, unless they switch it off (reminders.js, worker/index.js)
+  var MAIN = /^(Gaura Purnima|Rama Navami|Nrsimha Caturdasi|Lord Balarama -- Appearance|Sri Krsna Janmastami|Radhastami|Nityananda Trayodasi|Sri Advaita Acarya -- Appearance|Varaha Dvadasi|Sri Vamana Dvadasi|Ratha Yatra|Go Puja\. Go Krda|Advent of Srimad|Srila Prabhupada -- |Srila Bhaktisiddhanta Sarasvati Thakura -- |Srila Bhaktivinoda Thakura -- |Srila Gaura Kisora Dasa Babaji -- )/;
+  G.isMain = function (t) { return MAIN.test(t); };
   G.words = function (kind, title) {
     var k = { birthday: { name: "birthday", today: "Happy birthday", ann: "your birthday" }, initiation: { name: "initiation anniversary", today: "Happy initiation anniversary", ann: "your initiation anniversary" },
       marriage: { name: "wedding anniversary", today: "Happy wedding anniversary", ann: "your wedding anniversary" } }[kind];

@@ -570,7 +570,7 @@
 
   // ---- side menu (side-menu.js): the chapters of the open book, and the other books
   var SIDE = window.ISKCON_SIDE;
-  function shelves() {   // Srila Prabhupada's own books first, other shelves (e.g. Compilations) after
+  function shelves() {   // the sections of the library, in the order of index.json (tools/book_sizes.py)
     var cats = [], by = {}; books.forEach(function (b) { var c = b.category || ""; if (!by[c]) { by[c] = []; cats.push(c); } by[c].push(b); });
     cats.sort(function (a, b) { return (a === "") ? -1 : (b === "") ? 1 : 0; });
     return cats.map(function (c) { return { name: c, books: by[c], head: cats.length > 1 ? (c ? T(c) : "Books by Srila Prabhupada") : "" }; });
@@ -600,8 +600,86 @@
       if (!secs.length) { body.innerHTML = '<p class="sb-empty">This book has no text yet.</p>'; return; }
       var cont = "";
       if (pos[book.slug] && /^\d+\/\d+$/.test(pos[book.slug])) { var pp = pos[book.slug].split("/"), sc = secs[+pp[0]]; if (sc) cont = '<p><a class="bk-resume" href="#h/' + esc(book.slug) + "/" + pp[0] + "-" + pp[1] + '">Continue where you stopped: ' + T(sc.name) + " &middot; text " + (+pp[1] + 1) + " &rsaquo;</a></p>"; }
+      if (trBook() === book) { body.innerHTML = trMonths(book, secs, cont); return; }
       body.innerHTML = cont + '<ul class="bk-toc">' + secs.map(function (s, i) { return '<li><a href="#b/' + esc(book.slug) + "/" + i + '"><strong>' + T(s.name) + "</strong><small>" + s.count + " text" + (s.count > 1 ? "s" : "") + "</small></a></li>"; }).join("") + "</ul>";
     }).catch(fail);
+  }
+  // ---- Srila Prabhupada's lectures and conversations (the book "transcripts"). tools/link_lectures.py reads the verse from the title of each recording and makes the lists.
+  var TR = "transcripts";
+  function trBook() { var b = bookOf(TR); return b && b.extra ? b : null; }
+  function trList() { var b = trBook(); return b ? load(TR + "/topics.json", b.xv) : Promise.reject(new Error("no lists")); }
+  function recHtml(r) { return '<li><a href="#b/' + TR + "/" + r[0] + "/" + r[1] + '"><strong>' + T(r[2]) + "</strong><small>" + T([r[3], r[4]].filter(Boolean).join(" \u00b7 ")) + "</small></a></li>"; }
+  function recs(a) { return '<ul class="bk-toc">' + a.map(recHtml).join("") + "</ul>"; }
+  function many(n) { return n + (n === 1 ? " recording" : " recordings"); }
+  // the button of a verse: the recordings that speak on it
+  function addLectures(book, idx) {
+    var b = trBook(), f = "v-" + book.slug + ".json"; if (!b || b.extra.indexOf(f) < 0) return;
+    load(TR + "/" + f, b.xv).then(function (v) {
+      if (!cur || cur.book !== book || cur.idx !== idx) return;
+      [].forEach.call(body.querySelectorAll(".bk-item"), function (el) {
+        var l = v.verses[idx + "-" + el.getAttribute("data-k")], cp = el.querySelector(".bk-cp"); if (!l || !cp || el.querySelector(".bk-lec")) return;
+        var btn = document.createElement("button"); btn.type = "button"; btn.className = "bk-lec"; btn.setAttribute("aria-expanded", "false"); btn.textContent = "Lectures (" + l.length + ")";
+        btn.setAttribute("aria-label", "Srila Prabhupada\u2019s lectures on this verse: " + l.length); cp.parentNode.insertBefore(btn, cp);
+        btn.addEventListener("click", function () {
+          var box = el.querySelector(".bk-lecs"); if (box) { box.remove(); btn.setAttribute("aria-expanded", "false"); return; }
+          box = document.createElement("div"); box.className = "bk-lecs"; box.innerHTML = recs(l.map(function (n) { return v.list[n]; })); btn.setAttribute("aria-expanded", "true");
+          el.querySelector(".bk-top").insertAdjacentElement("afterend", box);
+        });
+      });
+    }).catch(function () {});
+  }
+  function trTabs(topic) { return '<div class="bk-tabs bk-trtabs"><a href="#b/' + TR + '"' + (topic ? "" : ' class="on" aria-current="page"') + '>By date</a><a href="#b/' + TR + '/t"' + (topic ? ' class="on" aria-current="page"' : "") + ">By book or topic</a></div>"; }
+  function trHead(book, title) { setNav(null); cur = null; bar.hidden = true; lead.textContent = ""; sbox.value = ""; if (title) { crumbFor(book); setTitle(title); } body.innerHTML = '<p class="sb-empty">Loading...</p>'; }
+  function trMonths(book, secs, cont) {
+    var years = [], by = {}; secs.forEach(function (s, i) { var y = (/^\d{4}/.exec(s.name) || [""])[0]; if (!by[y]) { by[y] = []; years.push(y); } by[y].push([s, i]); });
+    return trTabs(false) + cont + years.map(function (y) { return '<h2 class="bk-shelf-h">' + (y || "Other") + '</h2><ul class="bk-toc">' + by[y].map(function (x) { return '<li><a href="#b/' + TR + "/" + x[1] + '"><strong>' + T(x[0].name) + "</strong><small>" + many(x[0].count) + "</small></a></li>"; }).join("") + "</ul>"; }).join("");
+  }
+  function trMonth(book, idx) {   // one month: its recordings, each opens alone
+    trHead(book); side(book, idx);
+    Promise.all([meta(book), trList()]).then(function (r) {
+      var secs = r[0].sections, s = secs[idx]; if (!s) { bookPage(book); return; }
+      crumbFor(book); setTitle(s.name);
+      body.innerHTML = recs(r[1].list.filter(function (x) { return x[0] === idx; }));
+      function to(i) { return secs[i] ? function () { location.hash = "b/" + TR + "/" + i; } : null; }
+      setNav({ next: to(idx + 1), prev: to(idx - 1), nextLabel: "Next month", prevLabel: "Previous month" }); window.scrollTo(0, 0);
+    }).catch(function () { sectionPage(book, idx); });
+  }
+  var TRNAMES = { sb: "Srimad-Bhagavatam, other lectures", cc: "Sri Caitanya-caritamrta, other lectures" };
+  function trTopics(book, key) {
+    var name = !key ? null : TRNAMES[key] || (bookOf(key) || {}).title;
+    trHead(book, key ? name || " " : null); if (!key) { crumb.innerHTML = '<a href="#">Books</a>'; setTitle(book.title); } side(book, null);
+    var at = location.hash;
+    trList().then(function (t) {
+      if (location.hash !== at) return;
+      var n = {}; t.list.forEach(function (r) { r[6].forEach(function (g) { n[g[0]] = (n[g[0]] || 0) + 1; }); if (r[5] >= 0) n["k" + r[5]] = (n["k" + r[5]] || 0) + 1; });
+      function row(k, title) { return n[k] ? '<li><a href="#b/' + TR + "/t/" + k + '"><strong>' + T(title) + "</strong><small>" + many(n[k]) + "</small></a></li>" : ""; }
+      if (!key) {
+        var h = ""; books.forEach(function (b) { h += row(b.slug, b.title); if (b.slug === "srimad-bhagavatam-canto-12") h += row("sb", TRNAMES.sb); if (b.slug === "caitanya-caritamrta-antya") h += row("cc", TRNAMES.cc); });
+        body.innerHTML = trTabs(true) + '<h2 class="bk-shelf-h">Books</h2><ul class="bk-toc">' + h + '</ul><h2 class="bk-shelf-h">Topics</h2><ul class="bk-toc">' + t.kinds.map(function (k, i) { return row("k" + i, k); }).join("") + "</ul>";
+        window.scrollTo(0, 0); return;
+      }
+      // one book: by chapter, in the order of the verses; one kind: by year
+      var kind = /^k(\d+)$/.exec(key), groups = {}, order = [];
+      t.list.forEach(function (r) {
+        var g = kind ? (r[5] === +kind[1] ? [key, (/\d{4}$/.exec(r[3]) || ["Undated"])[0], 0] : null) : r[6].filter(function (x) { return x[0] === key; })[0]; if (!g) return;
+        if (!groups[g[1]]) { groups[g[1]] = []; order.push(g[1]); } groups[g[1]].push([g[2], r]);
+      });
+      if (kind) setTitle(t.kinds[+kind[1]] || ""); else order.sort(function (a, b) { return (a < 0 ? 1e6 : a) - (b < 0 ? 1e6 : b); });
+      body.innerHTML = order.length ? order.map(function (o) {
+        var a = groups[o].map(function (x, i) { return [x[0], i, x[1]]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
+        return order.length === 1 ? recs(a) : '<details class="bk-trg"><summary><strong>' + T(kind ? o : o < 0 ? "Other lectures" : (t.chapters[key] || {})[o] || "") + "</strong><small>" + a.length + '</small></summary>' + recs(a) + "</details>";
+      }).join("") : '<p class="sb-empty">Nothing here yet.</p>';
+      window.scrollTo(0, 0);
+    }).catch(fail);
+  }
+  // an open recording: a link to the verse it speaks on
+  function addVerseLink(idx, k) {
+    trList().then(function (t) {
+      if (!cur || cur.book.slug !== TR || cur.idx !== idx || cur.k !== k) return;
+      var r = t.list.filter(function (x) { return x[0] === idx && x[1] === k; })[0], el = body.querySelector(".bk-top"); if (!r || !el) return;
+      var l = r[6].filter(function (g) { return g[1] >= 0 && bookOf(g[0]); }); if (!l.length) return;
+      el.insertAdjacentHTML("afterend", '<p class="bk-trv">' + l.map(function (g) { return '<a href="#b/' + esc(g[0]) + "/" + g[1] + "/" + g[2] + '">Read the verse in ' + T(bookOf(g[0]).title) + " &rsaquo;</a>"; }).join("<br>") + "</p>");
+    }).catch(function () {});
   }
   function crumbFor(book) { crumb.innerHTML = '<a href="#">Books</a> &rsaquo; <a href="#b/' + esc(book.slug) + '">' + T(book.title) + "</a>"; }
   function setHash(h) { try { history.replaceState(null, "", "#" + h); } catch (e) {} }
@@ -619,7 +697,7 @@
         var pn = '<nav class="bk-pn">' + (idx > 0 ? '<a href="#b/' + esc(book.slug) + "/" + (idx - 1) + '">&lsaquo; ' + T(secs[idx - 1].name) + "</a>" : "<span></span>") + (idx < secs.length - 1 ? '<a href="#b/' + esc(book.slug) + "/" + (idx + 1) + '">' + T(secs[idx + 1].name) + " &rsaquo;</a>" : "<span></span>") + "</nav>";
         body.className = "bk-body" + (pref.tronly ? " bk-only" : "");
         body.innerHTML = pn + rows.map(function (it, i) { return itemHtml(it, book, imgs, i); }).join("") + pn;
-        applyView(); applyHl();
+        applyView(); applyHl(); addLectures(book, idx);
         setNav({ next: idx < secs.length - 1 ? function () { location.hash = "b/" + book.slug + "/" + (idx + 1); } : null, prev: idx > 0 ? function () { location.hash = "b/" + book.slug + "/" + (idx - 1); } : null, nextLabel: "Next chapter", prevLabel: "Previous chapter", swipe: "long" });
         savePos(book.slug, idx + "/" + (jump != null ? jump : 0));
         var el = jump != null ? document.getElementById("bki-" + idx + "-" + jump) : null;
@@ -644,10 +722,10 @@
         var pv = k > 0 ? "b/" + book.slug + "/" + idx + "/" + (k - 1) : (idx > 0 ? "b/" + book.slug + "/" + (idx - 1) + "/-1" : null);
         crumbFor(book); side(book, idx); setTitle(s.name); lead.textContent = ""; bar.hidden = true;
         var navbar = '<nav class="bk-pn bk-step"><button type="button" class="bk-sb" data-d="prev"' + (pv ? "" : " disabled") + '>&lsaquo; Previous</button><span class="bk-cnt">' + (k + 1) + " / " + n + '</span><button type="button" class="bk-sb" data-d="next"' + (nx ? "" : " disabled") + ">Next &rsaquo;</button></nav>";
-        var back = '<a class="bk-back" href="#h/' + esc(book.slug) + "/" + idx + "-" + k + '">&lsaquo; Back to chapter</a>';
+        var back = trBook() === book ? '<a class="bk-back" href="#b/' + TR + "/" + idx + '">&lsaquo; ' + T(s.name) + "</a>" : '<a class="bk-back" href="#h/' + esc(book.slug) + "/" + idx + "-" + k + '">&lsaquo; Back to chapter</a>';
         body.className = "bk-body bk-stepmode" + (pref.tronly ? " bk-only" : "");
         body.innerHTML = back + navbar + itemHtml(it, book, imgs, k) + navbar;
-        applyView(); applyHl();
+        applyView(); applyHl(); if (book.slug === TR) addVerseLink(idx, k); else addLectures(book, idx);
         Array.prototype.forEach.call(body.querySelectorAll(".bk-sb"), function (b) { b.addEventListener("click", function () { go(b.getAttribute("data-d")); }); });
         setNav({ next: toT(nx), prev: toT(pv), swipe: true });
         setHash("b/" + book.slug + "/" + idx + "/" + k); savePos(book.slug, idx + "/" + k);
@@ -704,6 +782,11 @@
     if (h === "notes") { side(null); tabs("notes"); return notesPage(); }
     if (/^daily/.test(h)) { location.replace("songbook.html#namamrta"); return; }   // the daily excerpt is part of the temple program (songbook.js)
     tabs("lib");
+    if (trBook()) {   // the recordings: lists by date and by topic; a recording always opens alone (a whole month at once would be very long)
+      if ((m = /^b\/transcripts\/t(?:\/([\w-]+))?$/.exec(h))) return trTopics(trBook(), m[1]);
+      if ((m = /^b\/transcripts\/(\d+)$/.exec(h))) return trMonth(trBook(), +m[1]);
+      if ((m = /^h\/transcripts\/(\d+)-(\d+)$/.exec(h))) return stepPage(trBook(), +m[1], +m[2]);
+    }
     if ((m = /^b\/([^/]+)\/(\d+)\/(-?\d+)$/.exec(h)) && (b = bookOf(m[1]))) return stepPage(b, +m[2], +m[3]);            // verse view
     if ((m = /^b\/([^/]+)\/(\d+)$/.exec(h)) && (b = bookOf(m[1]))) return sectionPage(b, +m[2]);                          // chapter, continuously
     if ((m = /^b\/([^/]+)$/.exec(h)) && (b = bookOf(m[1]))) return bookPage(b);

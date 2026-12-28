@@ -136,7 +136,7 @@
     // Members who installed everything for offline use: fetch what is new, about once a day, a little after the page has opened.
     if (!isAdminPage && page !== "offline.html" && window.top === window.self) window.addEventListener("load", function () {
       setTimeout(function () {
-        try { if ((localStorage.getItem("off_want") || "").indexOf('"all":true') < 0 || navigator.onLine === false || Date.now() - (+localStorage.getItem("off_sync") || 0) < 72e6) return; } catch (e) { return; }
+        try { if ((localStorage.getItem("off_want") || "").search(/"(all|app)":true/) < 0 || navigator.onLine === false || Date.now() - (+localStorage.getItem("off_sync") || 0) < 72e6) return; } catch (e) { return; }
         var x = document.createElement("script"); x.src = "offline.js"; x.onload = function () { if (window.ISKCON_OFFLINE) window.ISKCON_OFFLINE.sync(true).catch(function () {}); }; document.body.appendChild(x);
       }, 8000);
     });

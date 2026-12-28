@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sri Namamrta (a compilation from Srila Prabhupada's books) -> reader files, on its own shelf ("Compilations").
+"""Sri Namamrta (a compilation from Srila Prabhupada's books) -> reader files, in the second section of the library (tools/book_sizes.py puts the books in their sections).
 Usage:  python convert_namamrta.py "Sri_Namamrta....pdf.txt" "C:\\...\\media-books"      (run AFTER convert_vedabase.py; it adds to books/index.json)
 Nothing is added or reworded. Only: page-number lines removed, lines of one paragraph joined, and the PDF's
 minus sign (−) / dash mark (¯) turned into - and — ."""
@@ -176,7 +176,7 @@ def daily(folder, limit=300):
 if __name__ == '__main__':
     if len(sys.argv) < 3: sys.exit(__doc__)
     items = build(sys.argv[1])
-    M.write_book({'slug': 'sri-namamrta', 'title': 'Sri Namamrta: The Nectar of the Holy Name', 'category': 'Compilations',
+    M.write_book({'slug': 'sri-namamrta', 'title': 'Sri Namamrta: The Nectar of the Holy Name', 'category': 'Other translations and compilations of Srila Prabhupada',
                   'author': 'Compiled from the books of Srila Prabhupada', 'description': "Srila Prabhupada's instructions on the chanting of the holy name, gathered subject by subject from his books.",
                   'source': 'Sri Namamrta, compiled from the Srila Prabhupada books', 'items': items}, os.path.join(sys.argv[2], 'books'), 'sri-namamrta')
     daily(os.path.join(sys.argv[2], 'books', 'sri-namamrta'))

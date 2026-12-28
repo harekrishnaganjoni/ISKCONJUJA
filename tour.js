@@ -14,7 +14,7 @@
     { p: "calendar.html", s: "#gc-sync", t: "Ekadasi on your phone", d: "This puts the fasting and festival days in your phone\u2019s own calendar." },
     { p: "songbook.html", s: '#sb-tabs [data-t="program"]', t: "The temple program", d: "The whole day in order, from Mangala-arati to Sayana arati, with each song in its place. After Siksastakam comes one excerpt of Sri Namamrta a day." },
     { p: "songbook.html", s: ".sb-opts", t: "Songs, your way", d: "Hide or move the translation, choose the simpler spelling, or make the text larger." },
-    { p: "books.html", s: ".bk-card", t: "The library", d: "In any book, tap a verse to open it alone, then swipe for the next one. The button at the top left of an open book shows its chapters and the other books. Each book remembers where you stopped." },
+    { p: "books.html", s: ".bk-card", t: "The library", d: "In any book, tap a verse to open it alone, then swipe for the next one. The button at the top left of an open book shows its chapters and the other books. A verse on which Srila Prabhupada lectured has a button for his lectures. Each book remembers where you stopped." },
     { p: "books.html", s: "#bk-tab-notes", t: "Your notes", d: "Everything you note while reading is kept here." },
     { p: "profile.html", s: '.pf-nav a[href="#pf-dates"]', t: "Your own dates", d: "Add a birthday, initiation or anniversary, and it is followed every year by the Vaishnava calendar." },
     { p: "profile.html", s: "#ph-me-btn", t: "That is all", d: "The app guide stays in this menu." }

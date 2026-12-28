@@ -805,6 +805,7 @@ html.in-portal .bk-shelf-h:first-child{margin-top:.4rem}
 #off-warn.low { border-color: var(--maroon); font-weight: 700; }
 #off-ask[hidden], #off-go[hidden], #off-warn[hidden] { display: none; } #off-ask p { font-weight: 600; } #off-ask .button { min-width: 120px; }
 .off-set { border: 0; padding: 0; margin: 14px 0; } .off-l { padding: 0; margin: 0 0 10px; color: var(--muted); }
+.off-secs { margin: 0 0 0 28px; } .off-secs[hidden] { display: none; } .off-secs .off-t strong { font-weight: 500; }
 
 /* ============================================================
    THE LOOK (owner approved, 28 Dec 2026): one style for headings, lists and icons on every member page, places to tap at least 44px high,
@@ -837,7 +838,7 @@ html.has-nav .pm-card>span[aria-hidden]{font-size:0;width:26px;height:26px;flex:
 html.has-nav body.dark-mode .pm-card>span[aria-hidden]{background:var(--gold-2)}
 .pm-card[href^="my-courses"]>span{--i:var(--ic-course)}.pm-card[href*="whatsapp"]>span{--i:var(--ic-chat)}.pm-card[href^="calendar"]>span{--i:var(--ic-cal)}
 html.has-nav .pm-card::after,html.has-nav .bk-shelf .bk-card::after,html.has-nav .bk-toc a::after{content:"";width:18px;height:18px;flex:none;background:currentColor;opacity:.45;-webkit-mask:var(--ic-go) center/contain no-repeat;mask:var(--ic-go) center/contain no-repeat;grid-row:1/4;grid-column:2}
-html.has-nav.in-portal body .bk-body:has(.bk-shelf),html.has-nav.in-portal body .bk-body:has(.bk-toc){background:none;border:0;padding:0}
+html.has-nav.in-portal body .bk-body:has(.bk-shelf),html.has-nav.in-portal body .bk-body:has(.bk-toc):not(:has(.bk-item)){background:none;border:0;padding:0}
 html.has-nav .bk-shelf-h{border:0;font:600 19px/1.3 "Playfair Display",serif;margin:22px 0 10px}
 html.has-nav .bk-shelf,html.has-nav .bk-toc{display:block;border:1px solid var(--edge);border-radius:var(--r);overflow:hidden;background:var(--row)}
 html.has-nav .bk-shelf .bk-card,html.has-nav .bk-toc a{display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;background:none;border:0;border-radius:0;border-bottom:1px solid var(--edge);padding:12px 16px;min-height:60px;font-family:Poppins,sans-serif}
@@ -897,3 +898,14 @@ body.sm-dock #bk-nbtn{left:316px}
 @media (max-width:600px){.sb-vback span{display:none}.sb-vback{min-width:44px;min-height:44px}.sb-vbar{gap:8px;padding:8px 12px}}
 @media (prefers-reduced-motion:reduce){#sm{animation:none}}
 @media print{#sm,#sm-back,.sm-btn{display:none!important}body.sm-dock main{margin-left:0}}
+/* lectures on a verse, and the lists of recordings (books.js) */
+.bk-top .bk-lec { margin-left: auto; margin-right: 8px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--gold); border-radius: 9px; background: var(--row); color: var(--maroon, #7a102c); font: 600 14px/1.2 Poppins, sans-serif; cursor: pointer; }
+body.dark-mode .bk-top .bk-lec { color: var(--gold-2); } .bk-lec[aria-expanded="true"] { background: var(--gold-soft); }
+.bk-lecs { margin: 8px 0 14px; } .bk-lecs .bk-toc { max-height: 330px; overflow: auto; }
+.bk-trtabs { margin: 0 0 14px; } html.has-nav.in-portal body .bk-trtabs a { font: 600 15px/1.2 Poppins, sans-serif; } html.has-nav.in-portal body .bk-trtabs a.on { color: #f3d98c; } .bk-trv { margin: 0 0 12px; font: 600 15px/1.6 Poppins, sans-serif; }
+.bk-trg { margin: 0 0 8px; border: 1px solid var(--edge); border-radius: var(--r); background: var(--row); overflow: hidden; font-family: Poppins, sans-serif; }
+.bk-trg > summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 16px; box-sizing: border-box; cursor: pointer; list-style: none; font-size: 16px; } .bk-trg > summary::-webkit-details-marker { display: none; }
+.bk-trg > summary strong { flex: 1; font-weight: 600; } .bk-trg > summary small { font-size: 14px; opacity: .8; }
+.bk-trg > summary::after { content: ""; width: 18px; height: 18px; background: currentColor; opacity: .45; -webkit-mask: var(--ic-go) center/contain no-repeat; mask: var(--ic-go) center/contain no-repeat; transition: transform .15s; } .bk-trg[open] > summary::after { transform: rotate(90deg); }
+html.has-nav .bk-trg .bk-toc { border-width: 1px 0 0; border-radius: 0; }
+html.has-nav.in-portal body .bk-body:has(.bk-trg) { background: none; border: 0; padding: 0; }

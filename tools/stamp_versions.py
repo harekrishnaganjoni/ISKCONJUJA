@@ -2,10 +2,12 @@
 """Gives every script and style link a version, e.g. site.js?v=1a2b3c4d, taken from the file's content.
 Browsers may then use their saved copy at once and re-check it quietly (see the marked block in _headers), and a changed file is fetched at once because its address changes.
 
-Run from anywhere after changing any .js or .css file, before publishing:   python tools/stamp_versions.py
+Also gives the site its next version number (VERSION in app-update.js), one step after the one that is online, so running it twice before a push changes nothing.
+
+Run from anywhere before EVERY push, however small, also when only a page, a picture or a book changed:   python tools/stamp_versions.py
 Only check, change nothing (used by .github/workflows/site-check.yml):      python tools/stamp_versions.py --check
 """
-import glob, hashlib, os, re, sys
+import glob, hashlib, os, re, sys, urllib.request
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 LINK = re.compile(r'((?:src|href)=")(/?)([\w-]+\.(?:js|css))(?:\?v=[0-9a-f]*)?(")')
@@ -51,9 +53,37 @@ def app():
             sys.exit('Android app: versionName in build.gradle and the file name in _headers must be %s.' % name)
 
 
+def number(check):
+    """VERSION in app-update.js: the app's own number (1.4) and a third one that goes up with every push (1.4.1, 1.4.2 ...)."""
+    path = os.path.join(ROOT, 'app-update.js')
+    find, code = re.compile(r'(var VERSION = ")([\d.]+)(")'), re.compile(r'NEWEST = (\d+)')
+    text = read(path)
+    here, base = find.search(text).group(2), '1.%d' % (int(code.search(text).group(1)) - 1)
+    parts = lambda v: [int(x) for x in (v + '.0').split('.')[:3]]
+    if check:
+        if parts(here)[:2] != parts(base)[:2]:
+            sys.exit('VERSION in app-update.js must begin with %s.' % base)
+        return
+    try:
+        ask = urllib.request.Request('https://portal.iskconjuja.co.ke/app-update.js', headers={'User-Agent': 'Mozilla/5.0'})
+        live = find.search(urllib.request.urlopen(ask, timeout=20).read().decode('utf-8'))
+    except Exception as e:
+        sys.exit('No answer from the site (%s): the next version number is not known. Nothing was changed.' % e)
+    live = live.group(2) if live else base
+    if parts(live)[:2] == parts(base)[:2]:
+        new = '%s.%d' % (base, parts(live)[2] + 1)
+    else:
+        new = base      # a new app file: 1.5
+    if new != here:
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            f.write(find.sub(lambda m: m.group(1) + new + m.group(3), text))
+    print('Version %s (online now: %s)' % (new, live))
+
+
 def main():
     guide()
     app()
+    number('--check' in sys.argv)
     check, changed, used, plain = '--check' in sys.argv, [], set(), set()
 
     def save(path, old, new):

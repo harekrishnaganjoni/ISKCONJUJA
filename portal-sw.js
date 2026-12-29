@@ -38,6 +38,7 @@ function notHere() {
 self.addEventListener("fetch", function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== "GET") return;
+  if (/\/app-update\.js$/.test(u.pathname) && u.search.indexOf("?t=") === 0) return;      // "Check for updates" must get the answer of the site itself, never a saved copy
   if ((u.hostname.indexOf("media.") === 0 && /^\/books\/.+\.json$/.test(u.pathname)) || /^\/storage\/v1\/object\/public\/library\/.+\.(json|webp|jpg)$/.test(u.pathname)) { e.respondWith(book(r, u)); return; }   // the second: covers and books added in Admin > Books
   var cdn = u.hostname === "cdn.jsdelivr.net" && /supabase-js/.test(u.pathname);
   if (u.origin !== location.origin && !cdn) return;

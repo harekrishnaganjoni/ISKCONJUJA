@@ -1,20 +1,28 @@
 // ============================================================
 // UPDATES OF THE ANDROID APP, from inside the app. portal.js loads this on Android phones.
-// The pages themselves are always the newest; only the app around them (icon, widget) needs an update now and then.
+// The pages themselves come from the site; only the app around them (icon, widget) needs an update now and then.
 // Shown in three places: a notice on the home page (Later hides it for three days), always in the menu under the member's name, and always in My profile > Account.
 // NEWEST must be the versionCode of /android/iskcon-juja.apk (iskcon-juja-project/android/app/build.gradle). tools/stamp_versions.py checks it.
 // The app says which version it is when it opens the portal (?app=3, kept by auth-guard.js). Versions 1.0 and 1.1 say nothing and cannot install by themselves: they get the file.
 // The portal can also be open outside the app: in a browser, or as the copy that a browser installs ("Install the app"). Such a copy has the same icon but no widget, no update and no Quit.
 // There the menu opens the real app when the phone has it (getInstalledRelatedApps, portal.webmanifest), or offers it.
+// VERSION is what the member sees. It goes up with EVERY push, however small (owner, 29 Dec 2026): 1.4.1, 1.4.2 ... tools/stamp_versions.py raises it.
+// A new VERSION needs no installing: "Update" opens the page again. Only a new app file (NEWEST) is installed; the first two numbers are the app's own.
 // This file is read again when the member comes back to the app or presses "Check for updates": phones keep a page open for days.
 // ============================================================
 (function () {
   "use strict";
-  var NEWEST = 5, have = 0, inApp = false, asked = Date.now(), WAIT = 5 * 60000;
+  var VERSION = "1.4.1";
+  var NEWEST = 5, LOADED = VERSION, have = 0, inApp = false, asked = Date.now(), WAIT = 5 * 60000;
   try { inApp = sessionStorage.getItem("android_app") === "1"; have = +sessionStorage.getItem("android_app_v") || 0; } catch (e) {}
   function apk() { return "/android/iskcon-juja-" + name(NEWEST) + ".apk"; }      // worker/index.js: an older number leads to the newest file
   function go2() { return "intent://update#Intent;scheme=iskconjuja;package=ke.co.iskconjuja.portal;S.browser_fallback_url=" + encodeURIComponent(location.origin + apk()) + ";end"; }
   function behind() { return have ? have < NEWEST : inApp; }      // no number inside the app: version 1.0 or 1.1
+  function later(a, b) { a = a.split("."); b = b.split("."); for (var i = 0; i < 3; i++) { var d = (+a[i] || 0) - (+b[i] || 0); if (d) return d > 0; } return false; }
+  function fresh() { return VERSION !== LOADED; }      // the site has a newer version than this open page
+  function mine() { return behind() ? have ? name(have) : "" : LOADED; }
+  function next() { return behind() ? name(NEWEST) : VERSION; }
+  function update(e) { if (behind()) return; e.preventDefault(); e.stopPropagation(); location.reload(); }
   function name(v) { return "1." + (v - 1); }      // versionCode 4 is version 1.3, 5 is 1.4, and so on
   function make(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; n.textContent = text || ""; return n; }
 
@@ -23,12 +31,14 @@
     asked = Date.now();
     return fetch("app-update.js?t=" + asked, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
       var m = /NEWEST = (\d+)/.exec(t); if (!m) return false;
-      NEWEST = Math.max(NEWEST, +m[1]); show(); return true;
+      NEWEST = Math.max(NEWEST, +m[1]);
+      m = /VERSION = "([\d.]+)"/.exec(t); if (m && later(m[1], VERSION)) VERSION = m[1];
+      show(); return true;
     }).catch(function () { return false; });
   }
   function check(say) {
     say("Checking\u2026");
-    ask().then(function (ok) { say(!ok ? "No internet. Please try again." : behind() ? "" : "App is up to date!"); });
+    ask().then(function (ok) { say(!ok ? "No internet. Please try again." : behind() || fresh() ? "" : "Version " + LOADED + " is up to date!"); });
   }
 
   // In the menu under the member's name
@@ -38,13 +48,13 @@
     if (!item) {
       item = make("a"); item.id = "app-update"; spot.appendChild(item);
       item.addEventListener("click", function (e) {
-        if (behind()) return;
+        if (behind() || fresh()) return update(e);
         e.preventDefault(); e.stopPropagation();      // the menu stays open for the answer
-        check(function (t) { if (!behind()) item.textContent = "\u2B07\uFE0F " + t; });
+        check(function (t) { if (!behind() && !fresh()) item.textContent = "\u2B07\uFE0F " + t; });
       });
     }
     if (behind()) { item.href = go2(); item.removeAttribute("role"); item.textContent = "\u2B07\uFE0F Update the app to " + name(NEWEST); }
-    else { item.href = "#"; item.setAttribute("role", "button"); item.textContent = "\u2B07\uFE0F Check for updates" + (have ? " (" + name(have) + ")" : ""); }
+    else { item.href = "#"; item.setAttribute("role", "button"); item.textContent = "\u2B07\uFE0F " + (fresh() ? "Update to " + VERSION : "Check for updates (" + (have || inApp ? "" : "web app ") + LOADED + ")"); }
   }
 
   // "Quit": closes it and takes it off the list of open apps (from version 1.4)
@@ -71,16 +81,16 @@
     if (!box) {
       box = make("div"); box.id = "pf-app"; box.appendChild(make("h3", "pf-h", "The app"));
       line = make("p"); line.style.margin = "0 0 10px"; box.appendChild(line);
-      go = make("a", "button"); box.appendChild(go);
+      go = make("a", "button"); go.addEventListener("click", update); box.appendChild(go);
       chk = make("button", "button secondary", "Check for updates"); chk.type = "button"; box.appendChild(chk);
       note = make("p"); note.setAttribute("role", "status"); note.style.cssText = "margin:8px 0 18px;min-height:1.4em;font-size:14px"; box.appendChild(note);
       chk.addEventListener("click", function () { check(function (t) { note.textContent = t; }); });
       var h = [].filter.call(a.querySelectorAll("h3"), function (x) { return x.textContent === "Password"; })[0];
       if (h) h.parentNode.insertBefore(box, h); else a.appendChild(box);
     }
-    var old = behind(); go.href = go2();
-    line.textContent = (have ? "You have version " + name(have) + "." : "") + (old ? " Version " + name(NEWEST) + " is ready." : "");
-    go.textContent = "Update to " + name(NEWEST); go.style.display = old ? "" : "none"; if (old) note.textContent = ""; chk.style.display = old ? "none" : "";
+    var old = behind() || fresh(); go.href = behind() ? go2() : "#";
+    line.textContent = (mine() ? "You have version " + mine() + (have || inApp ? "." : " (web app).") : "") + (old ? " Version " + next() + " is ready." : "");
+    go.textContent = "Update to " + next(); go.style.display = old ? "" : "none"; if (old) note.textContent = ""; chk.style.display = old ? "none" : "";
   }
 
   // On the home page
@@ -88,11 +98,11 @@
   function notice() {
     var later = 0; try { later = +localStorage.getItem("app_later") || 0; } catch (e) {}
     if (bar) { bar.remove(); bar = null; }
-    if (window.ISKCON_PAGE !== "dashboard.html" || !behind() || Date.now() < later) return;
+    if (window.ISKCON_PAGE !== "dashboard.html" || !(behind() || fresh()) || Date.now() < later) return;
     var main = document.querySelector("main"); if (!main) return;
     bar = make("div", "app-new"); bar.setAttribute("role", "status");
-    bar.appendChild(make("span", "", "App version " + name(NEWEST) + " is ready." + (have ? " You have " + name(have) + "." : "")));
-    var u = make("a", "button", "Update"); u.href = go2(); bar.appendChild(u);
+    bar.appendChild(make("span", "", "App version " + next() + " is ready." + (mine() ? " You have " + mine() + "." : "")));
+    var u = make("a", "button", "Update"); u.href = behind() ? go2() : "#"; u.addEventListener("click", update); bar.appendChild(u);
     var l = make("button", "", "Later"); l.type = "button"; bar.appendChild(l);
     l.addEventListener("click", function () { try { localStorage.setItem("app_later", String(Date.now() + 3 * 864e5)); } catch (e) {} bar.remove(); bar = null; });
     main.insertBefore(bar, main.firstChild);

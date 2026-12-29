@@ -1,0 +1,18 @@
+{
+ "_": "Which photo goes with which quote: 'strong' words count 3, 'weak' words count 1 (beginnings of words). No faces, no Deities. To add a photo: 1080x1350 jpg in this folder, and a line here. 'keep' = the left edge of the main image, as points [x, y] from top to bottom; the text stays to the left of it (x 0 = the whole width is kept free).",
+ "mayapur.jpg": {"strong": ["temple", "father", "property", "land", "city", "cities", "country", "countries", "kingdom", "home", "brotherhood", "house"],
+  "weak": ["society", "communit", "world", "everyone", "everything", "God", "famil", "nation", "together"],
+  "keep": [[530, 705], [500, 800], [440, 880], [400, 980], [380, 1350]]},
+ "boat.jpg": {"strong": ["boat", "river", "ocean", "water", "cross", "ship", "drown", "journey", "sea", "body", "bodies", "work"],
+  "weak": ["dark", "ignoran", "illusion", "material", "death", "birth", "danger", "suffer", "misery", "miser", "help", "transfer", "life", "goal", "aim", "duty", "duties", "action", "activit", "effort", "progress", "advance"],
+  "keep": [[495, 655], [495, 800], [480, 900], [540, 970], [660, 1070], [600, 1120], [470, 1190], [430, 1350]]},
+ "moon.jpg": {"strong": ["moon", "sky", "sun", "star", "stars", "universe", "planet", "dream", "night", "sleep", "cloud"],
+  "weak": ["mind", "thought", "peace", "eternal", "soul", "spirit", "think", "quiet"],
+  "keep": [[690, 815], [680, 930], [690, 1045], [1000, 1060]]},
+ "temple-lights.jpg": {"strong": ["light", "lamp", "fire", "worship", "holy", "chant", "electric", "shine", "shining"],
+  "weak": ["God", "Lord", "devot", "serve", "service", "servant", "knowledge", "truth", "see", "understand", "religio", "spiritual", "practice", "perfect", "train", "responsib", "elevat"],
+  "keep": [[0, 700], [0, 1350]]},
+ "rangoli.jpg": {"strong": ["flower", "lotus", "beaut", "colour", "color", "art", "joy", "bliss", "love", "loving", "festiv"],
+  "weak": ["happ", "pleasure", "friend", "enjoy", "heart", "taste", "good"],
+  "keep": [[0, 690], [0, 1350]]}
+}

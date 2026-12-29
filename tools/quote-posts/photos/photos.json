@@ -14,5 +14,14 @@
   "keep": [[0, 700], [0, 1350]]},
  "rangoli.jpg": {"strong": ["flower", "lotus", "beaut", "colour", "color", "art", "joy", "bliss", "love", "loving", "festiv"],
   "weak": ["happ", "pleasure", "friend", "enjoy", "heart", "taste", "good"],
-  "keep": [[0, 690], [0, 1350]]}
+  "keep": [[0, 690], [0, 1350]]},
+ "stone-temple.jpg": {"strong": ["stone", "ancient", "history", "tradition", "forefather", "disciplic", "sage", "saint", "vedic", "vedas", "scripture", "authority", "authorities", "age", "ages"],
+  "weak": ["time", "old", "civiliz", "teach", "learn", "guru", "master", "instruct", "follow", "culture", "discipl", "knowledge", "build", "death", "eternal"],
+  "keep": [[640, 555], [530, 650], [500, 760], [440, 900], [440, 1350]]},
+ "puri.jpg": {"strong": ["Jagannath", "pilgrim", "Lord", "King", "master", "mercy", "white", "pure", "purif", "clean"],
+  "weak": ["serve", "servant", "service", "surrender", "devot", "worship", "God", "faith", "sacrifice", "humble", "holy", "supreme"],
+  "keep": [[790, 640], [680, 880], [600, 1000], [440, 1200], [380, 1350]]},
+ "temple-evening.jpg": {"strong": ["association", "associate", "communit", "society", "join", "invite", "movement", "preach", "gather", "temple", "together", "Krishna consciousness"],
+  "weak": ["people", "everyone", "friend", "chant", "hear", "learn", "live", "world", "young", "student", "welcome", "opportunity"],
+  "keep": [[0, 700], [0, 1350]]}
 }

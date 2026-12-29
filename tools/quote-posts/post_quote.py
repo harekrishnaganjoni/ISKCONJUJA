@@ -42,11 +42,13 @@ def tidy_source(s):
 
 
 def match_photos(texts, today):
-    """For each quote the photo whose words fit it best (photos/photos.json); no photo twice in one post. Equal ones take turns from post to post."""
+    """For each quote the photo whose words fit it best (photos/photos.json); no photo twice in one post.
+    The photos take turns: each post prefers one half of them, the next post the other half, so only a really good match brings one back at once."""
     tags = {k: v for k, v in json.load(open(os.path.join(HERE, "photos", "photos.json"), encoding="utf-8")).items() if k != "_"}
-    names = sorted(tags); turn = today.toordinal() // 3 % len(names); names = names[turn:] + names[:turn]
+    names = sorted(tags); half = len(names) // 2
+    turn = (today.isocalendar()[1] + (half if today.weekday() in PHOTO_FIRST else 0)) % len(names); names = names[turn:] + names[:turn]
     count = lambda words, t: len({w for w in words if re.search(rf"\b{w}" + ("" if len(w) > 4 else r"(s|n|ed|ing)?\b"), t, re.I)})
-    score = {(n, i): 3 * count(tags[n]["strong"], t) + count(tags[n]["weak"], t) for n in names for i, t in enumerate(texts)}
+    score = {(n, i): 3 * count(tags[n]["strong"], t) + count(tags[n]["weak"], t) - (0 if n in names[:max(half, len(texts))] else 4) for n in names for i, t in enumerate(texts)}
     return max(itertools.permutations(names, len(texts)), key=lambda p: sum(score[n, i] for i, n in enumerate(p)))
 
 

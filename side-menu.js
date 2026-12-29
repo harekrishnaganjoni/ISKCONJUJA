@@ -3,6 +3,7 @@
 // books.js and songbook.js fill it. On a phone it slides in from the left; on a wide screen it stays beside the text, and the same button hides or shows it.
 //   The button that opens it stands in the bar at the top of the page. A screen that covers the whole page (a song) shows its own: ISKCON_SIDE.button(label), as HTML.
 //   ISKCON_SIDE.set({ key, label, full, tabs: [{ n: name, h: HTML with links }], on: first tab, here: link (or links) to mark, pick: function (link) })   or set(null) when there is nothing to browse
+//   A volume list inside a book is <li><details><summary>...</summary><ul>...</ul></details></li>. find: function (words) gives HTML with links: the search box then searches with it, instead of filtering the list; ask: its label.
 // "key" says what the menu shows: with the same key only the marked link changes. "full" is for a screen that covers the whole page (a song).
 // ============================================================
 (function () {
@@ -36,22 +37,25 @@
   }
   function filter() {
     var q = el.querySelector(".sm-q"), p = el.querySelector(".sm-p:not([hidden])"); if (!q || !p) return;
+    if (cur && cur.find) { var x = el.querySelector(".sm-r"), w = q.value.trim(); x.hidden = !w; el.querySelector(".sm-b").classList.toggle("sm-finding", !!w); if (w) x.innerHTML = cur.find(w); return; }
     q.hidden = p.querySelectorAll("a").length < 13; var k = q.hidden ? "" : fold(q.value).trim();
-    [].forEach.call(p.querySelectorAll("li"), function (l) { l.hidden = !!k && fold(l.textContent).indexOf(k) < 0; });
+    [].forEach.call(p.querySelectorAll("li"), function (l) { var d = l.parentNode.closest("details"), s = d && d.firstChild; l.hidden = !!k && fold((s ? s.textContent + " " : "") + l.textContent).indexOf(k) < 0; });
+    if (k) [].forEach.call(p.querySelectorAll("li details"), function (d) { d.open = true; });
     [].forEach.call(p.querySelectorAll("ul"), function (u) { var h = u.previousElementSibling, none = !u.querySelector("li:not([hidden])"); if (h && h.tagName === "H3") h.hidden = none; });
   }
   function mark(here) {
     [].forEach.call(el.querySelectorAll("[aria-current]"), function (a) { a.removeAttribute("aria-current"); });
-    [].forEach.call(el.querySelectorAll("a"), function (a) { if ([].concat(here || []).some(function (h) { return a.getAttribute("href") === h || a.getAttribute("data-id") === h; })) a.setAttribute("aria-current", "true"); });
+    [].forEach.call(el.querySelectorAll("a"), function (a) { if ([].concat(here || []).some(function (h) { return a.getAttribute("href") === h || a.getAttribute("data-id") === h; })) { a.setAttribute("aria-current", "true"); var d = a.closest("li details"); if (d) d.open = true; } });
   }
   function set(o) {
     btn.hidden = !o || !!o.full; if (o && !o.full && !btn.firstChild) btn.innerHTML = button(o.label);
     if (!o) { cur = null; isOpen = false; el.innerHTML = ""; sync(); return; }
     if (cur && cur.key === o.key) { cur = o; mark(o.here); sync(); if (docked()) centre(); return; }
+    var same = cur && cur.keep && cur.keep === o.keep && el.querySelector(".sm-b"), at = same ? same.scrollTop : 0;
     cur = o; el.setAttribute("aria-label", o.label); el.classList.toggle("sm-full", !!o.full); back.classList.toggle("sm-full", !!o.full);
     el.innerHTML = '<div class="sm-h">' + (o.tabs.length > 1 ? '<div class="sm-t">' + o.tabs.map(function (t) { return '<button type="button">' + t.n + "</button>"; }).join("") + "</div>" : '<strong class="sm-n">' + o.tabs[0].n + "</strong>") +
-      '<button type="button" class="sm-x" aria-label="Close">&times;</button></div><input type="search" class="sm-q" placeholder="Search" aria-label="Search this list"><div class="sm-b">' + o.tabs.map(function (t) { return '<div class="sm-p" hidden>' + t.h + "</div>"; }).join("") + "</div>";
-    mark(o.here); sync(); tab(o.on || 0);
+      '<button type="button" class="sm-x" aria-label="Close">&times;</button></div><input type="search" class="sm-q" placeholder="' + (o.ask || "Search") + '" aria-label="' + (o.ask || "Search this list") + '"><div class="sm-b"><div class="sm-r" hidden></div>' + o.tabs.map(function (t) { return '<div class="sm-p" hidden>' + t.h + "</div>"; }).join("") + "</div>";
+    mark(o.here); sync(); tab(o.on || 0); if (same) el.querySelector(".sm-b").scrollTop = at;
   }
   el.addEventListener("input", filter);
   el.addEventListener("click", function (e) {
@@ -73,7 +77,7 @@
     e.stopPropagation(); if (!isOpen) return;
     if (e.key === "Escape") { close(); return; }
     if (e.key !== "Tab") return;
-    var f = [].filter.call(el.querySelectorAll("button, a, input"), function (n) { return n.getClientRects().length; }), a = f[0], z = f[f.length - 1];
+    var f = [].filter.call(el.querySelectorAll("button, a, input, select, summary"), function (n) { return n.getClientRects().length; }), a = f[0], z = f[f.length - 1];
     if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
   });
   [el, back].forEach(function (n) {

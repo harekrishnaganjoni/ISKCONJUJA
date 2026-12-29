@@ -3,8 +3,8 @@
   "use strict";
   var D = window.ISKCON_DATA, list = document.getElementById("sb-list");
   if (!list || !D || !D.READY) return;
-  var songs = [], program = [], tab = "program", q = "";
-  var pref = { spell: "dia", tr: "verse", size: 20 };
+  var songs = [], program = [], tab = "temple";   // the page opens on the temple songs
+  var pref = { spell: "dia", tr: "verse", size: 20, open: "own" };   // open: "own" = a song fills the screen, "here" = it opens in the list. big: the reader zoomed past the width of the screen
   try { var sv = JSON.parse(localStorage.getItem("sb_pref") || "{}"); for (var k in sv) pref[k] = sv[k]; } catch (e) {}
   function save() { try { localStorage.setItem("sb_pref", JSON.stringify(pref)); } catch (e) {} }
 
@@ -56,7 +56,7 @@
   }
   function trHtml(t) { return t ? '<div class="sb-tr">' + T(t) + "</div>" : ""; }
   var full = false;   // false while only the titles have arrived (first visit); the words follow a moment later
-  function songHtml(s) {
+  function songHtml(s, own) {
     if (!full) return '<p class="sb-empty">Loading the words...</p>';
     var st = s._st, h = "", mode = pref.tr, any = false;
     var meta = [];
@@ -64,7 +64,8 @@
     if (s._orig) meta.push(s._orig);
     if (s.book) meta.push(s.book);
     if (s.note) meta.push(s.note);
-    if (meta.length) h += '<div class="sb-meta">' + meta.map(function (m) { return "<span>" + T(m) + "</span>"; }).join("") + "</div>";
+    var mh = meta.length ? '<div class="sb-meta">' + meta.map(function (m) { return "<span>" + T(m) + "</span>"; }).join("") + "</div>" : "";
+    if (!own) h += mh;
     if (s.intro) h += '<div class="sb-intro">' + lines(s.intro) + "</div>";
     st.forEach(function (x) {
       h += '<div class="sb-stz">' + (x.n ? '<span class="sb-n">' + esc(x.n) + "</span>" : "") + '<div class="sb-text">' + lines(x.text) + "</div></div>";
@@ -79,7 +80,7 @@
     }
     if (s.wfw && s.wfw.length) h += '<details class="sb-sub"><summary>Word for word</summary>' + s.wfw.map(function (w) { return '<p class="sb-wfw">' + (w.n ? esc(w.n) + ") " : "") + T(w.text) + "</p>"; }).join("") + "</details>";
     if (s.purport) h += '<details class="sb-sub"><summary>Purport</summary><p class="sb-purport">' + T(s.purport) + "</p></details>";
-    return h;
+    return own ? h + mh : h;
   }
   function cardHtml(s, open, snippet) {
     return '<details class="sb-card" data-id="' + esc(s.id) + '"' + (open ? " open" : "") + '><summary><span class="sb-t">' + T(s.title) + '</span><span class="sb-c">' + T(s.author_group || "") + "</span>" + (snippet || s._orig ? '<span class="sb-snip">' + T(snippet || s._orig) + "</span>" : "") + '</summary><div class="sb-body"></div></details>';
@@ -88,7 +89,7 @@
     var b = d.querySelector(".sb-body"); if (!b || b.getAttribute("data-done") === pref.spell + pref.tr + full) return;
     var s = byId[d.getAttribute("data-id")]; if (!s) return;
     b.innerHTML = '<div class="sb-acts"><label class="sb-pick"><input type="checkbox" data-pick="' + esc(s.id) + '"' + (picked[s.id] ? " checked" : "") + '> Add to print list</label><button type="button" class="sb-pbtn" data-print-one="' + esc(s.id) + '">Print this song</button></div>' + songHtml(s);
-    b.setAttribute("data-done", pref.spell + pref.tr + full);
+    b.setAttribute("data-done", pref.spell + pref.tr + full); fit(b);
   }
   var byId = {}, picked = {};
   try { picked = JSON.parse(sessionStorage.getItem("sb_picked") || "{}"); } catch (e) {}
@@ -140,39 +141,71 @@
   function helpers() { return { T: T, lines: lines, getTr: getTr, pref: pref, docBlocks: docBlocks }; }
   // ---- each song opens on its own screen; lyric lines never wrap (the letters shrink to fit instead)
   var viewEl = null, viewId = null;
-  function fitView() {
-    if (!viewEl) return; var body = viewEl.querySelector(".sb-vbody"); if (!body) return;
-    var base = pref.size || 20; body.style.setProperty("--sb", base + "px");
-    var cs = getComputedStyle(body), avail = body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, widest = 0;
-    [].forEach.call(body.querySelectorAll(".sb-text"), function (t) { var st = t.closest(".sb-stz"), n = st ? st.querySelector(".sb-n") : null; var w = t.scrollWidth + (n ? n.offsetWidth + 10 : 0); if (w > widest) widest = w; });
-    if (widest > avail) body.style.setProperty("--sb", Math.max(7, Math.floor(base * avail / widest * 10) / 10) + "px");
+  function fit(box) {
+    var base = pref.size || 20; box.style.setProperty("--sb", base + "px"); box.classList.toggle("sb-big", !!pref.big); if (pref.big) return;
+    var cs = getComputedStyle(box), avail = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6, widest = 0; if (avail < 60) return;
+    [].forEach.call(box.querySelectorAll(".sb-text"), function (t) { var st = t.closest(".sb-stz"), n = st ? st.querySelector(".sb-n") : null; var w = t.scrollWidth + (n ? n.offsetWidth + 10 : 0); if (w > widest) widest = w; });
+    if (widest > avail) box.style.setProperty("--sb", Math.max(7, Math.floor(base * avail / widest * 10) / 10) + "px");
+  }
+  function fitView() { var b = viewEl && viewEl.querySelector(".sb-vbody"); if (b) fit(b); [].forEach.call(list.querySelectorAll("details.sb-card[open] > .sb-body"), fit); }
+  // two fingers: smaller, or larger than the screen is wide (only then a line continues on the next one)
+  function shownSize(box) { return parseFloat(getComputedStyle(box).getPropertyValue("--sb")) || pref.size || 20; }
+  function zoom(el, own) {
+    if (!window.ISKCON_READER) return; var most = 48;
+    function box() { return own ? el : list.querySelector("details.sb-card[open] > .sb-body"); }
+    window.ISKCON_READER.pinch(el, { min: 9, max: 48, box: own ? function () { return viewEl; } : null, done: function () { save(); fitView(); },
+      get: function () { var b = box(), t = pref.size, g = pref.big, now; if (!b) return t; now = shownSize(b); pref.big = false; pref.size = 48; fit(b); most = shownSize(b); pref.size = t; pref.big = g; fit(b); return now; },
+      set: function (v) { pref.size = v; pref.big = v > most + .5; fitView(); } });
   }
   // side menu (side-menu.js) of an open song: the same three lists as the page itself
   var SIDE = window.ISKCON_SIDE;
+  function ul(a) { return "<ul>" + a.map(function (s) { return '<li><a href="#" data-id="' + esc(s.id) + '">' + T(s.title) + "</a></li>"; }).join("") + "</ul>"; }
   function sideMenu(id) {
     if (!SIDE) return;
-    function ul(a) { return "<ul>" + a.map(function (s) { return '<li><a href="#" data-id="' + esc(s.id) + '">' + T(s.title) + "</a></li>"; }).join("") + "</ul>"; }
-    function sec(x) { return songs.filter(function (s) { return s.section === x; }); }
-    var day = ordered().map(function (p) { var a = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean); return a.length ? "<h3>" + T(p.title) + "</h3>" + ul(a) : ""; }).join(""), g = byAuthor();
-    var tabs = [{ t: "program", n: "Temple program", h: day }, { t: "temple", n: "Temple songs", h: "<h3>Pranama mantras</h3>" + ul(sec("pranama")) + "<h3>Temple program prayers</h3>" + ul(sec("temple")) }, { t: "author", n: "By author", h: g.order.map(function (a) { return "<h3>" + T(a) + "</h3>" + ul(g.by[a]); }).join("") }].filter(function (x) { return x.h; });
-    var on = Math.max(0, tabs.map(function (x) { return x.t; }).indexOf(q.trim() ? "author" : tab)); if (tabs[on].h.indexOf('data-id="' + esc(id) + '"') < 0) on = tabs.length - 1;
-    SIDE.set({ key: "songs/" + tab + pref.spell + songs.length + program.length, label: "Other songs", full: true, on: on, here: id, tabs: tabs, pick: function (a) { openView(a.getAttribute("data-id")); } });
+    var day = ordered().map(function (p) { var a = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean); return a.length ? "<h3>" + T(p.title) + "</h3>" + ul(a) : ""; }).join(""), g = byAuthor(), t = templeSongs();
+    var tabs = [{ t: "temple", n: "Temple songs", h: "<h3>Pranama mantras</h3>" + ul(t.pranama) + "<h3>Temple program prayers</h3>" + ul(t.temple) }, { t: "program", n: "Temple program", h: day }, { t: "author", n: "By author", h: g.order.map(function (a) { return "<h3>" + T(a) + "</h3>" + ul(g.by[a]); }).join("") }].filter(function (x) { return x.h; });
+    var on = Math.max(0, tabs.map(function (x) { return x.t; }).indexOf(tab)); if (tabs[on].h.indexOf('data-id="' + esc(id) + '"') < 0) on = tabs.length - 1;
+    SIDE.set({ key: "songs/" + tab + pref.spell + songs.length + program.length, label: "Songs", full: true, on: on, here: id, tabs: tabs, find: found, ask: "Search songs", pick: function (a) { openView(a.getAttribute("data-id")); } });
   }
+  // the side menu of the page itself: which list is shown, the way to its parts, and how the songs are shown. The search finds songs by name, author or any line.
+  var TABS = [["temple", "Temple songs"], ["program", "Temple program"], ["author", "Songs by author"]];
+  function pageMenu() {
+    if (!SIDE || viewEl) return;
+    function sel(id, name, val, o) { return "<label>" + name + ' <select id="' + id + '">' + o.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === val ? " selected" : "") + ">" + x[1] + "</option>"; }).join("") + "</select></label>"; }
+    var h = '<ul class="sb-lists">' + TABS.map(function (t) { return '<li><a href="#list-' + t[0] + '" data-t="' + t[0] + '">' + t[1] + "</a></li>"; }).join("") + "</ul>" + sideHtml() +
+      '<h3>Display</h3><div class="sb-opts">' + sel("sb-open", "Open a song", pref.open, [["own", "On its own page"], ["here", "In the list"]]) + sel("sb-tr", "Translation", pref.tr, [["verse", "After each verse"], ["whole", "After the whole song"], ["off", "Hide"]]) + sel("sb-spell", "Spelling", pref.spell, [["dia", "With diacritics (K\u1e5b\u1e63\u1e47a)"], ["plain", "Without diacritics (Krishna)"]]) + "</div>";
+    SIDE.set({ key: "page/" + h, keep: "page" + tab, label: "Songs and search", here: "#list-" + tab, tabs: [{ n: "Songs &amp; Prayers", h: h }], find: found, ask: "Search songs", pick: function (a) {
+      var t = a.getAttribute("data-t"), j = a.getAttribute("data-jump"), id = a.getAttribute("data-id"), g = a.getAttribute("data-g");
+      if (t) { tab = t; paint(); window.scrollTo(0, 0); return; }
+      var n = j ? document.getElementById(j) : g !== null ? list.querySelectorAll("details.sb-group")[+g] : list.querySelector('details.sb-card[data-id="' + id + '"]');
+      if (id && (pref.open !== "here" || !n)) { openView(id); return; }
+      if (n) { n.open = true; n.scrollIntoView({ block: "start" }); }
+    } });
+  }
+  document.addEventListener("change", function (e) {
+    var k = { "sb-open": "open", "sb-tr": "tr", "sb-spell": "spell" }[e.target.id]; if (!k) return; pref[k] = e.target.value; save(); paint();
+  });
   function openView(id, push) {
     var s = byId[id], more = !!viewEl; if (!s) return; if (viewEl) viewEl.remove();
     viewId = id; viewEl = document.createElement("div"); viewEl.id = "sb-view";
-    viewEl.innerHTML = '<div class="sb-vbar">' + (SIDE ? SIDE.button("Other songs") : "") + '<button type="button" class="sb-vback" data-vclose aria-label="Back">&larr; <span>Back</span></button><span class="sb-vtitle">' + T(s.title) + '</span><span class="sb-size"><button type="button" data-vsize="-3" aria-label="Smaller text">A&minus;</button><button type="button" data-vsize="3" aria-label="Larger text">A+</button></span></div><div class="sb-vbody"><div class="sb-acts"><label class="sb-pick"><input type="checkbox" data-pick="' + esc(s.id) + '"' + (picked[s.id] ? " checked" : "") + '> Add to print list</label><button type="button" class="sb-pbtn" data-print-one="' + esc(s.id) + '">Print this song</button></div>' + songHtml(s) + "</div>";
+    viewEl.innerHTML = '<div class="sb-vbar">' + (SIDE ? SIDE.button("Songs and search") : "") + '<button type="button" class="sb-vback" data-vclose aria-label="Back">&larr; <span>Back</span></button><span class="sb-vtitle"><strong>' + T(s.title) + "</strong>" + (s.author_group && s.author_group !== s.title ? "<small>" + T(s.author_group) + "</small>" : "") + '</span><button type="button" class="rd-b rd-more" data-vmore aria-label="More" aria-haspopup="true" aria-expanded="false"></button><div class="sb-vmenu" hidden>' +
+      '<label class="sb-pick"><input type="checkbox" data-pick="' + esc(s.id) + '"' + (picked[s.id] ? " checked" : "") + '> Add to print list</label><button type="button" data-print-one="' + esc(s.id) + '">Print this song</button><button type="button" data-vhere>Open songs in the list instead</button></div></div><div class="sb-vbody">' + songHtml(s, true) + "</div>";
     document.body.appendChild(viewEl); document.body.classList.add("sb-viewing"); viewEl.scrollTop = 0;
     if (push !== false) { try { history[more ? "replaceState" : "pushState"]({ sbv: id }, ""); } catch (e) {} }   // from song to song: Back still returns to the list
-    sideMenu(id); fitView();
+    sideMenu(id); fitView(); zoom(viewEl.querySelector(".sb-vbody"), true);
   }
-  function closeView(quiet) { if (!viewEl) return; viewEl.remove(); viewEl = null; viewId = null; document.body.classList.remove("sb-viewing"); if (SIDE) SIDE.set(null); }
+  function closeView(quiet) { if (!viewEl) return; viewEl.remove(); viewEl = null; viewId = null; document.body.classList.remove("sb-viewing"); pageMenu(); }
   window.addEventListener("popstate", function () { if (viewEl) closeView(true); });
-  window.addEventListener("resize", fitView);
+  window.addEventListener("resize", fitView); zoom(list);
   document.addEventListener("click", function (e) {
-    var sm = e.target.closest("#sb-list details.sb-card > summary"); if (sm) { e.preventDefault(); openView(sm.parentNode.getAttribute("data-id")); return; }
+    var sm = e.target.closest("#sb-list details.sb-card > summary"); if (sm && pref.open !== "here") { e.preventDefault(); openView(sm.parentNode.getAttribute("data-id")); return; }
     if (e.target.closest("[data-vclose]")) { if (history.state && history.state.sbv) history.back(); else closeView(); return; }
-    var z = e.target.closest("[data-vsize]"); if (z) { pref.size = Math.max(12, Math.min(40, (pref.size || 20) + Number(z.getAttribute("data-vsize")))); save(); fitView(); }
+    var vm = viewEl && viewEl.querySelector(".sb-vmenu"), mb = e.target.closest("[data-vmore]");
+    if (vm && (mb || !e.target.closest(".sb-vmenu"))) { vm.hidden = mb ? !vm.hidden : true; viewEl.querySelector("[data-vmore]").setAttribute("aria-expanded", vm.hidden ? "false" : "true"); }
+    if (e.target.closest("[data-vhere]")) {
+      var id = viewId; pref.open = "here"; save(); if (history.state && history.state.sbv) history.back(); else closeView();
+      setTimeout(function () { var d = list.querySelector('details.sb-card[data-id="' + id + '"]'); if (d) { d.open = true; d.scrollIntoView({ block: "start" }); } }, 200);
+    }
   }, true);
   document.addEventListener("click", function (e) {
     var one = e.target.closest("[data-print-one]"); if (one) { var s1 = byId[one.getAttribute("data-print-one")]; if (s1 && window.SBPrint) printOpen([s1], helpers()); return; }
@@ -317,7 +350,7 @@
   }
   function viewProgram() {
     if (!program.length) return '<p class="sb-empty">The temple program guide is being prepared.</p>';
-    return '<p class="sb-lead">General guidance comes first, then the day in order. Times are the usual ranges at the centre.</p><p class="sb-allbtns"><button type="button" data-all="open">Open all</button> <button type="button" data-all="close">Close all</button> <button type="button" data-print-all="1">Print everything shown</button></p><div class="sb-cards">' + ordered().map(function (p) {
+    return '<p class="sb-allbtns"><button type="button" data-all="open">Open all</button> <button type="button" data-all="close">Close all</button> <button type="button" data-print-all="1">Print everything shown</button></p><div class="sb-cards">' + ordered().map(function (p) {
       var steps = String(p.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean);
       var sg = String(p.song_titles || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean).map(byTitle).filter(Boolean);
       return '<details class="sb-prog sb-block" id="sbp-' + esc(p.id) + '"><summary><span class="sb-time">' + T(p.time_text || "") + '</span><span class="sb-bt">' + T(p.title) + "</span></summary><div class=\"sb-pbody\"><p class=\"sb-editrow\"><button type=\"button\" class=\"sb-pbtn\" data-print-block=\"1\">Print this block</button> " + editLink("Edit this block") + "</p>" + noWhy(p) +
@@ -325,9 +358,16 @@
         sg.map(function (s) { return cardHtml(s, false); }).join("") + "</div></details>";
     }).join("") + "</div>";
   }
+  // The temple songs, without the Prema-dhvani (it stands in the temple program) and with one Prasada-sevaya only (both stay in the search and by author).
+  function templeSongs() {
+    var a = songs.filter(function (s) { return !/premadvani/.test(s._k_title); });
+    var pr = a.filter(function (s) { return /prasadasev/.test(s._k_title); }), keep = pr.filter(function (s) { return !/2|\bii\b/i.test(s.title); })[0] || pr[0];
+    a = a.filter(function (s) { return pr.indexOf(s) < 0 || s === keep; });
+    return { pranama: a.filter(function (s) { return s.section === "pranama"; }), temple: a.filter(function (s) { return s.section === "temple"; }) };
+  }
   function viewTemple() {
-    var a = songs.filter(function (s) { return s.section === "pranama"; }), b = songs.filter(function (s) { return s.section === "temple"; });
-    return '<h2 class="sb-h">Pranama mantras</h2>' + a.map(function (s) { return cardHtml(s); }).join("") + '<h2 class="sb-h">Temple program prayers</h2>' + b.map(function (s) { return cardHtml(s); }).join("");
+    var t = templeSongs();
+    return '<h2 class="sb-h">Pranama mantras</h2>' + t.pranama.map(function (s) { return cardHtml(s); }).join("") + '<h2 class="sb-h">Temple program prayers</h2>' + t.temple.map(function (s) { return cardHtml(s); }).join("");
   }
   function byAuthor() {
     var g = {}, order = [];
@@ -340,7 +380,7 @@
     var x = byAuthor(), g = x.by, order = x.order;
     return order.map(function (a) { return '<details class="sb-group"><summary>' + T(a) + ' <span class="sb-count">' + g[a].length + "</span></summary>" + g[a].map(function (s) { return cardHtml(s); }).join("") + "</details>"; }).join("");
   }
-  function viewSearch(qq) {
+  function found(qq) {
     var k = key(qq); if (!k) return "";
     var hits = [];
     songs.forEach(function (s) {
@@ -354,21 +394,18 @@
     });
     hits.sort(function (a, b) { return b[0] - a[0]; });
     if (!hits.length) return '<p class="sb-empty">Nothing matches. Try fewer letters or another spelling.</p>';
-    return '<p class="sb-lead">' + hits.length + " found</p>" + hits.slice(0, 60).map(function (h) { return cardHtml(h[1], false, h[2]); }).join("");
+    return "<h3>" + hits.length + " found</h3><ul>" + hits.slice(0, 60).map(function (h) { return '<li><a href="#" data-id="' + esc(h[1].id) + '"><span>' + T(h[1].title) + "<small>" + T(h[2] || h[1].author_group || "") + "</small></span></a></li>"; }).join("") + "</ul>";
   }
-  var side = document.getElementById("sb-side");
+  // the way to the parts of the list that is shown (in the side menu)
   function sideHtml() {
-    if (q.trim()) return "";
     if (tab === "program" && program.length) {
       var o = ordered(), gen = o.filter(function (p) { return window.PROGORDER ? window.PROGORDER.minutes(p.time_text) < 0 : !/\d/.test(p.time_text || ""); }), day = o.filter(function (p) { return gen.indexOf(p) < 0; });
-      function stepsOf(p) { var o = document.getElementById('sbp-' + p.id); if (!o || !o.open) return ''; var st = String(p.steps || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); return st.length ? '<ol class="sb-sidesteps">' + st.map(function (x) { return '<li>' + T(x) + '</li>'; }).join('') + '</ol>' : ''; }
-      function li(p) { return '<li><a href="#sbp-' + esc(p.id) + '" data-jump="sbp-' + esc(p.id) + '">' + (p.time_text && day.indexOf(p) >= 0 ? '<small>' + T(p.time_text.replace(/^[A-Z ]*(?=\d)/, "").replace(/\s*\(.*$/, "")) + "</small> " : "") + T(p.title) + "</a>" + stepsOf(p) + "</li>"; }
-      return "<h4>General</h4><ul>" + gen.map(li).join("") + "</ul><h4>Through the day</h4><ul>" + day.map(li).join("") + "</ul>";
+      function stepsOf(p) { var o = document.getElementById("sbp-" + p.id); if (!o || !o.open) return ""; var st = String(p.steps || "").split("\n").map(function (x) { return x.trim(); }).filter(Boolean); return st.length ? '<ol class="sb-sidesteps">' + st.map(function (x) { return "<li>" + T(x) + "</li>"; }).join("") + "</ol>" : ""; }
+      function li(p) { return '<li><a href="#sbp-' + esc(p.id) + '" data-jump="sbp-' + esc(p.id) + '"><span>' + T(p.title) + (p.time_text && day.indexOf(p) >= 0 ? "<small>" + T(p.time_text.replace(/^[A-Z ]*(?=\d)/, "").replace(/\s*\(.*$/, "")) + "</small>" : "") + "</span></a>" + stepsOf(p) + "</li>"; }
+      return "<h3>General</h3><ul>" + gen.map(li).join("") + "</ul><h3>Through the day</h3><ul>" + day.map(li).join("") + "</ul>";
     }
-    if (tab === "temple") {
-      var items = songs.filter(function (s) { return s.section === "pranama" || s.section === "temple"; });
-      return "<h4>Pranama mantras</h4><ul>" + items.filter(function (s) { return s.section === "pranama"; }).map(function (s) { return '<li><a href="#" data-jumpsong="' + esc(s.id) + '">' + T(s.title) + "</a></li>"; }).join("") + "</ul><h4>Temple prayers</h4><ul>" + items.filter(function (s) { return s.section === "temple"; }).map(function (s) { return '<li><a href="#" data-jumpsong="' + esc(s.id) + '">' + T(s.title) + "</a></li>"; }).join("") + "</ul>";
-    }
+    if (tab === "temple") { var t = templeSongs(); return "<h3>Pranama mantras</h3>" + ul(t.pranama) + "<h3>Temple program prayers</h3>" + ul(t.temple); }
+    if (tab === "author") return "<h3>Authors</h3><ul>" + byAuthor().order.map(function (a, i) { return '<li><a href="#" data-g="' + i + '">' + T(a) + "</a></li>"; }).join("") + "</ul>";
     return "";
   }
   list.addEventListener("click", function (e) {
@@ -413,45 +450,20 @@
   list.addEventListener("click", function (e) {
     if (e.target.closest("[data-print-all]")) { e.preventDefault(); bookletDialog(); }
   });
-  list.addEventListener("toggle", function (e) {
-    if (!side || !e.target.classList || !e.target.classList.contains("sb-block")) return;
-    var top = side.scrollTop, sh = sideHtml(); if (sh) { var dd = side.querySelector("details"), op = dd ? dd.open : true; side.innerHTML = '<details class="sb-sidebox"' + (op ? " open" : "") + '><summary>Jump to</summary>' + sh + "</details>"; side.scrollTop = top; }
-  }, true);
-  if (side) side.addEventListener("click", function (e) {
-    var a = e.target.closest("a"); if (!a) return; e.preventDefault();
-    var el = a.getAttribute("data-jump") ? document.getElementById(a.getAttribute("data-jump")) : list.querySelector('details.sb-card[data-id="' + a.getAttribute("data-jumpsong") + '"]');
-    if (!el) return;
-    if (el.classList.contains("sb-card")) { openView(el.getAttribute("data-id")); return; }
-    if (el.tagName === "DETAILS") el.open = true;
-    el.scrollIntoView({ behavior: "smooth", block: "start" });
-    var dd = side.closest("details"); if (dd && window.innerWidth < 1000) dd.open = false;
-  });
+  list.addEventListener("toggle", function (e) { if (/sb-(block|sec)/.test(e.target.className)) { pageMenu(); if (e.target.open) fitView(); } }, true);   // the steps of an open block stand in the side menu
   function paint() {
     var was = [].map.call(list.querySelectorAll("details.sb-card[open]"), function (d) { return d.getAttribute("data-id"); });
     var blocks = [].map.call(list.querySelectorAll("details.sb-block[open]"), function (d) { return d.id; });
     var dayOpen = !!list.querySelector(".sb-sec[open] .sb-day");   // the reading stays open when the page is drawn again
     list.style.setProperty("--sb", pref.size + "px");
-    if (side) { var sh = sideHtml(); side.innerHTML = sh ? '<details class="sb-sidebox" open><summary>Jump to</summary>' + sh + "</details>" : ""; side.hidden = !sh; var sd = side.querySelector("details"); if (sd && window.innerWidth < 1000) sd.open = false; }
-    list.innerHTML = q.trim() ? viewSearch(q) : tab === "program" ? viewProgram() : tab === "temple" ? viewTemple() : viewAuthor();
+    document.getElementById("sb-h1").textContent = TABS.filter(function (t) { return t[0] === tab; })[0][1];
+    list.innerHTML = tab === "program" ? viewProgram() : tab === "temple" ? viewTemple() : viewAuthor();
     was.forEach(function (id) { var d = list.querySelector('details.sb-card[data-id="' + id + '"]'); if (d) d.open = true; });
     blocks.forEach(function (id) { var d = document.getElementById(id); if (d) d.open = true; });
     var db = dayOpen && list.querySelector(".sb-day"); if (db) db.closest(".sb-sec").open = true;
-    [].forEach.call(list.querySelectorAll("details.sb-card[open]"), fillCard);
+    [].forEach.call(list.querySelectorAll("details.sb-card[open]"), fillCard); pageMenu();
   }
   list.addEventListener("toggle", function (e) { if (e.target.classList && e.target.classList.contains("sb-card") && e.target.open) fillCard(e.target); }, true);
-  var searchBox = document.getElementById("sb-search"), t0;
-  searchBox.addEventListener("input", function () { clearTimeout(t0); t0 = setTimeout(function () { q = searchBox.value; paint(); }, 160); });
-  document.getElementById("sb-tabs").addEventListener("click", function (e) {
-    var b = e.target.closest("[data-t]"); if (!b) return; tab = b.getAttribute("data-t");
-    [].forEach.call(this.children, function (c) { c.classList.toggle("on", c === b); }); searchBox.value = ""; q = ""; paint();
-  });
-  var selS = document.getElementById("sb-spell"), selT = document.getElementById("sb-tr");
-  selS.value = pref.spell; selT.value = pref.tr;
-  selS.addEventListener("change", function () { pref.spell = selS.value; save(); paint(); });
-  selT.addEventListener("change", function () { pref.tr = selT.value; save(); paint(); });
-  function bump(d) { pref.size = Math.min(40, Math.max(15, pref.size + d)); save(); paint(); }
-  document.getElementById("sb-minus").addEventListener("click", function () { bump(-3); });
-  document.getElementById("sb-plus").addEventListener("click", function () { bump(3); });
 
   function load(from, cols, order) {
     return D.client.from(from).select(cols).eq("published", true).order(order[0]).order(order[1] || order[0]);
@@ -467,14 +479,14 @@
     songs.forEach(function (s) { byId[s.id] = s; prep(s); });
   }
   function show() {
-    if (!program.length && tab === "program") { tab = "temple"; [].forEach.call(document.getElementById("sb-tabs").children, function (c) { c.classList.toggle("on", c.getAttribute("data-t") === "temple"); }); }
+    if (goDay && program.length) tab = "program"; else if (!program.length && tab === "program") tab = "temple";
     shown = true; paint(); bar();
     if (viewEl) openView(viewId, false);
     openDay();
   }
   // the words arrived after the titles: fill in what is open, without closing anything the reader opened
   function fillWords() {
-    if (q.trim()) paint(); else [].forEach.call(list.querySelectorAll("details.sb-card[open]"), fillCard);
+    [].forEach.call(list.querySelectorAll("details.sb-card[open]"), fillCard);
     if (viewEl) openView(viewId, false);
     onFull.splice(0).forEach(function (f) { f(); });
   }

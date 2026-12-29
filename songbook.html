@@ -7,7 +7,7 @@
  <meta name="robots" content="noindex, nofollow">
  <link rel="icon" href="images/favicon.png" type="image/png">
  <link rel="stylesheet" href="styles.css?v=c84fa472">
- <link rel="stylesheet" href="portal.css?v=c4d71b13">
+ <link rel="stylesheet" href="portal.css?v=52a60276">
 </head>
 <body data-pat="3" class="internal-portal">
  <header class="site-header">
@@ -58,25 +58,8 @@
 
  <main style="background: var(--canvas); padding: 32px 20px 56px;">
   <div style="max-width: 1120px; margin: 0 auto;">
-   <h1 style="margin:0 0 4px;">Songs &amp; Prayers</h1>
-   <p class="sb-lead">The songs and prayers we sing together, as given by the acaryas.</p>
-   <div class="sb-tabs" id="sb-tabs" role="tablist">
-    <button type="button" data-t="program" class="on">Follow the temple program</button>
-    <button type="button" data-t="temple">Temple songs</button>
-    <button type="button" data-t="author">All songs by author</button>
-   </div>
-   <input id="sb-search" class="sb-search" type="search" placeholder="Search by name, author, first line or any line" aria-label="Search">
-   <details class="sb-opts"><summary>Display options</summary>
-    <div class="sb-optgrid">
-     <label>Spelling
-      <select id="sb-spell"><option value="dia">With diacritics (Kṛṣṇa)</option><option value="plain">Without diacritics (Krishna)</option></select></label>
-     <label>Translation
-      <select id="sb-tr"><option value="verse">After each verse</option><option value="whole">After the whole song</option><option value="off">Hide translation</option></select></label>
-     <label>Text size
-      <span class="sb-size" role="group"><button type="button" id="sb-minus" aria-label="Smaller text">A&minus;</button><button type="button" id="sb-plus" aria-label="Larger text">A+</button></span></label>
-    </div>
-   </details>
-   <div class="sb-layout"><aside class="sb-side" id="sb-side" aria-label="Jump to"></aside><div id="sb-list" class="sb-main"><p class="sb-empty">Loading...</p></div></div>
+   <h1 id="sb-h1">Songs &amp; Prayers</h1>
+   <div id="sb-list" class="sb-main"><p class="sb-empty">Loading...</p></div>
   </div>
  </main>
 
@@ -90,7 +73,8 @@
  <script src="site.js?v=2d47057c"></script>
  <script src="auth-guard.js?v=71748452" data-require="member"></script>
  <script src="songprint.js?v=dd5677db"></script>
- <script src="side-menu.js?v=03a4e45a"></script>
- <script src="songbook.js?v=39a74692"></script>
+ <script src="side-menu.js?v=fbeb1800"></script>
+ <script src="reader.js?v=cf1f09c0"></script>
+ <script src="songbook.js?v=69037d10"></script>
 </body>
 </html>

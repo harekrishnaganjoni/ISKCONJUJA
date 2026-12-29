@@ -16,6 +16,7 @@
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/brand" />
             <meta-data android:name="android.support.customtabs.trusted.SCREEN_ORIENTATION" android:value="default" />
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="portal.iskconjuja.co.ke" />
@@ -31,6 +32,11 @@
         <!-- the portal tells the widget which place was chosen: iskconjuja://place?la=..&lo=..&tz=.. -->
         <activity android:name=".PlaceActivity" android:exported="true" android:noHistory="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay">
             <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="iskconjuja" android:host="place" /></intent-filter>
+        </activity>
+
+        <!-- puts the widget on the home screen: iskconjuja://widget, from the button on the Calendar page or a long press on the app's icon -->
+        <activity android:name=".WidgetActivity" android:exported="true" android:noHistory="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="iskconjuja" android:host="widget" /></intent-filter>
         </activity>
 
         <receiver android:name=".Widgets" android:exported="true" android:label="@string/open">

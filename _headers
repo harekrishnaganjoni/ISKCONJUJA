@@ -70,6 +70,8 @@
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /progorder.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/reader.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /register.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /reminders.js

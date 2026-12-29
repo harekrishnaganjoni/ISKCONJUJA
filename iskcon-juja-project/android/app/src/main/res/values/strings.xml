@@ -3,5 +3,7 @@
     <string name="app_name">ISKCON Juja</string>
     <string name="widget_about">The Vaishnava date, fasts and festivals of today</string>
     <string name="open">Vaishnava date</string>
+    <string name="add_widget">Add the widget</string>
+    <string name="add_by_hand">Hold an empty place on the home screen, touch Widgets, then ISKCON Juja.</string>
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://portal.iskconjuja.co.ke\"}}]</string>
 </resources>

@@ -62,6 +62,7 @@
       '<div class="ph-me-menu" id="ph-me-menu" hidden>' +
         '<a href="profile.html"' + on("profile.html") + '>&#128100; My profile</a>' +
         '<a href="profile.html#pf-remind">&#128276; Notifications</a>' +
+        '<a href="wallpapers.html">&#128444;&#65039; Wallpapers</a>' +
         '<a href="admin.html" data-admin-nav hidden>&#128274; Admin portal</a>' +
         '<a href="#" id="ph-me-tour" role="button">&#10024; App guide</a>' +
         '<a href="tv.html">&#128250; Big screen</a>' +

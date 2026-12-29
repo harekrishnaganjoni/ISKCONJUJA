@@ -50,6 +50,11 @@
             <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="iskconjuja" android:host="update" /></intent-filter>
         </activity>
 
+        <!-- "Quit the app" in the menu of the portal: iskconjuja://quit (app-update.js of the portal) -->
+        <activity android:name=".QuitActivity" android:exported="true" android:noHistory="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="iskconjuja" android:host="quit" /></intent-filter>
+        </activity>
+
         <receiver android:name=".Widgets" android:exported="true" android:label="@string/open">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />

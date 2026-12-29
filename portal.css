@@ -1114,3 +1114,39 @@ body.rd-folded .rd-e:not(.rd-fold){display:none}body.rd-folded .rd-fold{--i:url(
 .app-new{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:1120px;margin:0 auto 16px;padding:10px 14px;box-sizing:border-box;border:1px solid var(--gold);border-radius:14px;background:var(--row,var(--card));color:var(--body-text)}
 .app-new span{flex:1 1 110px;font-weight:600}.app-new .button{min-height:44px;margin:0}
 .app-new button{min-height:44px;padding:0 12px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline}
+
+/* ============================================================
+   WALLPAPERS (wallpapers.html, wallpapers.js)
+   ============================================================ */
+.wp-h{margin:0 0 14px}
+@media (min-width:701px){html.has-nav main .wp-h{margin-top:26px}}
+.wp-choose{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.wp-seg{display:inline-flex;border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--row)}
+.wp-seg button{min-height:44px;padding:0 18px;border:0;background:none;color:var(--body-text);font:600 15px Poppins,sans-serif;cursor:pointer}
+.wp-seg button[aria-pressed=true]{background:#7a102c;color:#fff}
+html.has-nav .wp-seg button:focus-visible{outline-offset:-3px}
+.wp-grid{list-style:none;margin:0;padding:0;display:grid;gap:18px 14px}
+.wp-grid.wp-phone{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.wp-grid.wp-pc{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}
+.wp-grid a{display:block;color:var(--body-text);text-decoration:none;font:600 15px/1.35 Poppins,sans-serif;border-radius:var(--r)}
+.wp-grid img{display:block;width:100%;height:auto;border-radius:var(--r);background:var(--row);border:1px solid var(--edge);box-sizing:border-box}
+.wp-grid span{display:block;padding:8px 2px 0}
+.wp-view{box-sizing:border-box;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#0b1220;color:#fff}
+.wp-view[open]{display:flex;flex-direction:column}
+.wp-view::backdrop{background:#0b1220}
+.wp-top{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px}
+html.in-portal .wp-top h2{flex:1;margin:0;font:700 20px/1.25 "Playfair Display",serif;color:#fff}
+.wp-pic{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px}
+.wp-pic img{min-width:0;max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain}
+.wp-ic{flex:none;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;cursor:pointer;display:grid;place-items:center}
+.wp-ic::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--ic-go) center/contain no-repeat;mask:var(--ic-go) center/contain no-repeat}
+.wp-p::before{transform:scaleX(-1)}.wp-x::before{-webkit-mask-image:var(--ic-close);mask-image:var(--ic-close)}
+.wp-do{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.wp-do .wp-seg{background:none;border-color:rgba(255,255,255,.35)}.wp-do .wp-seg button{color:#fff}
+.wp-do .wp-seg button[aria-pressed=true]{background:#fff;color:#0b1220}
+html.in-portal body main .wp-view a.wp-link{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;color:#fff;font:600 15px Poppins,sans-serif;text-decoration:underline;text-underline-offset:4px}
+html.in-portal .wp-do #wp-save{min-height:44px;margin:0;background:#e6b53a;color:#0b1220;border:0}
+.wp-do p{flex:1 0 100%;margin:0;min-height:1.4em;text-align:center;font-size:14px;color:#fff}.wp-do p:empty{display:none}
+.wp-view .wp-ic:focus-visible,.wp-view button:focus-visible,.wp-view a:focus-visible{outline:3px solid #8fd0ff!important;outline-offset:2px}
+@media (max-width:700px){.wp-grid.wp-phone{grid-template-columns:1fr 1fr}.wp-pic{position:relative;padding:0}.wp-pic .wp-ic{position:absolute;top:50%;margin-top:-22px;background:rgba(11,18,32,.55)}.wp-p{left:8px}.wp-n{right:8px}}
+@media (max-width:380px){.wp-seg button{padding:0 14px}}

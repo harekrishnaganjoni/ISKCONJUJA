@@ -19,7 +19,7 @@ import org.json.JSONTokener;
 
 /**
  * The Vaishnava days for the chosen place, worked out on the phone (also without internet) by the same engine as the portal: assets/calc.html.
- * 400 days are kept; they are worked out again when fewer than 200 are left, when the place changes, and after an update of the app.
+ * 400 days are kept; they are worked out again when fewer than 200 are left, when the place changes, and after an update of the app (until then the ones that are there stay).
  */
 final class Days {
     private static final int COUNT = 400, LEFT = 200;
@@ -47,7 +47,9 @@ final class Days {
         return true;
     }
 
-    static void forget(Context c) { prefs(c).edit().remove("days").apply(); }
+    private static int version(Context c) {
+        try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionCode; } catch (android.content.pm.PackageManager.NameNotFoundException e) { return 0; }
+    }
 
     static String iso(Date t, TimeZone z) {
         SimpleDateFormat f = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
@@ -70,7 +72,7 @@ final class Days {
     @SuppressLint("SetJavaScriptEnabled")
     static void refresh(final Context c, final Runnable done) {
         final String today = iso(new Date(), zone(c));
-        if (from(c, today).length() >= LEFT || web != null && System.currentTimeMillis() - started < WAIT) { if (done != null) done.run(); return; }
+        if (from(c, today).length() >= LEFT && prefs(c).getInt("by", 0) == version(c) || web != null && System.currentTimeMillis() - started < WAIT) { if (done != null) done.run(); return; }
         final String place = place(c);
         started = System.currentTimeMillis();
         try {
@@ -107,7 +109,7 @@ final class Days {
     static void keep(Context c, String answer) {
         try {
             Object s = new JSONTokener(answer).nextValue();
-            if (s instanceof String && new JSONArray((String) s).length() == COUNT) prefs(c).edit().putString("days", (String) s).apply();
+            if (s instanceof String && new JSONArray((String) s).length() == COUNT) prefs(c).edit().putString("days", (String) s).putInt("by", version(c)).apply();
         } catch (JSONException e) { /* "ERR ...": a calendar that fails its check is not kept */ }
     }
 }

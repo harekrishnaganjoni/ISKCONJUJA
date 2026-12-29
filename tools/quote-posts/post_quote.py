@@ -28,7 +28,7 @@ def plain(t):
 
 
 def tidy_quote(t):
-    return re.sub(r"\s+=\s+", " \u2013 ", plain(t).strip())      # the transcripts were imported with "=" where a dash was meant
+    return re.sub(r"\s+=\s+", ": ", plain(t).strip())      # the transcripts were imported with "=" where a colon was meant
 
 
 def tidy_source(s):

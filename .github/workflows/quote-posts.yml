@@ -3,7 +3,7 @@ name: Quote posts
 # Mondays and Fridays: made at 10:17 in the morning, published by Buffer at 7 in the evening (Nairobi time).
 on:
   schedule:
-    - cron: "17 7 * * 1,5"
+    - cron: "17 7 * * 1,4"
   workflow_dispatch:
     inputs:
       what:

@@ -3,12 +3,12 @@
 //   On a phone the text fills the screen: one bar at the top (menu button, book chapter verse, search, and "more"), and the text starts right under it.
 //   The app's header and bottom menu are folded away; they come back when the reader scrolls up, or swipes down at the very top. The header is never removed.
 //   ISKCON_READER.on({ menu: true, back: "#...", acts: function () { return [[label, function], ...] }, find: input })   off()   title(strong, small)
-//   ISKCON_READER.pinch(el, { get, set, done })   two fingers (or Ctrl + wheel, a laptop's touchpad) change the size of the letters
+//   ISKCON_READER.pinch(el, { get, set, done })   two fingers, or a double tap (or Ctrl + wheel, a laptop's touchpad) change the size of the letters
 // ============================================================
 (function () {
   "use strict";
   if (window.ISKCON_READER) return;
-  var phone = window.matchMedia("(max-width: 700px)"), B = document.body, o = null, last = 0, up = 0, y0 = null, quiet = 0;
+  var phone = window.matchMedia("(max-width: 700px)"), B = document.body, o = null, last = 0, up = 0, y0 = null, quiet = 0, twice = 0;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[m]; }); }
   var bar = document.createElement("div"); bar.id = "rd-bar"; bar.setAttribute("role", "toolbar"); bar.setAttribute("aria-label", "Reading");
   bar.innerHTML = '<span id="rd-left"></span><div id="rd-t" aria-live="off"><strong></strong><small></small></div>' +
@@ -51,7 +51,18 @@
     el.addEventListener("touchmove", function (e) { if (!d0 || e.touches.length !== 2) return; if (e.cancelable) e.preventDefault(); size(s0 * dist(e.touches) / d0); }, { passive: false });
     function end(e) { if (d0 && e.touches.length < 2) { d0 = 0; mark = null; p.done(); } }
     el.addEventListener("touchend", end, { passive: true }); el.addEventListener("touchcancel", end, { passive: true });
+    // a double tap: one and a half times as large, and the next one back again
+    var s1 = null, tap = null, was = 0;
+    el.addEventListener("touchstart", function (e) { var t = e.touches[0]; s1 = e.touches.length === 1 && !(e.target.closest && e.target.closest("a, button, summary, input, select, textarea, label")) ? { x: t.clientX, y: t.clientY, at: Date.now() } : null; if (!s1) tap = null; }, { passive: true });
+    el.addEventListener("touchend", function (e) {
+      var t = e.changedTouches[0], n = Date.now(); if (!s1 || e.touches.length || n - s1.at > 250 || Math.hypot(t.clientX - s1.x, t.clientY - s1.y) > 12) { tap = null; return; }
+      if (!tap || n - tap.at > 320 || Math.hypot(t.clientX - tap.x, t.clientY - tap.y) > 40) { tap = { x: t.clientX, y: t.clientY, at: n }; return; }
+      tap = null; twice = n; if (e.cancelable) e.preventDefault(); quiet = n + 500;
+      var now = p.get(), to = was && now > was + 1 ? was : now * 1.5; was = to > now ? now : 0; mark = hold(t.clientY); size(to); mark = null; p.done();
+    }, { passive: false });
     el.addEventListener("wheel", function (e) { if (!e.ctrlKey) return; e.preventDefault(); if (!wt) mark = hold(e.clientY); size(p.get() * Math.exp(-e.deltaY / 200)); clearTimeout(wt); wt = setTimeout(function () { wt = 0; mark = null; p.done(); }, 250); }, { passive: false });
   }
-  window.ISKCON_READER = { on: on, off: off, title: title, pinch: pinch, show: show, still: function () { quiet = Date.now() + 500; }, finding: finding, phone: phone };
+  // a tap that opens something waits a moment, in case it is the first of two
+  function tapped(e, go) { if (e.pointerType !== "touch") { go(); return; } var at = Date.now(); setTimeout(function () { if (twice < at) go(); }, 330); }
+  window.ISKCON_READER = { tapped: tapped, on: on, off: off, title: title, pinch: pinch, show: show, still: function () { quiet = Date.now() + 500; }, finding: finding, phone: phone };
 })();

@@ -89,7 +89,9 @@
     var item = e.target.closest(".bk-item");
     if (item && cur && !cur.step) {
       var sel = window.getSelection && String(window.getSelection()); if (sel) return;
-      location.hash = "b/" + cur.book.slug + "/" + cur.idx + "/" + item.getAttribute("data-k");   // open the verse view
+      var to = "b/" + cur.book.slug + "/" + cur.idx + "/" + item.getAttribute("data-k"), at = location.hash;   // open the verse view
+      function openIt() { if (location.hash === at) location.hash = to; }
+      if (RD) RD.tapped(e, openIt); else openIt();
     }
   });
 

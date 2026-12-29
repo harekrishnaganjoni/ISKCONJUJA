@@ -37,8 +37,18 @@ def guide():
             sys.exit('App guide: a step points at %s on %s, which is not there any more. Update STEPS in tour.js.' % (target, page))
 
 
+def app():
+    """app-update.js offers the newest Android app: its number must be the versionCode of the app."""
+    src, js = os.path.join(ROOT, 'iskcon-juja-project', 'android', 'app', 'build.gradle'), os.path.join(ROOT, 'app-update.js')
+    if os.path.exists(src) and os.path.exists(js):
+        a, b = re.search(r'versionCode (\d+)', read(src)), re.search(r'NEWEST = (\d+)', read(js))
+        if not a or not b or a.group(1) != b.group(1):
+            sys.exit('Android app: NEWEST in app-update.js is not the versionCode in build.gradle.')
+
+
 def main():
     guide()
+    app()
     check, changed, used, plain = '--check' in sys.argv, [], set(), set()
 
     def save(path, old, new):

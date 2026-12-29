@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />      <!-- only its own updates: UpdateActivity -->
     <queries>
         <intent><action android:name="android.support.customtabs.action.CustomTabsService" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" /></intent>
@@ -10,7 +11,8 @@
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <!-- the member portal, full screen, in the phone's own browser engine -->
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:theme="@style/Launch">
+        <!-- no launchMode here: with singleTask a touch on the widget reached the old screen, which closed itself instead of opening the portal -->
+        <activity android:name=".MainActivity" android:exported="true" android:alwaysRetainTaskState="true" android:theme="@style/Launch">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://portal.iskconjuja.co.ke/dashboard.html" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/brand" />
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/brand" />
@@ -28,6 +30,10 @@
             <intent-filter><action android:name="android.support.customtabs.trusted.TRUSTED_WEB_ACTIVITY_SERVICE" /><category android:name="android.intent.category.DEFAULT" /></intent-filter>
         </service>
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" android:exported="false" />
+        <!-- the library looks for this one at every start and stops the app when it is not there; it also gives "Site settings" on a long press of the icon -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://portal.iskconjuja.co.ke/dashboard.html" />
+        </activity>
 
         <!-- the portal tells the widget which place was chosen: iskconjuja://place?la=..&lo=..&tz=.. -->
         <activity android:name=".PlaceActivity" android:exported="true" android:noHistory="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.NoDisplay">
@@ -37,6 +43,11 @@
         <!-- puts the widget on the home screen: iskconjuja://widget, from the button on the Calendar page or a long press on the app's icon -->
         <activity android:name=".WidgetActivity" android:exported="true" android:noHistory="true" android:excludeFromRecents="true" android:taskAffinity="" android:theme="@android:style/Theme.Translucent.NoTitleBar">
             <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="iskconjuja" android:host="widget" /></intent-filter>
+        </activity>
+
+        <!-- gets the newest version from the portal and hands it to the phone, which asks the member to confirm: iskconjuja://update (app-update.js of the portal) -->
+        <activity android:name=".UpdateActivity" android:exported="true" android:launchMode="singleTask" android:excludeFromRecents="true" android:taskAffinity="" android:configChanges="orientation|screenSize|keyboardHidden" android:theme="@android:style/Theme.DeviceDefault.Light.Dialog.NoActionBar">
+            <intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="iskconjuja" android:host="update" /></intent-filter>
         </activity>
 
         <receiver android:name=".Widgets" android:exported="true" android:label="@string/open">

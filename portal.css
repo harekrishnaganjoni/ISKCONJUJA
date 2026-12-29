@@ -1109,3 +1109,8 @@ body.rd.rd-folded #rd-edge:not([hidden]){width:18px;box-shadow:none;opacity:.8}
 body.rd-folded .rd-e:not(.rd-fold){display:none}body.rd-folded .rd-fold{--i:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M19%205l-7%207%207%207M11%205l-7%207%207%207%22/%3E%3C/svg%3E");height:48px}
 }
 @media print{#rd-edge{display:none!important}}
+
+/* a newer version of the Android app (app-update.js) */
+.app-new{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;max-width:1120px;margin:0 auto 16px;padding:10px 14px;box-sizing:border-box;border:1px solid var(--gold);border-radius:14px;background:var(--row,var(--card));color:var(--body-text)}
+.app-new span{flex:1 1 110px;font-weight:600}.app-new .button{min-height:44px;margin:0}
+.app-new button{min-height:44px;padding:0 12px;border:0;background:none;color:inherit;font:inherit;cursor:pointer;text-decoration:underline}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- One for each day of the month, shown on the second line of the widget on a day with nothing else to say. The first is for the 1st, the last for the 31st. -->
+    <string-array name="calls">
+        <item>Hare Krishna!</item>
+        <item>Hari! Hari!</item>
+        <item>Gauranga!</item>
+        <item>Gaura Hari!</item>
+        <item>Hare Rama!</item>
+        <item>Haribol!</item>
+        <item>Jay Nimai! Jay Nitai!</item>
+        <item>Jaya Prabhupada!</item>
+        <item>Jaya Gurudev!</item>
+        <item>Jaya Radhe!</item>
+        <item>Jaya Govinda!</item>
+        <item>Jaya Jagannatha!</item>
+        <item>Nitai Gaura Haribol!</item>
+        <item>Jaya Radha Madhava!</item>
+        <item>Govinda! Govinda! Gopala!</item>
+        <item>Jaya Gopala!</item>
+        <item>Jaya Nrisimhadeva!</item>
+        <item>Jaya Sita Rama!</item>
+        <item>Jaya Gaura Nitai!</item>
+        <item>Jaya Giridhari!</item>
+        <item>Jaya Radhe Shyam!</item>
+        <item>Jaya Shachinandana!</item>
+        <item>Jaya Krishna Balarama!</item>
+        <item>Jaya Pancha-tattva!</item>
+        <item>Jaya Gopinatha!</item>
+        <item>Jaya Radha Govinda!</item>
+        <item>Jaya Tulasi Devi!</item>
+        <item>Jaya Baladeva! Jaya Subhadra!</item>
+        <item>Jaya Vrindavana Dhama!</item>
+        <item>Jaya Mayapura Dhama!</item>
+        <item>Jaya Nityananda-Rama!</item>
+    </string-array>
+</resources>

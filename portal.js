@@ -118,6 +118,12 @@
     });
   }
 
+  // Inside the Android app: offer a newer version of the app when there is one.
+  if (!alone && window.top === window.self) window.addEventListener("load", function () {
+    try { if (sessionStorage.getItem("android_app") !== "1") return; } catch (e) { return; }
+    var u = document.createElement("script"); u.src = "app-update.js"; document.body.appendChild(u);
+  });
+
   // The optional first-use tour (tour.js) is loaded only when needed: offered once on the dashboard, carried on from page to page, or opened from the profile menu.
   if (!alone && !isAdminPage && window.top === window.self) {
     var tour = function (then) {

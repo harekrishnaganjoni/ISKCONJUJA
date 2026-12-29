@@ -84,12 +84,12 @@ public class Widgets extends AppWidgetProvider {
 
     static RemoteViews view(Context c, Date now, boolean dark) {
         RemoteViews v = new RemoteViews(c.getPackageName(), dark ? R.layout.day_dark : R.layout.day_light);
-        Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse("https://portal.iskconjuja.co.ke/calendar.html")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent open = new Intent(c, MainActivity.class).setAction(Intent.ACTION_VIEW).setData(Uri.parse("https://portal.iskconjuja.co.ke/calendar.html")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);      // always the Calendar, whatever page was open before
         v.setOnClickPendingIntent(R.id.box, PendingIntent.getActivity(c, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         TimeZone z = Days.zone(c);
         JSONArray days = Days.from(c, Days.iso(now, z));
         // two lines, and the month is always on one of them:
-        // "Panchami" / "Narayana Masa";  "Saphala Ekadashi" / "Narayana Masa | Fasting today";  "Dvadashi | Narayana Masa" / "Break fast 06:31am to 10:35am"
+        // "Panchami | Narayana Masa" / "Hare Krishna!" (another one each day, calls.xml);  "Saphala Ekadashi" / "Narayana Masa | Fasting today";  "Dvadashi | Narayana Masa" / "Break fast 06:31am to 10:35am"
         CharSequence title = c.getString(R.string.open), line = "";      // no days yet: only the name of the widget, never a guess
         try {
             JSONObject d = days.getJSONObject(0);
@@ -102,7 +102,7 @@ public class Widgets extends AppWidgetProvider {
             else if (p != null) { title = small(day, masa); line = two("", "Break fast " + time(p), red); }
             else if (!fast.isEmpty()) { title = fest.isEmpty() ? day : fest; line = two(masa, fast, red); }
             else if (!fest.isEmpty()) { title = small(day, masa); line = fest; }
-            else { title = day; line = masa; }
+            else { title = small(day, masa); String[] s = c.getResources().getStringArray(R.array.calls); line = s[(k.get(Calendar.DAY_OF_MONTH) - 1) % s.length]; }      // nothing else to say: a call of the holy names
         } catch (JSONException e) { title = c.getString(R.string.open); line = ""; }
         put(v, R.id.title, title);
         put(v, R.id.line, line);

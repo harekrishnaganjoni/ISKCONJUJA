@@ -11,6 +11,8 @@
   document.body.classList.add("auth-checking");
   // opened by the Android app (its widget is told the chosen place, place.js)
   try { if (/^android-app:\/\/ke\.co\.iskconjuja\.portal/.test(document.referrer)) sessionStorage.setItem("android_app", "1"); } catch (e) {}
+  // "?app=3": the app says which version it is, so that a newer one can be offered (app-update.js)
+  try { var av = /[?&]app=(\d+)/.exec(location.search); if (av) { sessionStorage.setItem("android_app", "1"); sessionStorage.setItem("android_app_v", av[1]); history.replaceState(history.state, "", location.pathname + location.search.replace(/([?&])app=\d+&?/, "$1").replace(/[?&]$/, "") + location.hash); } } catch (e) {}
 
   function ready(fn) {
     if (window.ISKCON_DATA) fn(); else document.addEventListener("DOMContentLoaded", fn);

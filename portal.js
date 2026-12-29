@@ -119,9 +119,10 @@
     });
   }
 
-  // Inside the Android app: offer a newer version of the app when there is one.
+  // Android phones: "Check for updates" and "Quit" in the menu, and a newer version of the app when there is one. Also in the copy installed by the browser, which leads to the real app.
   if (!alone && window.top === window.self) window.addEventListener("load", function () {
-    try { if (sessionStorage.getItem("android_app") !== "1") return; } catch (e) { return; }
+    var inApp = false; try { inApp = sessionStorage.getItem("android_app") === "1"; } catch (e) {}
+    if (!inApp && (!/Android/i.test(navigator.userAgent) || window.ISKCON_TV_SET)) return;
     var u = document.createElement("script"); u.src = "app-update.js"; document.body.appendChild(u);
   });
 
@@ -150,7 +151,7 @@
       var chosen = 1; try { chosen = localStorage.getItem("off_want") || localStorage.getItem("off_asked"); } catch (e) {}
       if (!chosen && !guest && navigator.onLine !== false) window.addEventListener("load", function wait() { if (document.body.classList.contains("auth-checking")) setTimeout(wait, 200); else if (window.ISKCON_CURRENT_ROLE) location.replace("offline.html"); });
     }
-    var l = document.createElement("link"); l.rel = "manifest"; l.href = "/portal.webmanifest"; document.head.appendChild(l); var ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = "/images/app-180.png"; document.head.appendChild(ai);
+    var l = document.createElement("link"); l.rel = "manifest"; l.href = /Android/i.test(navigator.userAgent) && !/Android [1-6]\b/.test(navigator.userAgent) && !window.ISKCON_TV_SET ? "/portal-android.webmanifest" : "/portal.webmanifest"; document.head.appendChild(l); var ai = document.createElement("link"); ai.rel = "apple-touch-icon"; ai.href = "/images/app-180.png"; document.head.appendChild(ai);
     var m = document.createElement("meta"); m.name = "theme-color"; m.content = "#800020"; document.head.appendChild(m);
     if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("/portal-sw.js"); } catch (e) {} }
     // Members who installed everything for offline use: fetch what is new, about once a day, a little after the page has opened.

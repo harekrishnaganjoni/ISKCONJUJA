@@ -45,6 +45,8 @@ def app():
         if not a or not b or a.group(1) != b.group(1):
             sys.exit('Android app: NEWEST in app-update.js is not the versionCode in build.gradle.')
         name = '1.%d' % (int(a.group(1)) - 1)      # versionCode 4 is version 1.3, 5 is 1.4: always one step at a time
+        if "APP = '%s'" % name not in read(os.path.join(ROOT, 'worker', 'index.js')):
+            sys.exit('Android app: APP in worker/index.js must be %s.' % name)
         if 'versionName "%s"' % name not in read(src) or 'iskcon-juja-%s.apk' % name not in read(os.path.join(ROOT, '_headers')):
             sys.exit('Android app: versionName in build.gradle and the file name in _headers must be %s.' % name)
 

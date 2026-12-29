@@ -279,12 +279,17 @@ async function status(env) {
 // The Android app (iskcon-juja-project/android) may open the portal without the address bar and show its notifications: the fingerprint of the key that signs it.
 const ANDROID = [{ relation: ["delegate_permission/common.handle_all_urls", "delegate_permission/common.use_as_origin"], target: { namespace: "android_app", package_name: "ke.co.iskconjuja.portal",
   sha256_cert_fingerprints: ["6C:45:FC:A6:48:15:FF:0F:9A:36:7C:8A:CB:71:07:80:0B:92:B6:7E:46:BE:2C:9C:FE:60:CA:8C:72:9D:50:95"] } }];
+// The newest Android app has its number in its address, /android/iskcon-juja-1.4.apk; an older number leads to the newest, so nobody gets an old file. tools/stamp_versions.py checks the number.
+const APP = '1.4';
 export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(run(env, Date.now()).catch(async (e) => { try { await heartbeat(db(env), Date.now(), "problem: " + String(e.message || e).slice(0, 150)); } catch (x) {} })); },
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
     if (path === "/reminders-status") return status(env);
     if (path === "/.well-known/assetlinks.json") return Response.json(ANDROID);
+    const apk = /^\/android\/iskcon-juja-([\d.]+)\.apk$/.exec(path);
+    if (apk && apk[1] !== APP) return new Response(null, { status: 302, headers: { Location: "/android/iskcon-juja-" + APP + ".apk", "Cache-Control": "no-store" } });
+    if (apk) return env.ASSETS.fetch(new Request(new URL("/android/iskcon-juja.apk", request.url), request));
     return env.ASSETS.fetch(request);
   }
 };

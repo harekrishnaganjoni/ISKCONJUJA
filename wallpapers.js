@@ -1,6 +1,6 @@
 // ============================================================
 // WALLPAPERS (member page). The pictures and their list are in the media repository: wallpapers/index.json, phone/, pc/ and small/ (the previews).
-// Every picture has a light and a dark version, and "story": the chapter in Books that "About this image" opens (book/place in the book, counted from 0).
+// Every picture has a light and a dark version (a night photo only one: "tones": ["dark"]), and "story": the chapter in Books that "About this image" opens (book/place in the book, counted from 0).
 // To add one: put the files in the folders and a line in index.json. Nothing changes here.
 // ============================================================
 (function () {
@@ -12,8 +12,9 @@
   var all = [], size = matchMedia("(min-width:860px)").matches ? "pc" : "phone", tone = document.body.classList.contains("dark-mode") ? "dark" : "light", cur = null, from = null, own = false, urls = {};
 
   function shown() { return all.filter(function (w) { return w.sizes.indexOf(size) >= 0; }); }
-  function small(w) { return BASE + "small/" + w.id + "-" + size + "-" + tone + ".webp"; }
-  function full(w) { return BASE + size + "/" + w.id + "-" + tone + ".jpg"; }
+  function toneOf(w) { return w.tones && w.tones.indexOf(tone) < 0 ? w.tones[0] : tone; }   // a photo taken at night has "tones": ["dark"] only
+  function small(w) { return BASE + "small/" + w.id + "-" + size + "-" + toneOf(w) + ".webp"; }
+  function full(w) { return BASE + size + "/" + w.id + "-" + toneOf(w) + ".jpg"; }
   function press() {
     document.querySelectorAll("[data-wp-size]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-wp-size") === size)); });
     document.querySelectorAll("[data-wp-tone]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-wp-tone") === tone)); });
@@ -29,7 +30,7 @@
 
   // ---------- one picture ----------
   function open(w) {
-    cur = w; press(); status.textContent = ""; nameEl.textContent = w.name; about.href = "books.html#b/" + w.story;
+    cur = w; press(); status.textContent = ""; nameEl.textContent = w.name; about.href = "books.html#b/" + w.story; view.querySelector(".wp-seg").hidden = !!w.tones && w.tones.length < 2;
     img.width = SHAPE[size][0]; img.height = SHAPE[size][1]; img.alt = w.name; img.src = small(w);   // the preview first, then the picture itself
     var big = new Image(), src = full(w); big.onload = function () { if (cur === w && src === full(w)) img.src = src; }; big.src = src;
     if (!view.open) { view.showModal(); save.focus(); }
@@ -44,7 +45,7 @@
   function shut() { if (own) { own = false; history.back(); } else { history.replaceState(null, "", location.pathname); route(); } }
 
   function download() {
-    var w = cur, src = full(w), file = "krishna-wallpaper-" + w.id + "-" + size + "-" + tone + ".jpg";
+    var w = cur, src = full(w), file = "krishna-wallpaper-" + w.id + "-" + size + "-" + toneOf(w) + ".jpg";
     function give(u) { var a = document.createElement("a"); a.href = u; a.download = file; document.body.appendChild(a); a.click(); a.remove(); status.textContent = "Downloaded"; }
     if (urls[src]) return give(urls[src]);
     save.disabled = true; status.textContent = "Downloading...";

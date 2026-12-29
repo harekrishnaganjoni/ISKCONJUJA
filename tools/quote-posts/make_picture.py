@@ -8,8 +8,7 @@ b=lambda p:base64.b64encode(open(p,'rb').read()).decode()
 face=lambda n,f:f"@font-face{{font-family:{n};src:url(data:font/woff2;base64,{b(os.path.join(fd,f))})}}"
 logo=b(os.path.join(here,'logo.png'));sp=b(os.path.join(here,'prabhupada.png'))
 alpha=Image.open(os.path.join(here,'prabhupada.png')).convert('RGBA').getchannel('A')
-# background, quote, small text (used when there is no photo; the logo always keeps its own colour); the first is for the leading picture, the next ones follow in order
-LOOKS=[('#fbf1d6','#5a0016','#6b4a3a'),('#d3e6ef','#12304a','#38536a'),('#f3e3c0','#5a0016','#643018'),('#e4ecd8','#23401f','#46583f')]
+bg,ink,soft='#fbf1d6','#5a0016','#6b4a3a'      # the cream picture: background, quote, small text
 # the same logo in its own colour on a transparent ground, for the photos
 g=Image.open(os.path.join(here,'logo.png')).convert('RGB');red=min(g.getcolors(1<<20),key=lambda c:(-c[0] if sum(c[1])<500 else 1))[1]
 cut=Image.new('RGBA',g.size,red);cut.putalpha(g.getchannel('B').point(lambda v:max(0,min(255,round((255-v)*255/(255-red[2]))))))
@@ -19,11 +18,10 @@ def shot(doc,name):
     p=os.path.join(tempfile.mkdtemp(),'q.html');open(p,'w').write(doc)
     subprocess.run(['google-chrome','--headless','--no-sandbox','--hide-scrollbars',f'--window-size={W},{H}','--virtual-time-budget=3000','--screenshot='+os.path.join(out,name+'.png'),'file://'+p],check=True,stderr=subprocess.DEVNULL,timeout=50)
 for n,q in enumerate(qs):
-    bg,ink,soft=LOOKS[n%len(LOOKS)]
     if q.get('photo'):
         # a photo fills the picture; the text flows around Srila Prabhupada (left) and the photo's main image (right, "keep" in photos.json)
         keep=json.load(open(os.path.join(here,'photos','photos.json'),encoding='utf-8'))[q['photo']]['keep']
-        tab=n==len(qs)-1;side,deep=(206,194) if tab else (190,170)  # only the last picture has the logo on a cream tab
+        tab=n in (0,len(qs)-1);side,deep=(206,194) if tab else (190,170)  # one photo per post has the logo on a cream tab: the one at the other end from the cream picture
         w=430;h=round(w*alpha.height/alpha.width);LW=390;RW=W-2*PAD-LW;X=PAD+LW;m=0;edge=[]
         al=alpha.resize((w,h))
         for y in range(0,h,12):
@@ -39,9 +37,9 @@ for n,q in enumerate(qs):
 background:linear-gradient(#071a2ee0,#071a2ec0 40%,#071a2e60 60%,#071a2e00 78%,#071a2e00 88%,#071a2eb0),linear-gradient(90deg,#071a2ea0,#071a2e60 35%,#071a2e00 60%),url(data:image/jpeg;base64,{b(os.path.join(here,'photos',q['photo']))}) center/cover}}
 #t{{position:absolute;left:{PAD}px;top:{TOP}px;width:{W-2*PAD}px;height:{H-TOP}px}}#f{{float:left;width:{LW}px;height:100%;shape-outside:polygon({poly(lpoly)})}}#g{{float:right;width:{RW}px;height:100%;shape-outside:polygon({poly(rpoly)})}}
 #q{{font-family:G,serif;line-height:1.18}}#s{{font:29px/1.4 L,sans-serif;margin-top:20px}}
-.l{{position:absolute;right:{PAD}px;top:{TOP}px;height:150px}}.tab{{position:absolute;right:{PAD-26}px;top:0;width:{round(150*g.width/g.height)+52}px;height:{TOP+176}px;background:#fbf1d6;border-radius:0 0 22px 22px;box-shadow:0 0 22px #0007}}.h{{position:absolute;right:{PAD}px;bottom:56px;font:30px L,sans-serif}}
+.l{{position:absolute;right:{PAD}px;top:{TOP}px;height:150px}}.tab{{position:absolute;right:{PAD-26}px;top:0;width:{round(150*g.width/g.height)+52}px;height:{TOP+176}px;background:#fbf1d6;border-radius:0 0 22px 22px;box-shadow:0 0 22px #0007}}.h{{position:absolute;right:{PAD}px;bottom:52px;font:30px/1.5 L,sans-serif;text-align:right}}.h b{{font-weight:400}}
 .p{{position:absolute;left:-6px;bottom:0;width:{w}px;filter:drop-shadow(0 0 22px #0009)}}</style><img class=p src="data:image/png;base64,{sp}">
-{'<div class=tab></div>' if tab else ''}<img class=l src="data:image/png;base64,{clear}"><span class=h>@iskconjuja.ke</span>
+{'<div class=tab></div>' if tab else ''}<img class=l src="data:image/png;base64,{clear}"><span class=h>{'<b>'+html.escape(q['note'])+' \u2192</b><br>' if q.get('note') else ''}@iskconjuja.ke</span>
 <div id=t><div id=f></div><div id=g></div><p id=q>\u201c{html.escape(q['quote_text']).replace('-','\u2011')}\u201d</p><p id=s>{re.sub(r'(\d+) (\w+) (\d{4})$','\\1\u00a0\\2\u00a0\\3',html.escape(q['source'])).replace('-','\u2011')}</p></div>
 <script>document.fonts.ready.then(()=>{{let z=112,t=document.getElementById('q'),s=document.getElementById('s'),end;
 do{{t.style.fontSize=z+'px';z-=1;const r=document.createRange();r.selectNodeContents(s);const c=[...r.getClientRects()],y=[...new Set(c.map(e=>Math.round(e.top)))],x=c.map(e=>e.left);

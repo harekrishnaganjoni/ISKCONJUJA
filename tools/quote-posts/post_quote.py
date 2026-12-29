@@ -11,6 +11,7 @@ from PIL import Image
 POST_TIME = "19:00"
 CHANNELS = ("instagram", "tiktok")
 DAYS = {0: (0, -3, -2, -1), 3: (0, -2, -1)}      # weekday (0 = Monday) -> which days' quotes, counted from today; other days (a run by hand): today and the two before
+PHOTO_FIRST = (3,)      # on these weekdays a photo leads and the cream picture closes the post; on the others the cream one leads
 QUESTIONS = ["What do you think? Tell us below 👇", "Do you agree? Tell us why 👇", "Where do you see this in your own life? 👇", "What would you ask about this? 👇"]
 INVITE = "Drop in anytime for real talk, food & snacks. Near Juja Square, message us first 🌿"
 TAGS = "#Juja #Kenya #Youth #StudentLife #QuoteOfTheDay"
@@ -84,7 +85,8 @@ def main(mode):
     more = [f"Swipe for {len(quotes) - 1} more \u27a1\ufe0f"] if len(quotes) > 1 else []
     caption = "\n\n".join([f"\u201c{text}\u201d", source, *more, QUESTIONS[(today.toordinal() // 3) % len(QUESTIONS)], INVITE, TAGS])
     names = ["quote"] + [f"quote-{i}" for i in range(2, len(quotes) + 1)]
-    photos = ("", *match_photos([t for t, _ in quotes[1:]], today)); print("Photos:", *photos[1:])
+    cream = len(quotes) - 1 if today.weekday() in PHOTO_FIRST else 0
+    photos = list(match_photos([t for i, (t, _) in enumerate(quotes) if i != cream], today)); photos.insert(cream, ""); print("Photos:", *[f or "cream" for f in photos])
     jq = os.path.join(OUT, "q.json")
     json.dump([{"name": n, "quote_text": t, "source": s, "photo": f, "note": "Swipe for more" if n == "quote" and more else ""} for n, (t, s), f in zip(names, quotes, photos)], open(jq, "w"))
     subprocess.run([sys.executable, os.path.join(HERE, "make_picture.py"), jq, OUT, HERE], check=True)

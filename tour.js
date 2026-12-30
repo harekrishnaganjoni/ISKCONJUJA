@@ -24,7 +24,7 @@
     { p: "profile.html", s: '.pf-nav a[href="#pf-dates"]', t: "Your own dates", d: "Add a birthday, initiation or anniversary, and it is followed every year by the Vaishnava calendar." },
     { p: "profile.html", s: '.pf-nav a[href="#pf-remind"]', t: "Notifications", d: "Your phone can tell you about Ekadashi, festivals and your own dates, the day before and on the day. Choose what you want here." },
     { p: "wallpapers.html", s: ".wp-choose", t: "Wallpapers", d: "Pictures of Krishna for your phone and your computer, each in a light and a dark version. About this image opens the story behind it. On an Android phone, this menu under your name gives you the wallpaper app, which changes the picture by itself." },
-    { p: "profile.html", s: "#ph-me-btn", t: "That is all", d: "The app guide stays in this menu." }
+    { p: "profile.html", s: "#ph-me-btn", t: "That is all", d: "The app guide stays in this menu. Feedback, just below it, is where you can tell us what to improve." }
   ];
   var inApp = false; try { inApp = sessionStorage.getItem("android_app") === "1"; } catch (e) {}
   if (!inApp) STEPS = STEPS.filter(function (x) { return !x.app; });

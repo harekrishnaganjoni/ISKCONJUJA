@@ -26,6 +26,50 @@
   var page = location.pathname.replace(/\/+$/, "").split("/").pop() || "dashboard.html";
   if (!/\.html?$/.test(page)) page += ".html";
   window.ISKCON_PAGE = page;
+  // FEEDBACK (owner, 30 Dec 2026). Problems of the app itself are sent without a name (SQL 68, send_feedback; read in Admin > Feedback): the same one once a day from a device, at most five from a page.
+  // Never what a member typed or read: only the message of the fault, the file and line, the page, the version and the kind of phone. Messages from members: feedback.js.
+  var F = window.ISKCON_FEEDBACK = {
+    version: function () {      // of the pages; app-update.js holds the number
+      if (window.ISKCON_VERSION) return Promise.resolve(window.ISKCON_VERSION);
+      return fetch("app-update.js").then(function (r) { return r.text(); }).then(function (t) { return (/VERSION = "([\d.]+)"/.exec(t) || [])[1] || ""; }).catch(function () { return ""; });
+    },
+    device: function () {
+      var u = navigator.userAgent, d = navigator.userAgentData, app = ""; try { app = sessionStorage.getItem("android_app") === "1" ? "Android app" : ""; } catch (e) {}
+      if (!app) app = window.matchMedia && matchMedia("(display-mode: standalone)").matches || navigator.standalone === true ? "web app" : "browser";
+      var os = (/Android [\d.]+|iPhone OS \d+|CPU OS \d+|Windows|Mac OS X|Linux/.exec(u) || ["?"])[0], br = (/(?:Edg|OPR|SamsungBrowser|Firefox|CriOS|Chrome|Version)\/\d+/.exec(u) || [""])[0].replace("/", " ").replace("Version", "Safari");
+      function all(m, v) { return [m, v || os, br, screen.width + "x" + screen.height, app].filter(Boolean).join(", "); }
+      if (!d || !d.getHighEntropyValues) return Promise.resolve(all());
+      return d.getHighEntropyValues(["model", "platformVersion"]).then(function (h) { return all(h.model, d.platform === "Android" ? "Android " + h.platformVersion.split(".")[0] : ""); }).catch(function () { return all(); });
+    },
+    send: function (o, token) {
+      return Promise.all([F.version(), F.device()]).then(function (r) {
+        o.app = "juja"; o.version = r[0]; o.device = r[1]; o.place = o.place || page.replace(".html", "");
+        var h = { apikey: window.SUPABASE_ANON_KEY, "Content-Type": "application/json" }; if (token) h.Authorization = "Bearer " + token;
+        return send0(window.SUPABASE_URL + "/rest/v1/rpc/send_feedback", { method: "POST", headers: h, body: JSON.stringify({ p: o }) });
+      }).then(function (r) { if (!r.ok) throw new Error("feedback " + r.status); return r.json(); });
+    }
+  }, send0 = window.fetch && window.fetch.bind(window), sent = 0;
+  function fault(text) {
+    text = String(text || "").replace(/https?:\/\/[^\s)]*?\/([^\/\s)?]*)(\?[^\s):]*)?/g, "$1").slice(0, 1200);      // addresses are cut down to the file name
+    if (!text || !onPortalHost || !send0 || sent >= 5 || navigator.onLine === false || /Script error|ResizeObserver|AbortError|Failed to fetch|Load failed|NetworkError|extension:/i.test(text)) return;
+    var day = new Date().toISOString().slice(0, 10), key = page + text.slice(0, 160), said;
+    try { said = JSON.parse(localStorage.getItem("fault_sent") || "{}"); if (said.day !== day) said = { day: day, k: [] }; if (said.k.indexOf(key) >= 0) return; said.k = said.k.concat(key).slice(-40); localStorage.setItem("fault_sent", JSON.stringify(said)); } catch (e) { return; }
+    sent++; F.send({ kind: "problem", message: text }).catch(function () {});
+  }
+  window.addEventListener("error", function (e) {
+    if (e.message) fault(e.message + "\n" + (e.filename || "") + ":" + e.lineno + (e.error && e.error.stack ? "\n" + String(e.error.stack).split("\n").slice(0, 6).join("\n") : ""));
+    else if (e.target && e.target.tagName === "SCRIPT" && e.target.src.indexOf(location.origin) === 0) fault("File did not load: " + e.target.src);
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) { var r = e.reason; fault(r && (r.stack || r.message) ? (r.message || "") + "\n" + String(r.stack || "").split("\n").slice(0, 6).join("\n") : typeof r === "string" ? r : ""); });
+  if (send0) window.fetch = function (a, b) {      // answers of the database that say something is wrong with the app (not a wrong password or an expired sign-in)
+    var p = send0(a, b);
+    try {
+      var u = String(a && a.url || a);
+      if (u.indexOf(window.SUPABASE_URL + "/rest/") === 0) p.then(function (r) { if (r.status >= 400 && [401, 403, 406].indexOf(r.status) < 0) fault("Database answered " + r.status + ": " + ((b && b.method) || "GET") + " " + u.split("?")[0].split("/rest/v1/")[1]); }, function () {});
+    } catch (e) {}
+    return p;
+  };
+
   // BIG SCREEN (tv.html): "tv" = the enlarged layout with arrow keys (tv.js). "guest" = used without signing in: songs, books and calendar, with the progress kept on this device.
   function kept(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   window.ISKCON_TV_SET = /Android TV|Google ?TV|GoogleTV|BRAVIA|AFT[A-Z]|SMART-TV|SmartTV|Tizen|Web0S|webOS TV|HbbTV|CrKey/i.test(navigator.userAgent);
@@ -57,7 +101,7 @@
   var isAdminPage = page === "admin.html" || page === "course-editor.html";
   // The separate Android app "Krishna Wallpapers" (owner, 30 Dec 2026): on an Android phone "Wallpapers" in the menu downloads it; computers and iPhones get the page with the pictures.
   // The file is in the media repository, wallpapers/. A new version: put the new file and app.json there (tools/publish.py of the app) and change the number here.
-  var WALL = "https://media.iskconjuja.co.ke/wallpapers/krishna-wallpapers-1.4.apk";
+  var WALL = "https://media.iskconjuja.co.ke/wallpapers/krishna-wallpapers-1.5.apk";
   var wallPhone = /Android/.test(navigator.userAgent) && !window.ISKCON_TV_SET && !/Android [1-6]\b/.test(navigator.userAgent);
   document.addEventListener("click", function (e) {      // the download starts by the link itself; this shows what to do with the file
     var a = e.target.closest && e.target.closest("[data-wall-app]"); if (!a) return;
@@ -85,6 +129,7 @@
         '<a href="admin.html" data-admin-nav hidden>&#128274; Admin portal</a>' +
         '<a href="#" id="ph-me-tour" role="button">&#10024; App guide</a>' +
         '<a href="tv.html">&#128250; Big screen</a>' +
+        '<a href="#" id="ph-me-feedback" role="button">&#128172; Feedback</a>' +
         '<span id="ph-me-install"></span>' +
         '<a href="#" class="sign-out-trigger">&#128682; Sign out</a>' +
       '</div></div>';
@@ -143,6 +188,14 @@
     var inApp = false; try { inApp = sessionStorage.getItem("android_app") === "1"; } catch (e) {}
     if (!inApp && (!/Android/i.test(navigator.userAgent) || window.ISKCON_TV_SET)) return;
     var u = document.createElement("script"); u.src = "app-update.js"; document.body.appendChild(u);
+  });
+
+  // "Feedback" in the menu: the message box (feedback.js) is loaded when it is opened
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("#ph-me-feedback"); if (!a) return;
+    e.preventDefault();
+    if (F.open) return F.open();
+    var x = document.createElement("script"); x.src = "feedback.js"; x.onload = function () { F.open(); }; document.body.appendChild(x);
   });
 
   // The optional first-use tour (tour.js) is loaded only when needed: offered once on the dashboard, carried on from page to page, or opened from the profile menu.

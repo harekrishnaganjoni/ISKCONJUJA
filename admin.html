@@ -7,7 +7,7 @@
  <meta name="robots" content="noindex, nofollow">
  <link rel="icon" href="images/favicon.png" type="image/png">
  <link rel="stylesheet" href="styles.css?v=c84fa472">
- <link rel="stylesheet" href="portal.css?v=c53aa8ed">
+ <link rel="stylesheet" href="portal.css?v=fa03a282">
  </head>
 <body data-pat="3" class="internal-portal admin-workspace" data-no-toc>
  <header class="site-header">
@@ -89,6 +89,7 @@
        <a href="#courses" data-sec="courses"><span>Courses</span></a>
        <a href="#quotes" data-sec="quotes"><span>Quotes</span></a>
        <a href="#print" data-sec="print"><span>Print</span></a>
+       <a href="#feedback" data-sec="feedback"><span>Feedback</span> <i class="adm-badge" id="badge-feedback" hidden></i></a>
       </nav>
       <div class="admin-content">
       <div class="adm-tabs" id="adm-tabs" role="group" aria-label="Parts of this section">
@@ -107,6 +108,7 @@
        <button type="button" class="admin-tab-btn" data-tab="flyer">Fliers</button>
        <button type="button" class="admin-tab-btn" data-tab="pamphlet">Pamphlets</button>
        <button type="button" class="admin-tab-btn" data-tab="card">Business card</button>
+       <button type="button" class="admin-tab-btn" data-tab="feedback">Feedback</button>
       </div>
 
      <!-- OVERVIEW TAB -->
@@ -469,6 +471,11 @@
       <div id="courses-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
      </section>
 
+     <section class="admin-tab-panel" data-tab-panel="feedback" hidden>
+      <h2 class="adm-title">Feedback</h2>
+      <div id="fb-admin"></div>
+     </section>
+
      <!-- BUSINESS CARD TAB -->
      <section class="admin-tab-panel" data-tab-panel="card" hidden>
       <h2 class="adm-title">Business card</h2>
@@ -555,7 +562,7 @@
    </div>
   </footer>
   <script src="supabase-config.js?v=10dc659e"></script>
-  <script src="portal.js?v=bc23244c" data-mode="always"></script>
+  <script src="portal.js?v=7c1200c2" data-mode="always"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="plain.js?v=a5a9e8bc"></script>
   <script src="progorder.js?v=f92773f7"></script>
@@ -568,9 +575,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="phones.js?v=943bdb73"></script>
   <script src="art.js?v=1b73dc27"></script>
-  <script src="admin.js?v=d62051a7"></script>
+  <script src="admin.js?v=29924728"></script>
   <script src="book-file.js?v=7fb2cd02"></script>
   <script src="admin-books.js?v=be85da59"></script>
+  <script src="admin-feedback.js?v=adeede5f"></script>
   <script src="backup.js?v=ccbc5747"></script>
   <script src="flyer.js?v=6d9129ff"></script>
   <script src="pamphlet.js?v=275b0090"></script>

@@ -19,6 +19,8 @@
 # versions: start (written by tools/stamp_versions.py)
 /admin-books.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
+/admin-feedback.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /admin.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /ads-config.js

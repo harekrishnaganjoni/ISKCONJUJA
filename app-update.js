@@ -12,8 +12,8 @@
 // ============================================================
 (function () {
   "use strict";
-  var VERSION = "1.4.3";
-  var NEWEST = 5, LOADED = VERSION, have = 0, inApp = false, asked = Date.now(), WAIT = 5 * 60000;
+  var VERSION = "1.4.4";
+  var NEWEST = 5, LOADED = window.ISKCON_VERSION = VERSION, have = 0, inApp = false, asked = Date.now(), WAIT = 5 * 60000;
   try { inApp = sessionStorage.getItem("android_app") === "1"; have = +sessionStorage.getItem("android_app_v") || 0; } catch (e) {}
   function apk() { return "/android/iskcon-juja-" + name(NEWEST) + ".apk"; }      // worker/index.js: an older number leads to the newest file
   function go2() { return "intent://update#Intent;scheme=iskconjuja;package=ke.co.iskconjuja.portal;S.browser_fallback_url=" + encodeURIComponent(location.origin + apk()) + ";end"; }

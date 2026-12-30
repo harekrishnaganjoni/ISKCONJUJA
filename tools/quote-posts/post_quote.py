@@ -13,7 +13,7 @@ CHANNELS = ("instagram", "tiktok")
 DAYS = {0: (0, -3, -2, -1), 3: (0, -2, -1)}      # weekday (0 = Monday) -> which days' quotes, counted from today; other days (a run by hand): today and the two before
 PHOTO_FIRST = (3,)      # on these weekdays a photo leads and the cream picture closes the post; on the others the cream one leads
 QUESTIONS = ["What do you think? Tell us below 👇", "Do you agree? Tell us why 👇", "Where do you see this in your own life? 👇", "What would you ask about this? 👇"]
-INVITE = "Drop in anytime for real talk, food & snacks. Near Juja Square, message us first 🌿"
+INVITE = "Drop in anytime for real talk, food & snacks. Near Juja Square 🌿"
 TAGS = "#Juja #Kenya #Youth #StudentLife #QuoteOfTheDay"
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))

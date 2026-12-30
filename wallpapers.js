@@ -9,6 +9,7 @@
   var SHAPE = { phone: [1080, 2400], pc: [1920, 1080] };
   var grid = document.getElementById("wp-grid"), view = document.getElementById("wp-view"), img = document.getElementById("wp-img"), nameEl = document.getElementById("wp-name"),
     about = document.getElementById("wp-about"), save = document.getElementById("wp-save"), status = document.getElementById("wp-status");
+  if (window.ISKCON_WALL_APP) { var get = document.createElement("a"); get.className = "button wp-app"; get.href = window.ISKCON_WALL_APP; get.setAttribute("data-wall-app", ""); get.textContent = "Get the wallpaper app"; document.querySelector(".wp-choose").before(get); }      // Android phones: portal.js
   var all = [], size = matchMedia("(min-width:860px)").matches ? "pc" : "phone", tone = document.body.classList.contains("dark-mode") ? "dark" : "light", cur = null, from = null, own = false, urls = {};
 
   function shown() { return all.filter(function (w) { return w.sizes.indexOf(size) >= 0; }); }

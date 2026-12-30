@@ -1121,6 +1121,7 @@ body.rd-folded .rd-e:not(.rd-fold){display:none}body.rd-folded .rd-fold{--i:url(
 .wp-h{margin:0 0 14px}
 @media (min-width:701px){html.has-nav main .wp-h{margin-top:26px}}
 .wp-choose{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+html.in-portal .wp-app{display:flex;align-items:center;justify-content:center;min-height:44px;margin:0 0 14px;box-sizing:border-box}
 .wp-seg{display:inline-flex;border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--row)}
 .wp-seg button{min-height:44px;padding:0 18px;border:0;background:none;color:var(--body-text);font:600 15px Poppins,sans-serif;cursor:pointer}
 .wp-seg button[aria-pressed=true]{background:#7a102c;color:#fff}

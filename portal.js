@@ -55,6 +55,25 @@
   var bl = brandBar.querySelector("a.brand"); if (bl) { bl.setAttribute("href", publicUrl("index.html")); bl.setAttribute("title", "Go to the public website"); }
 
   var isAdminPage = page === "admin.html" || page === "course-editor.html";
+  // The separate Android app "Krishna Wallpapers" (owner, 30 Dec 2026): on an Android phone "Wallpapers" in the menu downloads it; computers and iPhones get the page with the pictures.
+  // The file is in the media repository, wallpapers/. A new version: put the new file and app.json there (tools/publish.py of the app) and change the number here.
+  var WALL = "https://media.iskconjuja.co.ke/wallpapers/krishna-wallpapers-1.4.apk";
+  var wallPhone = /Android/.test(navigator.userAgent) && !window.ISKCON_TV_SET && !/Android [1-6]\b/.test(navigator.userAgent);
+  document.addEventListener("click", function (e) {      // the download starts by the link itself; this shows what to do with the file
+    var a = e.target.closest && e.target.closest("[data-wall-app]"); if (!a) return;
+    var d = document.getElementById("wall-help");
+    if (!d) {
+      d = document.createElement("div"); d.id = "wall-help"; d.className = "install-help";
+      d.innerHTML = '<div class="install-card" role="dialog" aria-modal="true" aria-labelledby="wall-h"><h3 id="wall-h">Krishna Wallpapers is downloading</h3><ol><li>Open the file when it is ready (6 MB).</li><li>If your phone asks, allow your browser to install apps.</li><li>Tap <b>Install</b>, open the app, then tap <b>Set as wallpaper</b>.</li></ol>' +
+        (page === "wallpapers.html" ? "" : '<p><a href="wallpapers.html" style="display:inline-flex;align-items:center;min-height:44px">Only the pictures</a></p>') + '<button type="button" class="button">Got it</button></div>';
+      document.body.appendChild(d);
+      d.addEventListener("click", function (x) { if (x.target === d || x.target.tagName === "BUTTON") d.hidden = true; });
+      document.addEventListener("keydown", function (x) { if (x.key === "Escape") d.hidden = true; });
+    }
+    d.hidden = false; d.querySelector("button").focus();
+  });
+  window.ISKCON_WALL_APP = wallPhone ? WALL : "";      // wallpapers.js
+
   // The profile icon (top right): Profile, Admin portal (admins only), Install the app, Sign out.
   function profileMenu() {
     return '<div class="ph-me" data-member-nav hidden>' +
@@ -62,7 +81,7 @@
       '<div class="ph-me-menu" id="ph-me-menu" hidden>' +
         '<a href="profile.html"' + on("profile.html") + '>&#128100; My profile</a>' +
         '<a href="profile.html#pf-remind">&#128276; Notifications</a>' +
-        '<a href="wallpapers.html">&#128444;&#65039; Wallpapers</a>' +
+        (wallPhone ? '<a href="' + WALL + '" data-wall-app>&#128444;&#65039; Wallpapers app</a>' : '<a href="wallpapers.html">&#128444;&#65039; Wallpapers</a>') +
         '<a href="admin.html" data-admin-nav hidden>&#128274; Admin portal</a>' +
         '<a href="#" id="ph-me-tour" role="button">&#10024; App guide</a>' +
         '<a href="tv.html">&#128250; Big screen</a>' +

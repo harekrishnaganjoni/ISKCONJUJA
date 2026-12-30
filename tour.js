@@ -23,7 +23,7 @@
     { p: "books.html", s: "#bk-tab-plans", t: "Reading plans", d: "Choose one book or several, how much to read, and on which days. Your reading for the day then appears on the home page, and waits for you if you miss a day. Choose a time in the plan and your phone reminds you." },
     { p: "profile.html", s: '.pf-nav a[href="#pf-dates"]', t: "Your own dates", d: "Add a birthday, initiation or anniversary, and it is followed every year by the Vaishnava calendar." },
     { p: "profile.html", s: '.pf-nav a[href="#pf-remind"]', t: "Notifications", d: "Your phone can tell you about Ekadashi, festivals and your own dates, the day before and on the day. Choose what you want here." },
-    { p: "wallpapers.html", s: ".wp-choose", t: "Wallpapers", d: "Pictures of Krishna for your phone and your computer, each in a light and a dark version. About this image opens the story behind it. You find them in this menu under your name." },
+    { p: "wallpapers.html", s: ".wp-choose", t: "Wallpapers", d: "Pictures of Krishna for your phone and your computer, each in a light and a dark version. About this image opens the story behind it. On an Android phone, this menu under your name gives you the wallpaper app, which changes the picture by itself." },
     { p: "profile.html", s: "#ph-me-btn", t: "That is all", d: "The app guide stays in this menu." }
   ];
   var inApp = false; try { inApp = sessionStorage.getItem("android_app") === "1"; } catch (e) {}

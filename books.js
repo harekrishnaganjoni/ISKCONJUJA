@@ -65,6 +65,7 @@
     var h = '<article class="bk-item" id="bki-' + it.id + '" data-k="' + k + '">';
     if (it.heading) h += "<h3>" + T(it.heading) + "</h3>";
     h += '<div class="bk-top">' + (it.ref ? (cur && cur.step ? '<div class="bk-ref">' + T(it.ref) + "</div>" : '<a class="bk-ref" href="#b/' + esc(book.slug) + "/" + it.id.replace("-", "/") + '">' + T(it.ref) + " &rsaquo;</a>") : "<span></span>") + '<button type="button" class="bk-cp" aria-haspopup="true" aria-label="Copy or save this text">Copy &#9662;</button></div>';
+    if (it.sheet) h += '<p class="bk-sheet">In the source, in one entry with: ' + it.sheet.map(function (x) { return '<a href="#b/' + esc(book.slug) + "/" + x[0] + "/" + x[1] + '">' + T(x[2]) + "</a>"; }).join(", ") + "</p>";   // letters separated by tools/split_letters.py
     h += figs(book, imgs, it);
     if (pref.tronly) {
       if (it.translation) h += '<div class="bk-tr"><p>' + P(it.translation) + "</p></div>";

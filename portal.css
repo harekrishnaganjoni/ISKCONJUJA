@@ -1182,3 +1182,4 @@ html.in-portal body .bk-tlf a { display: inline-flex; align-items: center; min-h
 html.in-portal body .bk-tlf a.on { background: var(--gold-soft); border-color: var(--gold); font-weight: 600; }
 .bk-trtabs:empty { display: none; }
 html.in-portal .bk-tl1 { margin: 0 0 8px; }
+html.in-portal .bk-sheet { font: 400 14px/1.5 Poppins, sans-serif; text-indent: 0; text-align: left; margin: 0 0 12px; opacity: .9; }

@@ -14,13 +14,13 @@ SB = ['srimad-bhagavatam-canto-%d' % n for n in range(1, 13)]
 SECTIONS = [
     ('Canonical books', ['bhagavad-gita-as-it-is'] + SB + ['krsna-book', 'caitanya-caritamrta-adi', 'caitanya-caritamrta-madhya', 'caitanya-caritamrta-antya',
                          'teachings-of-lord-caitanya', 'sri-isopanisad', 'nectar-of-instruction', 'nectar-of-devotion', 'teachings-of-queen-kunti',
-                         'mukunda-mala-stotra', 'narada-bhakti-sutra', 'transcripts']),
+                         'mukunda-mala-stotra', 'narada-bhakti-sutra', 'transcripts', 'letters']),   # the last two are one entry in the library, "Transcripts and letters" (books.js)
     ('Other translations and compilations of Srila Prabhupada', ['teachings-of-lord-kapila',
                          'science-of-self-realization', 'sri-namamrta']),
     ('Books by other acharyas', ['brahma-samhita']),
     ('Books by ISKCON devotees', []),
 ]
-LAST = ['letters']   # at the end of the second section
+LAST = []   # at the end of the second section
 # The saved file of this book had the name of another one (Summary of Caitanya-caritamrta is a separate book, not in the library yet).
 TITLES = {'sri-caitanya-caritamrta-summary': 'A Second Chance: The Story of a Near-Death Experience'}
 

@@ -628,19 +628,24 @@
     var out = [], by = {};
     list.forEach(function (b) { var m = VOL.exec(b.title), t = m && m[1]; if (t && by[t]) { by[t].vols.push([m[2], b]); return; } var w = { title: b.title, book: b, vols: m ? [[m[2], b]] : [] }; if (t) by[t] = w; w.name = t; out.push(w); });
     out.forEach(function (w) { if (w.vols.length > 1) w.title = w.name; else w.vols = []; });
+    if (tlOn()) out = out.filter(function (w) { if (w.book.slug === TR) { w.title = TLNAME; w.href = "#tl"; } return w.book.slug !== LT; });
     return out;
+  }
+  function sideBooks() {
+    return { n: "Books", h: shelves().map(function (g) { return (g.head ? "<h3>" + g.head + "</h3>" : "") + "<ul>" + works(g.books).map(function (w) {
+          function li(b, n) { return '<li><a href="#b/' + esc(b.slug) + '">' + T(n) + "</a></li>"; }
+          return w.vols.length ? "<li><details><summary>" + T(w.title) + "</summary><ul>" + w.vols.map(function (v) { return li(v[1], v[0]); }).join("") + "</ul></details></li>" : w.href ? '<li><a href="' + w.href + '">' + T(w.title) + "</a></li>" : li(w.book, w.title);
+        }).join("") + "</ul>"; }).join("") };
   }
   function side(book, idx) {
     if (!SIDE) return; if (!book) { SIDE.set(null); return; }
+    if (isTl(book.slug)) { tlSide(); return; }
     var here = location.hash;
     meta(book).then(function (m) {
       if (openBook() !== book || (idx === null && location.hash !== here)) return;
       SIDE.set({ key: book.slug + (idx === null ? "" : "/"), label: "Chapters and books", on: idx === null ? 1 : 0, here: ["#b/" + book.slug, "#b/" + book.slug + "/" + idx], tabs: [
         { n: "Chapters", h: "<ul>" + (m.sections || []).map(function (s, i) { return '<li><a href="#b/' + esc(book.slug) + "/" + i + '">' + T(s.name) + "</a></li>"; }).join("") + "</ul>" },
-        { n: "Books", h: shelves().map(function (g) { return (g.head ? "<h3>" + g.head + "</h3>" : "") + "<ul>" + works(g.books).map(function (w) {
-          function li(b, n) { return '<li><a href="#b/' + esc(b.slug) + '">' + T(n) + "</a></li>"; }
-          return w.vols.length ? "<li><details><summary>" + T(w.title) + "</summary><ul>" + w.vols.map(function (v) { return li(v[1], v[0]); }).join("") + "</ul></details></li>" : li(w.book, w.title);
-        }).join("") + "</ul>"; }).join("") }] });
+        sideBooks()] });
     }).catch(function () {});
   }
   function library() {
@@ -651,7 +656,7 @@
     function cover(b) { return b.cover ? '<img class="bk-cover" loading="lazy" alt="" crossorigin="anonymous" src="' + esc(/^https:/.test(b.cover) ? b.cover : BASE + b.slug + "/" + b.cover) + '">' : ""; }
     function card(w) {
       var b = w.book, c = " bk-w" + (n++ % 6), t = "<strong>" + T(w.title) + "</strong>" + (b.author ? "<small>" + T(b.author) + "</small>" : "");
-      if (!w.vols.length) return '<a class="bk-card' + c + '" href="#b/' + esc(b.slug) + '"' + (b.description ? ' title="' + esc(b.description) + '"' : "") + ">" + cover(b) + t + "</a>";
+      if (!w.vols.length) return '<a class="bk-card' + c + '" href="' + (w.href || "#b/" + esc(b.slug)) + '"' + (b.description ? ' title="' + esc(b.description) + '"' : "") + ">" + cover(b) + t + "</a>";
       return '<div class="bk-card bk-set' + c + '">' + t + '<ul class="bk-vols" tabindex="-1" aria-label="' + esc(w.title) + '">' + w.vols.map(function (v) { return '<li><a href="#b/' + esc(v[1].slug) + '">' + T(v[0]) + "</a></li>"; }).join("") + "</ul></div>";
     }
     body.innerHTML = books.length ? shelves().map(function (g) { return (g.head ? '<h2 class="bk-shelf-h">' + g.head + "</h2>" : "") + '<div class="bk-shelf">' + works(g.books).map(card).join("") + "</div>"; }).join("") : '<p class="sb-empty">The library is being prepared. Books will appear here.</p>';
@@ -712,18 +717,19 @@
     }).catch(function () { sectionPage(book, idx); });
   }
   var TRNAMES = { sb: "Srimad-Bhagavatam, other lectures", cc: "Sri Caitanya-caritamrta, other lectures" };
-  function trTopics(book, key) {
+  function trSubjects() { return trTopics(trBook(), null, true); }
+  function trTopics(book, key, part) {
     var name = !key ? null : TRNAMES[key] || (bookOf(key) || {}).title;
-    trHead(book, key ? name || " " : null); if (!key) { crumb.innerHTML = '<a href="#">Books</a>'; setTitle(book.title); } side(book, null);
+    if (!part) { trHead(book, key ? name || " " : null); if (!key) { crumb.innerHTML = '<a href="#">Books</a>'; setTitle(book.title); } side(book, null); }
     var at = location.hash;
-    trList().then(function (t) {
+    return trList().then(function (t) {
       if (location.hash !== at) return;
       var n = {}; t.list.forEach(function (r) { r[6].forEach(function (g) { n[g[0]] = (n[g[0]] || 0) + 1; }); if (r[5] >= 0) n["k" + r[5]] = (n["k" + r[5]] || 0) + 1; });
       function row(k, title) { return n[k] ? '<li><a href="#b/' + TR + "/t/" + k + '"><strong>' + T(title) + "</strong><small>" + many(n[k]) + "</small></a></li>" : ""; }
       if (!key) {
         var h = ""; books.forEach(function (b) { h += row(b.slug, b.title); if (b.slug === "srimad-bhagavatam-canto-12") h += row("sb", TRNAMES.sb); if (b.slug === "caitanya-caritamrta-antya") h += row("cc", TRNAMES.cc); });
-        body.innerHTML = trTabs(true) + '<h2 class="bk-shelf-h">Books</h2><ul class="bk-toc">' + h + '</ul><h2 class="bk-shelf-h">Topics</h2><ul class="bk-toc">' + t.kinds.map(function (k, i) { return row("k" + i, k); }).join("") + "</ul>";
-        window.scrollTo(0, 0); return;
+        var lists = '<h2 class="bk-shelf-h">Books</h2><ul class="bk-toc">' + h + '</ul><h2 class="bk-shelf-h">Topics</h2><ul class="bk-toc">' + t.kinds.map(function (k, i) { return row("k" + i, k); }).join("") + "</ul>";
+        if (part) return lists; body.innerHTML = trTabs(true) + lists; window.scrollTo(0, 0); return;
       }
       // one book: by chapter, in the order of the verses; one kind: by year
       var kind = /^k(\d+)$/.exec(key), groups = {}, order = [];
@@ -731,13 +737,13 @@
         var g = kind ? (r[5] === +kind[1] ? [key, (/\d{4}$/.exec(r[3]) || ["Undated"])[0], 0] : null) : r[6].filter(function (x) { return x[0] === key; })[0]; if (!g) return;
         if (!groups[g[1]]) { groups[g[1]] = []; order.push(g[1]); } groups[g[1]].push([g[2], r]);
       });
-      if (kind) setTitle(t.kinds[+kind[1]] || ""); else order.sort(function (a, b) { return (a < 0 ? 1e6 : a) - (b < 0 ? 1e6 : b); });
+      tlFrom = [at, kind ? t.kinds[+kind[1]] || "" : name || ""]; if (kind) setTitle(t.kinds[+kind[1]] || ""); else order.sort(function (a, b) { return (a < 0 ? 1e6 : a) - (b < 0 ? 1e6 : b); });
       body.innerHTML = order.length ? order.map(function (o) {
         var a = groups[o].map(function (x, i) { return [x[0], i, x[1]]; }).sort(function (x, y) { return x[0] - y[0] || x[1] - y[1]; }).map(function (x) { return x[2]; });
         return order.length === 1 ? recs(a) : '<details class="bk-trg"><summary><strong>' + T(kind ? o : o < 0 ? "Other lectures" : (t.chapters[key] || {})[o] || "") + "</strong><small>" + a.length + '</small></summary>' + recs(a) + "</details>";
       }).join("") : '<p class="sb-empty">Nothing here yet.</p>';
       window.scrollTo(0, 0);
-    }).catch(fail);
+    }).catch(part ? function () { return ""; } : fail);
   }
   // an open recording: a link to the verse it speaks on
   function addVerseLink(idx, k) {
@@ -748,7 +754,130 @@
       el.insertAdjacentHTML("afterend", '<p class="bk-trv">' + l.map(function (g) { return '<a href="#b/' + esc(g[0]) + "/" + g[1] + "/" + g[2] + '">Read the verse in ' + T(bookOf(g[0]).title) + " &rsaquo;</a>"; }).join("<br>") + "</p>");
     }).catch(function () {});
   }
-  function crumbFor(book) { crumb.innerHTML = '<a href="#">Books</a> &rsaquo; <a href="#b/' + esc(book.slug) + '">' + T(book.title) + "</a>"; }
+  // ---- "Transcripts and letters": one entry in the library for two books, "transcripts" and "letters" (owner, 30 Dec 2026). Every recording and every letter is listed and opened by itself.
+  // The lists (by date, place and subject) are in topics.json of both books: tools/link_lectures.py, letter_lists.py and place_names.py. Address: #tl/<a all, t transcripts, l letters>/<date, place, subject or find>/<which one>
+  var LT = "letters", TLNAME = "Transcripts and letters", tlAll = null, tlFrom = null;   // tlFrom: the list a text was opened from
+  var MON = "January February March April May June July August September October November December".split(" ");
+  function ltBook() { var b = bookOf(LT); return b && (b.extra || []).indexOf("topics.json") >= 0 ? b : null; }
+  function tlOn() { return !!(trBook() && ltBook()); }
+  function isTl(slug) { return tlOn() && (slug === TR || slug === LT); }
+  function atTl() { return /^#tl(\/|$)/.test(location.hash) && tlOn(); }
+  function key(s) { return fold(s).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function words(s) { return " " + fold(s).replace(/krishna|krisna/g, "krsna").replace(/[^a-z0-9]+/g, " ") + " "; }
+  function tlLoad() {
+    if (!tlAll) {
+      tlAll = Promise.all([trList(), load(LT + "/topics.json", ltBook().xv)]).then(function (r) {
+        var out = { list: [], subjects: r[1].subjects, kinds: r[0].kinds };
+        r.forEach(function (d, n) {
+          var pl = (d.places || []).map(function (p) { return { c: p[0], t: p[1], k: key(p[0]), tk: p[1] ? key(p[1]) : "", name: [p[1], p[0]].filter(Boolean).join(", "), w: words(p.join(" ")) }; });
+          d.list.forEach(function (x) {
+            var m = /^(?:(\d+) )?(?:([A-Z][a-z]+) )?(\d{4})$/.exec(x[3] || ""), p = pl[x[n ? 4 : 7]] || null;
+            out.list.push({ b: n ? LT : TR, s: x[0], i: x[1], t: x[2], d: x[3], y: m ? +m[3] : 0, m: m ? MON.indexOf(m[2]) + 1 : 0, n: m ? m[3] * 10000 + (MON.indexOf(m[2]) + 1) * 100 + +(m[1] || 0) : 1e9, p: p, g: n ? x[5] : null });
+          });
+        });
+        out.list.forEach(function (x, i) { x.o = i; });
+        out.list.sort(function (a, b) { return a.n - b.n || a.o - b.o; });
+        return out;
+      });
+      tlAll.catch(function () { tlAll = null; });
+    }
+    return tlAll;
+  }
+  function tlRow(x) { return '<li><a href="#b/' + x.b + "/" + x.s + "/" + x.i + '"><strong>' + T(x.t) + "</strong><small>" + T([x.d, x.p && x.p.name].filter(Boolean).join(" \u00b7 ")) + "</small></a></li>"; }
+  function tlRows(a) { return '<ul class="bk-toc">' + a.map(tlRow).join("") + "</ul>"; }
+  function tlCount(a) {
+    var l = a.filter(function (x) { return x.b === LT; }).length, t = a.length - l;
+    return [t ? t + (t === 1 ? " transcript" : " transcripts") : "", l ? l + (l === 1 ? " letter" : " letters") : ""].filter(Boolean).join(", ");
+  }
+  function tlLink(h, name, a) { return '<li><a href="#tl/' + h + '"><strong>' + T(name) + "</strong><small>" + tlCount(a) + "</small></a></li>"; }
+  function tlGroup(a, by) { var g = {}, order = []; a.forEach(function (x) { [].concat(by(x)).forEach(function (k) { if (!g[k]) { g[k] = []; order.push(k); } g[k].push(x); }); }); return { g: g, order: order }; }
+  // a long list is folded by year; the rows of a year are made when it is opened
+  function tlShow(box, a) {
+    var y = tlGroup(a, function (x) { return x.y; }); if (!a.length) { box.innerHTML = '<p class="sb-empty">Nothing found.</p>'; return; }
+    if (a.length <= 40 || y.order.length === 1) { box.innerHTML = tlRows(a); return; }
+    box.innerHTML = y.order.map(function (k) { return '<details class="bk-trg" data-y="' + k + '"><summary><strong>' + (+k || "Date not given") + "</strong><small>" + tlCount(y.g[k]) + "</small></summary></details>"; }).join("");
+    [].forEach.call(box.querySelectorAll("details"), function (d) { d.addEventListener("toggle", function () { if (d.open && !d.querySelector("ul")) d.insertAdjacentHTML("beforeend", tlRows(y.g[d.getAttribute("data-y")])); }); });
+  }
+  function tlTabs(f, view, which) {
+    function a(h, name, on) { return '<a href="#tl/' + h + '"' + (on ? ' class="on" aria-current="page"' : "") + ">" + name + "</a>"; }
+    return '<div class="bk-tabs bk-trtabs">' + (view ? a(f + "/date", "By date", view === "date") + a(f + "/place", "By place", view === "place") + a(f + "/subject", "By subject", view === "subject") : "") + "</div>" +
+      '<div class="bk-tlf" role="group" aria-label="Show">' + [["a", "All"], ["t", "Transcripts"], ["l", "Letters"]].map(function (x) { return a(x[0] + "/" + which, x[1], f === x[0]); }).join("") + "</div>";
+  }
+  function tlPage(f, view, which) {
+    if (RD) RD.off(); setNav(null); cur = null; bar.hidden = true; lead.textContent = "";
+    var at = location.hash, q = view === "find" ? which : ""; if (sbox.value !== q) sbox.value = q;
+    crumb.innerHTML = '<a href="#">Books</a>' + (which ? ' &rsaquo; <a href="#tl/' + f + "/" + (view === "find" ? "date" : view) + '">' + TLNAME + "</a>" : ""); setTitle(which ? " " : TLNAME); side(trBook(), null);
+    body.innerHTML = '<p class="sb-empty">Loading...</p>';
+    tlLoad().then(function (d) {
+      if (location.hash !== at) return;
+      if (view === "find") { tlFind(d, f, which); return; }
+      var a = d.list.filter(function (x) { return f === "a" || x.b === (f === "l" ? LT : TR); });
+      if (which) return tlOne(d, a, f, view, which);
+      var h = "", g;
+      if (view === "date") {
+        h = [f === "l" ? null : TR, f === "t" ? null : LT].map(function (slug) {   // where the reader stopped, and a plan
+          var p = slug && /^(\d+)\/(\d+)$/.exec(pos[slug] || ""), x = p && d.list.filter(function (y) { return y.b === slug && y.s === +p[1] && y.i === +p[2]; })[0], b = bookOf(slug);
+          return (x ? '<p><a class="bk-resume" href="#b/' + slug + "/" + x.s + "/" + x.i + '">Continue where you stopped: ' + T(x.t) + " &rsaquo;</a></p>" : "") + (slug && f !== "a" && PLANS && b.len ? '<p><a class="bk-resume bk-mkplan" href="#plans/new/' + slug + '">Make a reading plan</a></p>' : "");
+        }).join("");
+        g = tlGroup(a, function (x) { return x.y; });
+        h += g.order.map(function (y) {
+          var m = tlGroup(g.g[y], function (x) { return x.m; });
+          return +y ? '<details class="bk-trg"><summary><strong>' + y + "</strong><small>" + tlCount(g.g[y]) + '</small></summary><ul class="bk-toc">' + m.order.map(function (k) { return tlLink(f + "/date/" + y + "-" + k, (MON[k - 1] ? MON[k - 1] + " " : "") + y + (MON[k - 1] ? "" : ", month not given"), m.g[k]); }).join("") + "</ul></details>"
+            : '<ul class="bk-toc">' + tlLink(f + "/date/0-0", "Date not given", g.g[y]) + "</ul>";
+        }).join("");
+      } else if (view === "place") {
+        g = tlGroup(a, function (x) { return x.p ? x.p.c : ""; });
+        h = g.order.filter(Boolean).sort().map(function (c) {
+          var t = tlGroup(g.g[c], function (x) { return x.p.t; }), k = key(c);
+          if (t.order.length === 1 && !t.order[0]) return '<ul class="bk-toc bk-tl1">' + tlLink(f + "/place/" + k, c, g.g[c]) + "</ul>";
+          return '<details class="bk-trg"><summary><strong>' + T(c) + "</strong><small>" + tlCount(g.g[c]) + '</small></summary><ul class="bk-toc">' + (t.order.length > 1 ? tlLink(f + "/place/" + k, "All of " + c, g.g[c]) : "") +
+            t.order.sort(function (x, y) { return !x - !y || (x < y ? -1 : 1); }).map(function (x) { return tlLink(f + "/place/" + k + "~" + key(x), x || "Town not given", t.g[x]); }).join("") + "</ul></details>";
+        }).join("") + (g.g[""] ? '<ul class="bk-toc bk-tl1">' + tlLink(f + "/place/none", "Place not given", g.g[""]) + "</ul>" : "");
+      } else {
+        if (f !== "t") {
+          g = tlGroup(a.filter(function (x) { return x.b === LT; }), function (x) { return x.g.length ? x.g : [-1]; });
+          h += '<h2 class="bk-shelf-h">Letters</h2><ul class="bk-toc">' + d.subjects.map(function (n, i) { return [n, i]; }).sort(function (x, y) { return x[0] < y[0] ? -1 : 1; }).concat([["Other letters", -1]]).map(function (x) { return g.g[x[1]] ? tlLink("l/subject/" + (x[1] < 0 ? "other" : key(x[0])), x[0], g.g[x[1]]) : ""; }).join("") + "</ul>";
+        }
+        if (f !== "l") return trSubjects().then(function (t) { if (location.hash === at) { body.innerHTML = tlTabs(f, view, view) + (f === "a" ? t + h : t); tlFrom = [at, "By subject"]; window.scrollTo(0, 0); } });
+      }
+      body.innerHTML = tlTabs(f, view, view) + h; tlFrom = [at, TLNAME]; window.scrollTo(0, 0);
+    }).catch(fail);
+  }
+  // one month, one place or one subject
+  function tlOne(d, a, f, view, which) {
+    var name = "", list = [], all = d.list, m;
+    if (view === "date" && (m = /^(\d+)-(\d+)$/.exec(which))) {
+      name = +m[1] ? (MON[m[2] - 1] ? MON[m[2] - 1] + " " : "") + m[1] : "Date not given"; list = a.filter(function (x) { return x.y === +m[1] && x.m === +m[2]; });
+      var ms = tlGroup(a, function (x) { return x.y + "-" + x.m; }).order, at = ms.indexOf(which);
+      function to(i) { return ms[i] ? function () { location.hash = "tl/" + f + "/date/" + ms[i]; } : null; }
+      if (at >= 0) setNav({ next: to(at + 1), prev: to(at - 1), nextLabel: "Next month", prevLabel: "Previous month" });
+    } else if (view === "place") {
+      m = which.split("~"); function here(x) { return which === "none" ? !x.p : x.p && x.p.k === m[0] && (m.length < 2 || x.p.tk === m[1]); }
+      list = a.filter(here); var one = all.filter(here)[0]; name = !one ? "" : which === "none" ? "Place not given" : m.length < 2 ? one.p.c : one.p.t ? one.p.name : one.p.c + ", town not given";
+    } else if (view === "subject") {
+      var n = d.subjects.map(key).indexOf(which); name = n < 0 ? "Other letters" : d.subjects[n];
+      list = all.filter(function (x) { return x.g && (n < 0 ? !x.g.length : x.g.indexOf(n) >= 0); });
+    }
+    setTitle(name || TLNAME); body.innerHTML = (view === "subject" ? "" : tlTabs(f, "", view + "/" + which)) + '<div id="bk-tll"></div>'; tlShow($("bk-tll"), list);
+    tlFrom = [location.hash, name]; window.scrollTo(0, 0);
+  }
+  // search: names, countries, towns, months and years at once. The texts themselves are not searched: they are too large to download for that
+  function tlMatch(d, q) { var w = words(q).trim().split(" ").filter(Boolean); return !w.length ? [] : d.list.filter(function (x) { if (!x.w) x.w = words(x.t + " " + (x.d || "")) + (x.p ? x.p.w : ""); return w.every(function (z) { return x.w.indexOf(" " + z) >= 0; }); }); }
+  function tlFind(d, f, q) {
+    var hit = tlMatch(d, q), a = hit.filter(function (x) { return f === "a" || x.b === (f === "l" ? LT : TR); });
+    setTitle("Search"); body.innerHTML = tlTabs(f, "", "find/" + encodeURIComponent(q)) + '<p class="sb-lead" role="status">' + (tlCount(a) || "Nothing found") + '</p><div id="bk-tll"></div>';
+    if (a.length) tlShow($("bk-tll"), a);
+    tlFrom = [location.hash, "Search"];
+  }
+  function tlSide() {   // the side menu of these pages
+    var here = location.hash;
+    tlLoad().then(function (d) {
+      if (location.hash !== here) return;
+      var g = tlGroup(d.list.filter(function (x) { return x.p; }), function (x) { return x.p.c; });
+      SIDE.set({ key: "tl", label: "Places and books", on: 0, here: [here], tabs: [{ n: "Lists", h: '<ul><li><a href="#tl/a/date">By date</a></li><li><a href="#tl/a/place">By place</a></li><li><a href="#tl/a/subject">By subject</a></li></ul><h3>Places</h3><ul>' + g.order.sort().map(function (c) { return '<li><a href="#tl/a/place/' + key(c) + '">' + T(c) + "</a></li>"; }).join("") + "</ul>" }, sideBooks()] });
+    }).catch(function () {});
+  }
+  function crumbFor(book) { if (isTl(book.slug)) { crumb.innerHTML = '<a href="#">Books</a> &rsaquo; <a href="#tl">' + TLNAME + "</a>"; return; } crumb.innerHTML = '<a href="#">Books</a> &rsaquo; <a href="#b/' + esc(book.slug) + '">' + T(book.title) + "</a>"; }
   function setHash(h) { try { history.replaceState(null, "", "#" + h); } catch (e) {} }
   // the chapter, continuously
   function sectionPage(book, idx, jump) {
@@ -783,14 +912,14 @@
         var rows = r[0], imgs = r[1], n = rows.length;
         rows.forEach(function (it, i) { it.id = idx + "-" + i; });
         if (k < 0 || k > n - 1) k = k < 0 ? n - 1 : 0;
-        cur = { book: book, idx: idx, rows: rows, secName: s.name, step: true, k: k };
-        var it = rows[k];
+        var it = rows[k], when = isTl(book.slug) ? [/Dated: ?(.*?)(?= (?:Location|Audio file):|$)/, /Location: ?(.*?)(?= Audio file:|$)/].map(function (x) { return (x.exec(it.ref || "") || [])[1] || ""; }).filter(Boolean).join(" \u00b7 ") : "";
+        cur = { book: book, idx: idx, rows: rows, secName: when || s.name, step: true, k: k };
         function toT(t) { return t ? function () { location.hash = t; } : null; }
         var nx = k < n - 1 ? "b/" + book.slug + "/" + idx + "/" + (k + 1) : (idx < secs.length - 1 ? "b/" + book.slug + "/" + (idx + 1) + "/0" : null);
         var pv = k > 0 ? "b/" + book.slug + "/" + idx + "/" + (k - 1) : (idx > 0 ? "b/" + book.slug + "/" + (idx - 1) + "/-1" : null);
-        crumbFor(book); side(book, idx); setTitle(s.name); lead.textContent = ""; bar.hidden = true;
+        crumbFor(book); side(book, idx); setTitle(when || s.name); lead.textContent = ""; bar.hidden = true;
         var navbar = '<nav class="bk-pn bk-step"><button type="button" class="bk-sb" data-d="prev"' + (pv ? "" : " disabled") + '>&lsaquo; Previous</button><span class="bk-cnt">' + (k + 1) + " / " + n + '</span><button type="button" class="bk-sb" data-d="next"' + (nx ? "" : " disabled") + ">Next &rsaquo;</button></nav>";
-        var back = trBook() === book ? '<a class="bk-back" href="#b/' + TR + "/" + idx + '">&lsaquo; ' + T(s.name) + "</a>" : '<a class="bk-back" href="#h/' + esc(book.slug) + "/" + idx + "-" + k + '">&lsaquo; Back to chapter</a>';
+        var back = isTl(book.slug) ? '<a class="bk-back" href="' + esc(tlFrom ? tlFrom[0] : "#tl") + '">&lsaquo; ' + T(tlFrom ? tlFrom[1] : TLNAME) + "</a>" : trBook() === book ? '<a class="bk-back" href="#b/' + TR + "/" + idx + '">&lsaquo; ' + T(s.name) + "</a>" : '<a class="bk-back" href="#h/' + esc(book.slug) + "/" + idx + "-" + k + '">&lsaquo; Back to chapter</a>';
         body.className = "bk-body bk-stepmode" + (pref.tronly ? " bk-only" : "");
         body.innerHTML = back + navbar + itemHtml(it, book, imgs, k) + navbar;
         applyView(); applyHl(); reading(); if (book.slug === TR) addVerseLink(idx, k); else addLectures(book, idx);
@@ -813,8 +942,10 @@
   }
   function search(q, everywhere) {
     var my = ++sTok;
-    q = q.trim(); if (q.length < 3) { route(); return; }
-    var one = everywhere ? null : openBook(), where = one ? [one] : books, fq = fold(q), hits = 0, failed = 0, n = 0;
+    q = q.trim(); if (q.length < 3) { if (/^#tl\/\w\/find/.test(location.hash)) location.replace("#tl"); else route(); return; }
+    var ob = !everywhere && openBook();
+    if (!everywhere && atTl() || ob && isTl(ob.slug)) { var th = "#tl/" + (ob ? (ob.slug === LT ? "l" : "t") : (/^#tl\/([atl])/.exec(location.hash) || [])[1] || "a") + "/find/" + encodeURIComponent(q); if (/^#tl\/\w\/find\//.test(location.hash)) location.replace(th); else location.hash = th; return; }
+    var one = everywhere ? null : openBook(), where = one ? [one] : books.filter(function (b) { return !isTl(b.slug); }), fq = fold(q), hits = 0, failed = 0, n = 0;
     setNav(null); cur = null; bar.hidden = true; body.className = "bk-body"; if (RD) RD.title("Search", one ? one.title : "The whole library");
     body.innerHTML = '<p class="sb-lead" id="bk-sstat" role="status"></p><p id="bk-sact"></p><div id="bk-shits"></div>';
     var stat = $("bk-sstat"), act = $("bk-sact"), box = $("bk-shits");
@@ -839,6 +970,9 @@
     }
     if (!one) { act.innerHTML = '<button type="button" class="bk-sb" id="bk-sstop">Stop</button>'; $("bk-sstop").addEventListener("click", function () { done(true); }); }
     next();
+    if (tlOn() && !one) tlLoad().then(function (d) {   // a name, a town or a country among the transcripts and letters
+      var a = my <= sTok && $("bk-sstat") === stat ? tlMatch(d, q) : []; if (a.length) act.insertAdjacentHTML("beforebegin", '<ul class="bk-toc bk-tl1">' + tlLink("a/find/" + encodeURIComponent(q), TLNAME, a) + "</ul>");
+    }).catch(function () {});
   }
   sbox.addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { search(sbox.value); }, 500); });
   // ---- reading plans (plans.js): the list and the form are made there; the portion of the day is shown here, with everything a chapter offers
@@ -896,7 +1030,7 @@
   function tabs(w) { $("bk-tab-plans").classList.toggle("on", w === "plans");  $("bk-tab-lib").classList.toggle("on", w === "lib"); $("bk-tab-notes").classList.toggle("on", w === "notes"); }
   function route() {
     var h = location.hash.replace(/^#/, ""), m, b; closeMenu(); sTok++; clearTimeout(st);
-    sbox.placeholder = openBook() ? "Search this book" : "Search this library (translation, heading, text number)";
+    sbox.placeholder = atTl() ? "Name, country, city or year" : openBook() ? "Search this book" : "Search this library (translation, heading, text number)";
     body.className = "bk-body"; applyView(); if (!/^(b|h)\//.test(h)) nOver = null;
     sbox.style.display = h === "notes" || /^plan/.test(h) && !(RD && RD.phone.matches && /^plan\//.test(h)) ? "none" : "";
     if (RD && !/^([bh]\/[^/]+\/(?!t(\/|$))|plan\/)/.test(h)) RD.off();
@@ -908,6 +1042,14 @@
       return plansPage((/^plans\/(.+)$/.exec(h) || [])[1]);
     }
     tabs("lib");
+    if (tlOn()) {
+      if ((m = /^tl(?:\/([atl])(?:\/(date|place|subject|find)(?:\/(.+))?)?)?$/.exec(h))) { b = m[3] || ""; try { b = decodeURIComponent(b); } catch (e) {} return tlPage(m[1] || "a", m[2] === "find" && !b ? "date" : m[2] || "date", b); }
+      if ((m = /^b\/(transcripts|letters)(?:\/(\d+|t))?$/.exec(h))) {   // older addresses
+        var f = m[1] === LT ? "l" : "t"; if (!m[2] || m[2] === "t") { location.replace("#tl/" + f + (m[2] ? "/subject" : "")); return; }
+        meta(bookOf(m[1])).then(function (x) { var n = /^(\d{4}) (\w+)$/.exec((x.sections[+m[2]] || {}).name || ""); location.replace("#tl/" + f + "/date/" + (n ? n[1] + "-" + (MON.indexOf(n[2]) + 1) : "0-0")); }).catch(fail); return;
+      }
+      if ((m = /^h\/letters\/(\d+)-(\d+)$/.exec(h))) return stepPage(ltBook(), +m[1], +m[2]);
+    } else if (/^tl/.test(h)) { location.replace("#"); return; }
     if (trBook()) {   // the recordings: lists by date and by topic; a recording always opens alone (a whole month at once would be very long)
       if ((m = /^b\/transcripts\/t(?:\/([\w-]+))?$/.exec(h))) return trTopics(trBook(), m[1]);
       if ((m = /^b\/transcripts\/(\d+)$/.exec(h))) return trMonth(trBook(), +m[1]);

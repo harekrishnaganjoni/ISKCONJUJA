@@ -166,6 +166,10 @@ html.embed .pm, html.embed main { padding-top: 12px !important; min-height: 0 !i
 html.in-portal .ph-foot { background: var(--band-bg); color: var(--muted); border-top: 1px solid var(--line); }
 .ph-install-foot { font-weight: 700; color: var(--navy); text-decoration: none; }
 html.in-portal body.dark-mode .ph-install-foot { color: var(--gold-2); }
+html.in-portal .ph-foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; padding: 8px 12px; }
+html.in-portal .ph-foot > a:not([hidden]) { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0; border-radius: 12px; }
+html.in-portal .ph-foot > a:hover { background: var(--gold-soft); }
+.pf-tk { fill: #000; } body.dark-mode .pf-tk { fill: #fff; }
 
 /* ---------- admin portal ---------- */
 html.in-portal body[data-pat] .ph.ph-admin, html.in-portal .ph.ph-admin { background: linear-gradient(180deg, #05070d, #0b1a38); border-bottom: 3px solid var(--gold); }
@@ -1172,3 +1176,9 @@ html.in-portal .wp-do #wp-save{min-height:44px;margin:0;background:#e6b53a;color
 .fb-item .fb-msg { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; } pre.fb-msg { font-size: 13px; max-height: 160px; overflow: auto; }
 .fb-pic img { display: block; max-width: min(100%, 420px); border-radius: 10px; margin: 8px 0; }
 .fb-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .fb-act .button { min-height: 44px; margin: 0; }
+/* Transcripts and letters (books.js, #tl) */
+html.in-portal .bk-tlf { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+html.in-portal body .bk-tlf a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; box-sizing: border-box; border: 1px solid var(--edge, rgba(0,0,0,.2)); border-radius: 999px; font: 500 14px/1.2 Poppins, sans-serif; color: inherit; text-decoration: none; }
+html.in-portal body .bk-tlf a.on { background: var(--gold-soft); border-color: var(--gold); font-weight: 600; }
+.bk-trtabs:empty { display: none; }
+html.in-portal .bk-tl1 { margin: 0 0 8px; }

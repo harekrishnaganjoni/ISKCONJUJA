@@ -64,11 +64,9 @@
     if (phone && onPortal && navigator.getInstalledRelatedApps) navigator.getInstalledRelatedApps().then(function (l) { if (l.length) hide(); }).catch(function () {});      // app-update.js then shows "Open the Android app"
     var df = document.querySelector(".drawer-footer");
     if (df && !df.querySelector("[data-install-app]")) df.appendChild(make("button secondary install-btn"));
-    // Portal: in the profile menu and in the footer (no longer in the menu bar).
+    // Portal: in the profile menu.
     var me = document.getElementById("ph-me-install");
     if (onPortal && me && !me.querySelector("[data-install-app]")) me.appendChild(make("ph-install"));
-    var pf = document.querySelector(".ph-foot");
-    if (onPortal && pf && !pf.querySelector("[data-install-app]")) { var row = document.createElement("p"); row.className = "pf-row"; row.appendChild(make("ph-install ph-install-foot")); pf.appendChild(row); }
     if (onPortal && /[?&]install=1/.test(location.search)) { setTimeout(function () { if (isIOS || (phone && window.ISKCON_CURRENT_ROLE)) steps(); else if (window.ISKCON_CURRENT_ROLE) location.replace(CHOOSE); }, 600); }
   }
   if (document.readyState === "complete") setTimeout(mount, 0); else window.addEventListener("load", function () { setTimeout(mount, 50); });

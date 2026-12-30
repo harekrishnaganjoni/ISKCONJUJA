@@ -27,7 +27,7 @@
       apply();
     })();
     // The menu has one entry for each section; a section with several parts shows them as a row of buttons above the page.
-    var SECTIONS = { overview: ["overview"], people: ["people", "testimonials", "responses"], events: ["events", "registrations"], books: ["books"], songs: ["songbook", "program"], courses: ["courses"], quotes: ["quotes", "articles"], print: ["flyer", "pamphlet", "card"], feedback: ["feedback"] };
+    var SECTIONS = { overview: ["overview"], people: ["people", "testimonials", "responses"], events: ["events", "registrations"], books: ["books"], songs: ["songbook", "program"], courses: ["courses"], quotes: ["quotes", "articles"], print: ["flyer", "pamphlet", "card"], feedback: ["feedback"], archive: ["archive"] };
     var OLD = { community: "people", content: "events", shop: "print" };   // names from before 28 Dec 2026, still in saved links
     function sectionOf(tab) { for (var k in SECTIONS) if (SECTIONS[k].indexOf(tab) >= 0) return k; return "overview"; }
     function paintSection(sec) {

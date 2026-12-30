@@ -17,6 +17,8 @@
   X-Robots-Tag: noindex
 
 # versions: start (written by tools/stamp_versions.py)
+/admin-archive.js
+  Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /admin-books.js
   Cache-Control: public, max-age=600, stale-while-revalidate=604800
 /admin-feedback.js

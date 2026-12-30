@@ -24,7 +24,7 @@
   function start() {
     if (started) return; started = true;
     Promise.all([fetch(BASE + "index.json").then(function (r) { return r.json(); }), sb.from("library_books").select("*")]).then(function (r) {
-      index = r[0].books; if (r[1].error) $("lib-say2").textContent = why(r[1].error); rows = r[1].data || []; list();
+      index = r[0].books; if (r[1].error) $("lib-say2").textContent = why(r[1].error); rows = (r[1].data || []).filter(function (x) { return !(x.book && x.book.file); }); list();
     }).catch(function (e) { started = false; $("lib-list").innerHTML = '<p class="adm-help">' + T(why(e)) + "</p>"; });
   }
   function books() { return index.concat(rows.filter(function (r) { return r.book; }).map(function (r) { var b = {}; for (var k in r.book) b[k] = r.book[k]; b.mine = r; return b; })); }

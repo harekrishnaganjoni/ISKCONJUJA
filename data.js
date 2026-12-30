@@ -572,7 +572,8 @@
     var KEY = "library_extra", old = null; try { old = localStorage.getItem(KEY); } catch (e) {}
     function mix(rows) {
       var out = list.map(function (b) { var c = {}; for (var k in b) c[k] = b[k]; return c; }), at = {}; out.forEach(function (b) { at[b.slug] = b; });
-      rows.forEach(function (r) { if (r.book && !at[r.slug]) { at[r.slug] = r.book; out.push(r.book); } if (r.cover && at[r.slug]) at[r.slug].cover = r.cover; });
+      window.ISKCON_DATA.libraryFiles = rows.filter(function (r) { return r.book && r.book.file; }).map(function (r) { return r.book; });      // files shown from Admin > Archive: only books.js lists them
+      rows.forEach(function (r) { if (r.book && r.book.file) return; if (r.book && !at[r.slug]) { at[r.slug] = r.book; out.push(r.book); } if (r.cover && at[r.slug]) at[r.slug].cover = r.cover; });
       var order = []; out.forEach(function (b) { var c = b.category || ""; if (order.indexOf(c) < 0) order.push(c); });
       var LIB = ["Canonical books", "Other translations and compilations of Srila Prabhupada", "Books by other acharyas", "Books by ISKCON devotees"];
       function rank(c) { var i = LIB.indexOf(c); return i < 0 ? LIB.length + order.indexOf(c) : i; }

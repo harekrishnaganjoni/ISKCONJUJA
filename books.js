@@ -619,7 +619,9 @@
   // ---- side menu (side-menu.js): the chapters of the open book, and the other books
   var SIDE = window.ISKCON_SIDE;
   function shelves() {   // the sections of the library, in the order of index.json (tools/book_sizes.py)
-    var cats = [], by = {}; books.forEach(function (b) { var c = b.category || ""; if (!by[c]) { by[c] = []; cats.push(c); } by[c].push(b); });
+    function last(b) { return b.slug === TR || b.slug === LT; }      // files from Admin > Archive stand after the books, but the transcripts and letters stay last
+    var all = books.filter(function (b) { return !last(b); }).concat((D && D.libraryFiles) || [], books.filter(last));
+    var cats = [], by = {}; all.forEach(function (b) { var c = b.category || ""; if (!by[c]) { by[c] = []; cats.push(c); } by[c].push(b); });
     cats.sort(function (a, b) { return (a === "") ? -1 : (b === "") ? 1 : 0; });
     return cats.map(function (c) { return { name: c, books: by[c], head: cats.length > 1 ? (c ? T(c) : "Books by Srila Prabhupada") : "" }; });
   }
@@ -629,6 +631,7 @@
     var out = [], by = {};
     list.forEach(function (b) { var m = VOL.exec(b.title), t = m && m[1]; if (t && by[t]) { by[t].vols.push([m[2], b]); return; } var w = { title: b.title, book: b, vols: m ? [[m[2], b]] : [] }; if (t) by[t] = w; w.name = t; out.push(w); });
     out.forEach(function (w) { if (w.vols.length > 1) w.title = w.name; else w.vols = []; });
+    out.forEach(function (w) { if (w.book.file) w.href = esc(w.book.file) + '" target="_blank" rel="noopener'; });
     if (tlOn()) out = out.filter(function (w) { if (w.book.slug === TR) { w.title = TLNAME; w.href = "#tl"; } return w.book.slug !== LT; });
     return out;
   }

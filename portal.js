@@ -47,6 +47,18 @@
         var h = { apikey: window.SUPABASE_ANON_KEY, "Content-Type": "application/json" }; if (token) h.Authorization = "Bearer " + token;
         return send0(window.SUPABASE_URL + "/rest/v1/rpc/send_feedback", { method: "POST", headers: h, body: JSON.stringify({ p: o }) });
       }).then(function (r) { if (!r.ok) throw new Error("feedback " + r.status); return r.json(); });
+    },
+    mine: function () {      // the member's own messages with the answers of the admins (SQL 70); null when not signed in
+      var D = window.ISKCON_DATA; if (!D || !D.client) return Promise.resolve(null);
+      return D.client.auth.getSession().then(function (r) { return r.data.session ? D.client.rpc("my_feedback") : null; }).then(function (r) { if (r && r.error) throw r.error; return r && (r.data || []); });
+    },
+    mark: function (list) {      // a gold dot when there is an answer this device has not shown yet
+      var seen = "", last = ""; try { seen = localStorage.getItem("fb_seen") || ""; } catch (e) {}
+      (list || []).forEach(function (x) { if (x.replied_at && x.replied_at > last) last = x.replied_at; });
+      var n = last > seen, b = document.getElementById("ph-me-btn"), a = document.getElementById("ph-me-feedback"); F.last = last;
+      if (b) { b.classList.toggle("has-new", n); b.setAttribute("aria-label", n ? "My account, new answer to your feedback" : "My account"); }
+      if (a) { a.classList.toggle("has-new", n); a.innerHTML = "&#128172; Feedback" + (n ? ' <span class="fb-dot">New answer</span>' : ""); }
+      return n;
     }
   }, send0 = window.fetch && window.fetch.bind(window), sent = 0;
   function fault(text) {
@@ -101,7 +113,7 @@
   var isAdminPage = page === "admin.html" || page === "course-editor.html";
   // The separate Android app "Krishna Wallpapers" (owner, 30 Dec 2026): on an Android phone "Wallpapers" in the menu downloads it; computers and iPhones get the page with the pictures.
   // The file is in the media repository, wallpapers/. A new version: put the new file and app.json there (tools/publish.py of the app) and change the number here.
-  var WALL = "https://media.iskconjuja.co.ke/wallpapers/krishna-wallpapers-1.6.apk";
+  var WALL = "https://media.iskconjuja.co.ke/wallpapers/krishna-wallpapers-1.7.apk";
   var wallPhone = /Android/.test(navigator.userAgent) && !window.ISKCON_TV_SET && !/Android [1-6]\b/.test(navigator.userAgent);
   document.addEventListener("click", function (e) {      // the download starts by the link itself; this shows what to do with the file
     var a = e.target.closest && e.target.closest("[data-wall-app]"); if (!a) return;
@@ -199,6 +211,15 @@
     e.preventDefault();
     if (F.open) return F.open();
     var x = document.createElement("script"); x.src = "feedback.js"; x.onload = function () { F.open(); }; document.body.appendChild(x);
+  });
+
+  // Is there an answer to the member's feedback? Asked at most every three hours; a found one is remembered until the box is opened.
+  if (!alone && !isAdminPage && window.top === window.self) window.addEventListener("load", function () {
+    var t = 0, l = ""; try { t = +localStorage.getItem("fb_look") || 0; l = localStorage.getItem("fb_last") || ""; } catch (e) {}
+    if (Math.abs(Date.now() - t) < 3 * 3600000) { if (l) F.mark([{ replied_at: l }]); return; }
+    setTimeout(function () {
+      F.mine().then(function (x) { if (!x) return; F.mark(x); try { localStorage.setItem("fb_look", Date.now()); localStorage.setItem("fb_last", F.last); } catch (e) {} }).catch(function () {});
+    }, 2500);
   });
 
   // The optional first-use tour (tour.js) is loaded only when needed: offered once on the dashboard, carried on from page to page, or opened from the profile menu.

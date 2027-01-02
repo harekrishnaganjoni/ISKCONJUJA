@@ -7,7 +7,7 @@ import "./shim.js";
 import "../plain.js";
 import "../gcal.js";
 import "../evdate.js";
-import { sendPush } from "./push.js";
+import { sendPush, vapidHeader, b64uToBytes } from "./push.js";
 import { social, socialState, media } from "./social.js";
 
 const HOUR = 3600000;
@@ -250,24 +250,47 @@ async function run(env, now) {
   // keep within this run's allowance of outgoing calls
   let budget = MAX_DEVICE_SENDS; const batch = [];
   for (const r of todo) { if (budget < r.devices.length) break; budget -= r.devices.length; batch.push(r); }
-  let sent = 0, gone = [];
+  let sent = 0, gone = [], lost = [], codes = [];
   if (batch.length) {
     // claim first (a reminder already claimed is never sent twice), then send only what was newly claimed
     const claim = await d.post("reminder_log?on_conflict=user_id,reminder_key", batch.map((r) => ({ user_id: r.user_id, reminder_key: r.reminder_key })), "resolution=ignore-duplicates,return=representation");
     const got = claim.ok ? new Set((await claim.json()).map((x) => x.user_id + "|" + x.reminder_key)) : new Set();
-    const vapid = { publicKey: pub, privateD: env.VAPID_PRIVATE, subject: "mailto:" + (env.VAPID_CONTACT || "info@iskconjuja.co.ke") };
+    const vapid = vapidOf(env, pub);
     for (const r of batch) {
       if (!got.has(r.user_id + "|" + r.reminder_key)) continue;
+      let ok = 0, later = 0;
       for (const dv of r.devices) {
-        let st = 0; try { st = await sendPush(dv, r.payload, vapid); } catch (e) { st = 0; }
-        if (st >= 200 && st < 300) sent++; else if (st === 404 || st === 410 || st === 400 || st === 403) gone.push(dv.id);
+        let st = 0; try { st = await sendPush(dv, r.payload, vapid); } catch (e) { st = String(e.message || e).slice(0, 60); }
+        if (st >= 200 && st < 300) { sent++; ok++; } else { codes.push(st); if (st === 404 || st === 410 || st === 400 || st === 403) gone.push(dv.id); else later++; }
       }
+      if (!ok && later) lost.push(r);      // not accepted by the push service: free it again, so that the next run tries once more while it is still its time
     }
+    if (lost.length) await d.del("reminder_log?or=(" + lost.map((r) => "and(user_id.eq." + r.user_id + ",reminder_key.eq." + encodeURIComponent('"' + r.reminder_key + '"') + ")").join(",") + ")");
+    await d.post("site_settings?on_conflict=key", [{ key: "reminder_last_send", value: new Date(now).toISOString() + " | accepted " + sent + (codes.length ? ", refused " + codes.length + " (" + [...new Set(codes)].join(", ") + ")" : "") }], "resolution=merge-duplicates");
     if (gone.length) await d.del("reminder_devices?id=in.(" + [...new Set(gone)].join(",") + ")");
   }
   if (nairobiIso(now) && new Date(now + 3 * HOUR).getUTCHours() === 3 && new Date(now).getUTCMinutes() < 15) await d.post("rpc/reminder_log_clean", {});
   await heartbeat(d, now, "ok, sent " + sent + (todo.length > batch.length ? ", " + (todo.length - batch.length) + " waiting for the next run" : ""));
   return { sent, due: due.length, waiting: todo.length - batch.length, removed: gone.length };
+}
+
+const vapidOf = (env, pub) => ({ publicKey: pub, privateD: String(env.VAPID_PRIVATE).trim(), subject: "mailto:" + (env.VAPID_CONTACT || "info@iskconjuja.co.ke") });
+// do the public key (site_settings) and the secret one (Cloudflare) belong together? Signs something and checks it
+async function pairOk(env, pub) {
+  try {
+    const [, h, c, g] = /t=([^.]+)\.([^.]+)\.([^,]+),/.exec(await vapidHeader("https://example.com/", pub, vapidOf(env, pub).privateD, "mailto:x@example.com"));
+    const k = await crypto.subtle.importKey("raw", b64uToBytes(pub), { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"]);
+    return await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, k, b64uToBytes(g), new TextEncoder().encode(h + "." + c)) ? "ok" : "the two keys do not belong together";
+  } catch (e) { return "the secret key cannot be used: " + String(e.message || e).slice(0, 80); }
+}
+// POST /reminders-test, signed in: a test notification to the member's own phones only; answers what the push service said for each
+async function test(request, env) {
+  const a = request.headers.get("Authorization") || ""; if (request.method !== "POST" || !/^Bearer \S+$/.test(a)) return new Response("Not found", { status: 404 });
+  const u = await fetch(env.SUPABASE_URL.replace(/\/$/, "") + "/auth/v1/user", { headers: { apikey: env.SUPABASE_SERVICE_KEY, Authorization: a } }), me = u.ok ? await u.json() : null;
+  if (!me || !/^[\w-]+$/.test(me.id || "")) return new Response("Sign in first", { status: 401 });
+  const d = db(env), devs = await d.get("reminder_devices?select=id,label,endpoint,p256dh,auth&limit=8&user_id=eq." + me.id), pub = (await d.get("site_settings?select=value&key=eq.vapid_public"))[0].value, out = [];
+  for (const dv of devs) { let st; try { st = await sendPush(dv, { title: "ISKCON Juja", body: "Notifications work on this phone. Hare Krishna!", url: "/profile.html#pf-remind", tag: "test" }, vapidOf(env, pub)); } catch (e) { st = String(e.message || e).slice(0, 80); } out.push({ phone: dv.label, answer: st }); }
+  return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 }
 
 async function heartbeat(d, now, text) {
@@ -278,10 +301,11 @@ async function heartbeat(d, now, text) {
 let seen = null;
 async function status(env) {
   if (!seen || Date.now() - seen.t > 60000) {
-    const o = { vapid_private: !!env.VAPID_PRIVATE, service_key: !!env.SUPABASE_SERVICE_KEY, database: "not tried", last_run: "", buffer: "" };
+    const o = { vapid_private: !!env.VAPID_PRIVATE, service_key: !!env.SUPABASE_SERVICE_KEY, database: "not tried", keys: "", last_run: "", last_send: "", buffer: "" };
     if (o.service_key) {
       try {
-        const d = db(env), r = await d.get("site_settings?select=value&key=eq.reminder_last_run"); o.last_run = (r[0] || {}).value || ""; o.database = "ok"; o.buffer = await socialState(env, d);
+        const d = db(env), r = await d.get("site_settings?select=key,value&key=in.(reminder_last_run,reminder_last_send,vapid_public)"), v = (k) => (r.find((x) => x.key === k) || {}).value || ""; o.last_run = v("reminder_last_run"); o.last_send = v("reminder_last_send");
+        o.keys = !o.vapid_private ? "" : v("vapid_public") ? await pairOk(env, v("vapid_public")) : "no public key"; o.database = "ok"; o.buffer = await socialState(env, d);
         await d.get("reminder_devices?select=id&limit=1"); await d.get("reading_plans?select=user_id&limit=1");
       } catch (e) { o.database = String(e.message || e).slice(0, 80); }
     }
@@ -301,6 +325,7 @@ export default {
     const path = new URL(request.url).pathname;
     if (path === "/reminders-status") return status(env);
     if (path === "/.well-known/assetlinks.json") return Response.json(ANDROID);
+    if (path === "/reminders-test") return test(request, env).catch((e) => new Response("Not sent", { status: 500 }));
     const pic = /^\/social-media\/([a-f\d]{24})$/.exec(path);
     if (pic) return media(pic[1], request, db(env)).catch(() => new Response("Not found", { status: 404 }));
     const apk = /^\/android\/iskcon-juja-([\d.]+)\.apk$/.exec(path);

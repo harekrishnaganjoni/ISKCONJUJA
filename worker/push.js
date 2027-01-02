@@ -55,7 +55,7 @@ export async function sendPush(sub, payloadObj, vapid, fetchFn) {
   const body = await encryptPayload(sub.p256dh, sub.auth, JSON.stringify(payloadObj));
   const res = await (fetchFn || fetch)(sub.endpoint, {
     method: "POST",
-    headers: { Authorization: await vapidHeader(sub.endpoint, vapid.publicKey, vapid.privateD, vapid.subject), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "10800", Urgency: "normal" },
+    headers: { Authorization: await vapidHeader(sub.endpoint, vapid.publicKey, vapid.privateD, vapid.subject), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "10800", Urgency: "high" },
     body
   });
   return res.status;

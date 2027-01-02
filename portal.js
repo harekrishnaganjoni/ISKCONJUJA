@@ -113,7 +113,7 @@
   var isAdminPage = page === "admin.html" || page === "course-editor.html";
   // The separate Android app "Krishna Wallpapers" (owner, 30 Dec 2026): on an Android phone "Wallpapers" in the menu downloads it; computers and iPhones get the page with the pictures.
   // The file is in the media repository, wallpapers/. A new version: put the new file and app.json there (tools/publish.py of the app) and change the number here.
-  var WALL = "https://media.iskconjuja.co.ke/wallpapers/krishna-wallpapers-1.8.apk";
+  var WALL = "https://media.iskconjuja.co.ke/wallpapers/krishna-wallpapers-1.9.apk";
   var wallPhone = /Android/.test(navigator.userAgent) && !window.ISKCON_TV_SET && !/Android [1-6]\b/.test(navigator.userAgent);
   document.addEventListener("click", function (e) {      // the download starts by the link itself; this shows what to do with the file
     var a = e.target.closest && e.target.closest("[data-wall-app]"); if (!a) return;

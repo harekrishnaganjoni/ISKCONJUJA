@@ -112,9 +112,9 @@ html.in-portal main { background: transparent !important; }   /* the doodle wate
 .dq-i::before { content: "\201C"; content: "\201C" / ""; top: 2px; left: -12px; } .dq-i::after { content: "\201D"; content: "\201D" / ""; bottom: -62px; right: -6px; }
 .dq-v .dq-b { filter: url(#dq-y); } .dq-p .dq-b { filter: url(#dq-r); }
 .dq-b { padding: 4px 0; } 
-.dq-b span, .dq-b a, .dq-b b { background: var(--b); color: var(--t); padding: 5px 16px; border-radius: 12px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.dq-b { overflow: hidden; } .dq-b span, .dq-b a, .dq-b b { background: var(--b); box-shadow: 15px 0 var(--b), -15px 0 var(--b); color: var(--t); padding: 5px 0; border-radius: 12px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 html.in-portal .dq .dq-h { margin: 0; font: 700 13px/1.9 "Kalam", "Patrick Hand", cursive; letter-spacing: .08em; text-transform: uppercase; } html.in-portal .dq .dq-h span { color: var(--h); }
-html.in-portal .dq .dq-t { margin: 0; font: 400 18px/1.5 "Kalam", "Patrick Hand", "Segoe Print", cursive; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
+html.in-portal .dq .dq-t { margin: 0; padding: 0 16px; font: 400 18px/1.5 "Kalam", "Patrick Hand", "Segoe Print", cursive; display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; text-wrap: pretty; }
 html.in-portal .dq .dq-t.open { display: block; }
 html.in-portal .dq .dq-s { margin: 4px 0 0; padding: 0 44px; font: 500 13.5px/1.55 Poppins, sans-serif; color: #0e2347; text-wrap: balance; }      /* the source: plain, no colour behind it */
 html.in-portal .dq .dq-s a, html.in-portal .dq .dq-s b { color: #7a1030; font-weight: 700; } .dq-s a { text-decoration: underline; text-underline-offset: 3px; }

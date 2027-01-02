@@ -348,17 +348,38 @@
       anchor.insertAdjacentElement("afterend", a);
     }
   }
+  // the two quote cards on the members' home page: the source is the link to Vedabase; a long text shows seven lines and a button for the rest
+  function cardSource(el, url, label, extra) {
+    el.textContent = "";
+    var ok = /^https:\/\/vedabase\.io\//.test(url || ""), a = document.createElement(ok ? "a" : "b");
+    a.textContent = label; if (ok) { a.href = url; a.target = "_blank"; a.rel = "noopener"; }
+    el.appendChild(a);
+    if (extra) { el.appendChild(document.createElement("br")); var x = document.createElement("span"); x.textContent = extra; el.appendChild(x); }
+  }
+  function cardText(el, text) {
+    el.textContent = ""; var line = document.createElement("span"); line.textContent = text.replace(/ (\S{1,12}) (\S{1,12})$/, "\u00A0$1\u00A0$2"); el.appendChild(line);
+    function fit() {
+      var more = el.nextElementSibling; more = more && more.className === "dq-more" ? more : null;
+      if (more && more.getAttribute("aria-expanded") === "true") return;
+      var cut = el.scrollHeight > el.clientHeight + 14;
+      if (!cut && more) more.remove();
+      if (!cut || more) return;
+      more = document.createElement("button"); more.type = "button"; more.className = "dq-more"; more.textContent = "Read all"; more.setAttribute("aria-expanded", "false");
+      more.addEventListener("click", function () { var on = el.classList.toggle("open"); more.textContent = on ? "Show less" : "Read all"; more.setAttribute("aria-expanded", String(on)); });
+      el.insertAdjacentElement("afterend", more);
+    }
+    fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit); window.addEventListener("resize", fit);
+  }
   function renderVerseOfDay() {
     var box = document.querySelector("[data-verse-of-day]");
     if (!box) return;
     var textEl = box.querySelector("[data-verse-text]");
     var sourceEl = box.querySelector("[data-verse-source]");
-    function paint(q) { if (textEl) textEl.textContent = pub(q.quote_text); setSource(sourceEl, q, sourceEl && sourceEl.closest(".qd-cite") ? textEl : null); }
     box.hidden = true;
     if (!READY) return;
     client.rpc("get_verse_of_day").then(function (r) {
       if (r.error || !r.data || !r.data.length) return;
-      box.hidden = false; paint(r.data[0]);
+      var q = r.data[0]; box.hidden = false; cardText(textEl, pub(q.quote_text)); cardSource(sourceEl, q.source_url, pub(q.source));
     }).catch(function () {});
   }
 
@@ -367,9 +388,8 @@
   // One quote a day, chosen by today's Vaishnava lunar day (month + tithi from calendar-data/y<year>.json); the year rotates the choice.
   // The normal calendar date the quote was said is shown for reference. Hidden until the library has dated quotes.
   function renderSaidToday() {
-    var box = document.querySelector("[data-said-today]");
-    if (!box || !READY) return;
-    var list = box.querySelector("[data-said-list]"), sec = box.closest("section") || box;
+    var sec = document.querySelector("[data-said-today]");
+    if (!sec || !READY) return;
     sec.hidden = true;
     var n = new Date(), y = n.getFullYear(), m = n.getMonth() + 1, d = n.getDate();
     var md = (m < 10 ? "0" : "") + m + "-" + (d < 10 ? "0" : "") + d;
@@ -386,28 +406,20 @@
       }).then(function (r) {
         if (!r || r.error || !r.data || !r.data.length) return;
         var q = r.data[0];
-        list.innerHTML = "";
-        var item = document.createElement("div"); item.className = "said-item";
-        var p = document.createElement("p"); p.className = "said-text"; p.textContent = "\u201C" + q.quote_text + "\u201D"; item.appendChild(p);
-        var cite = document.createElement("div"); cite.className = "qd-cite";
-        var s = document.createElement("p"); s.className = "said-source"; cite.appendChild(s);
-        var lab = document.createElement("span"); lab.className = "said-tag";
         var dt = q.said_on ? String(q.said_on).split("-") : null;
         var when = dt ? (+dt[2]) + " " + MONTHS[(+dt[1]) - 1].slice(0, 3) + " " + dt[0] : "";
         var vdate = "";
-        if (q.match === "lunar" && NAMES && day) {
-          var ti = day[0], tn = (ti % 15) + 1, tp = ti === 14 ? "new moon day" : ti === 29 ? "full moon day" : tn + (tn === 1 ? "st" : tn === 2 ? "nd" : tn === 3 ? "rd" : "th") + " day";
-          vdate = NAMES.tithi[ti] + " (" + tp + ", " + (ti >= 15 ? "waxing" : "waning") + " moon), " + NAMES.masa[day[1]] + " month";
+        if (q.match === "lunar" && NAMES && day && dt) {
+          // the Gaurabda year of the day he said it: a new one starts with the month of Visnu (March); checked against calendar-data for 1965 to 1977
+          var ti = day[0], ma = day[1], gy = +dt[0] - (+dt[1] < 5 && ma > 6 && ma < 11 ? 1487 : 1486);
+          vdate = NAMES.tithi[ti] + (ti === 14 || ti === 29 ? "" : ti >= 15 ? ", waxing moon" : ", waning moon") + ", " + NAMES.masa[ma] + " month, Gaurabda " + gy;
         }
-        lab.textContent = [vdate, when].filter(Boolean).join(" \u00B7 ");
-        if (lab.textContent) cite.appendChild(lab);
-        setSource(s, q, p);
         var clean = String(q.source || "").replace(/^Sr[i\u012B]la Prabhup[a\u0101]da,?\s*/i, "").replace(/,?\s*\d{1,2}\s+[A-Za-z]+\s+\d{4}\s*$/, "");
-        s.textContent = "\u2014 " + (clean || q.source);
-        var oldc = sec.querySelector(".qd-cite"); if (oldc) oldc.remove();
-        sec.appendChild(cite);
-        list.appendChild(item);
         sec.hidden = false;
+        cardSource(sec.querySelector("[data-said-source]"), q.source_url, clean || q.source, vdate ? vdate + " (" + when.replace(/ /g, "\u00A0") + ")" : when);
+        cardText(sec.querySelector("[data-said-text]"), q.quote_text);
+        var tag = sec.querySelector("[data-said-source] span"), n = 0;      // names as they are pronounced (gcal.js comes a little later)
+        (function say() { if (window.CAL_SAY) { if (tag) tag.textContent = window.CAL_SAY(tag.textContent); } else if (n++ < 40) setTimeout(say, 250); })();
       }).catch(function () {});
   }
 

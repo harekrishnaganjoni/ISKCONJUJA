@@ -102,7 +102,7 @@
   function refOf(it) { return it && it.ref && !/^(Type|Dated)\b/.test(it.ref) ? it.ref : ""; }
   function rdTitle(force) {
     if (!RD || !cur) return; var k = cur.step ? cur.k : seenK(); if (k === rdk && !force) return; rdk = k;
-    var ref = refOf(cur.rows[k]); RD.title(ref || cur.secName, ref ? cur.secName : cur.book.title);
+    var ref = refOf(cur.rows[k]); RD.title(ref || cur.secName, (cur.part || "") + (ref ? cur.secName : cur.book.title));
   }
   function seenK() {   // the text at the top of the screen
     var a = body.querySelectorAll(".bk-item"), lo = 0, hi = a.length - 1, y = 70; if (hi < 0) return 0;
@@ -980,7 +980,7 @@
   }
   sbox.addEventListener("input", function () { clearTimeout(st); st = setTimeout(function () { search(sbox.value); }, 500); });
   // ---- reading plans (plans.js): the list and the form are made there; the portion of the day is shown here, with everything a chapter offers
-  var PLANS = window.ISKCON_PLANS, onward = "";   // onward: the plan whose next portion is read after today's is done
+  var PLANS = window.ISKCON_PLANS, onward = "", pause = "";   // onward: the plan whose next portion is read after today's is done; pause: the plan whose short part was just read
   function sizes(book) { return load(book.slug + "/plan.json", book.xv); }
   function planApi() { var h = location.hash; return { el: body, book: bookOf, books: function () { return books; }, sizes: sizes, meta: meta, rows: sectionFile, shelves: shelves, here: function () { return location.hash === h; } }; }
   function plansPage(arg) {
@@ -993,24 +993,25 @@
     var at = location.hash, api = planApi();
     PLANS.load().then(function () {
       var p = PLANS.byId(id), book = p && bookOf(p.bk[p.i]); if (location.hash !== at) return; if (!book) { location.replace("#plans"); return; }
-      if (p.f || (PLANS.doneToday(p) && onward !== id)) {
+      var between = pause === id && PLANS.begun(p) && !PLANS.doneToday(p);      // after one short part, before the next
+      if (p.f || between || (PLANS.doneToday(p) && onward !== id)) {
         setTitle(book.title);
-        body.innerHTML = '<div class="rp-end"><p class="rp-done" role="status">\u2713 ' + (p.f ? "You have finished this plan" : "Read today") + "</p>" + (p.f || !p.nx ? "" : "<p>Next: " + T(p.nx) + "</p>") + '<p class="rp-act">' + (p.f ? "" : '<button type="button" class="button" data-pl="on">Read on now</button>') + '<a class="rp-l" href="dashboard.html">Home</a>' + (p.pv ? '<button type="button" class="rp-l" data-pl="undo">Undo</button>' : "") + "</p></div>";
+        body.innerHTML = '<div class="rp-end"><p class="rp-done" role="status">\u2713 ' + (p.f ? "You have finished this plan" : between ? "Part " + p.tq.k + " of " + p.tq.n + " read" : "Read today") + "</p>" + (p.f || !p.nx ? "" : "<p>Next: " + T([p.nx, PLANS.sayPart(p), "about " + p.mn + " min"].filter(Boolean).join(" \u00b7 ")) + "</p>") + '<p class="rp-act">' + (p.f ? "" : '<button type="button" class="button" data-pl="on">Read on now</button>') + '<a class="rp-l" href="dashboard.html">Home</a>' + (p.pv ? '<button type="button" class="rp-l" data-pl="undo">Undo</button>' : "") + "</p></div>";
         body.querySelector(".rp-act").addEventListener("click", function (e) {
-          var a = e.target.getAttribute("data-pl"); if (a === "on") { onward = id; planPage(id, 0); }
+          var a = e.target.getAttribute("data-pl"); if (a) pause = ""; if (a === "on") { onward = id; planPage(id, 0); }
           if (a === "undo") { e.target.disabled = true; PLANS.undo(p, api).then(function () { onward = id; planPage(id, 0); }); }
         });
         window.scrollTo(0, 0); return;
       }
       return Promise.all([sizes(book), meta(book)]).then(function (r) {
-        var q = PLANS.portion(p, r[0]), x = q.parts[k] || q.parts[k = 0]; if (!x) { location.replace("#b/" + book.slug); return; }
+        var q = PLANS.now(p, r[0]), x = q.parts[k] || q.parts[k = 0]; if (!x) { location.replace("#b/" + book.slug); return; }
         var s = r[1].sections[x.s];
         return Promise.all([sectionFile(book, s), imagesOf(book)]).then(function (f) {
           if (location.hash !== at) return;
           var rows = f[0], idx = x.s, n = q.parts.length, last = x.to[1] ? x.to[0] : x.to[0] - 1;
           rows.forEach(function (it, i) { it.id = idx + "-" + i; });
-          cur = { book: book, idx: idx, rows: rows, secName: s.name, step: false };
-          setTitle(s.name); lead.textContent = book.title + (n > 1 ? " \u00b7 part " + (k + 1) + " of " + n : ""); bar.hidden = false;
+          cur = { book: book, idx: idx, rows: rows, secName: s.name, step: false, part: q.n > 1 ? "Part " + (q.k + 1) + " of " + q.n + " \u00b7 " : "" };
+          setTitle(s.name); lead.textContent = book.title + (q.n > 1 ? " \u00b7 part " + (q.k + 1) + " of " + q.n : "") + (n > 1 ? " \u00b7 " + (q.n > 1 ? "chapter " : "part ") + (k + 1) + " of " + n : ""); bar.hidden = false;
           body.className = "bk-body" + (pref.tronly ? " bk-only" : "");
           var h = ""; for (var i = x.from[0]; i <= last; i++) if (rows[i]) h += itemHtml(rows[i], book, f[1], i);
           body.innerHTML = h + '<div class="rp-end">' + (k + 1 < n ? '<a class="button" href="#plan/' + id + "/" + (k + 1) + '">Continue</a>' : '<button type="button" class="button" data-pl="done">Done</button>') + "</div>";
@@ -1018,7 +1019,7 @@
           applyView(); applyHl(); addLectures(book, idx); planBook = book; reading("#plans"); sbox.placeholder = "Search this book";
           function to(j) { return q.parts[j] ? function () { location.hash = "plan/" + id + "/" + j; } : null; }
           setNav(n > 1 ? { next: to(k + 1), prev: to(k - 1), nextLabel: "Next part", prevLabel: "Previous part" } : null);
-          var b = body.querySelector("[data-pl]"); if (b) b.addEventListener("click", function () { b.disabled = true; PLANS.done(p, q, api).then(function () { onward = ""; if (k) location.replace("#plan/" + id); else planPage(id, 0); }); });
+          var b = body.querySelector("[data-pl]"); if (b) b.addEventListener("click", function () { b.disabled = true; PLANS.done(p, q, api).then(function () { onward = ""; pause = id; if (k) location.replace("#plan/" + id); else planPage(id, 0); }); });
           window.scrollTo(0, 0);
         });
       });
@@ -1040,7 +1041,7 @@
     if (RD && !/^([bh]\/[^/]+\/(?!t(\/|$))|plan\/)/.test(h)) RD.off();
     if (h === "notes") { side(null); tabs("notes"); return notesPage(); }
     if (/^daily/.test(h)) { location.replace("songbook.html#namamrta"); return; }   // the daily excerpt is part of the temple program (songbook.js)
-    if (!/^plan\//.test(h)) onward = "";
+    if (!/^plan\//.test(h)) onward = pause = "";
     if (PLANS && /^plan/.test(h)) {
       tabs("plans"); if ((m = /^plan\/(\w+)(?:\/(\d+))?$/.exec(h))) return planPage(m[1], +(m[2] || 0));
       return plansPage((/^plans\/(.+)$/.exec(h) || [])[1]);

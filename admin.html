@@ -7,7 +7,7 @@
  <meta name="robots" content="noindex, nofollow">
  <link rel="icon" href="images/favicon.png" type="image/png">
  <link rel="stylesheet" href="styles.css?v=c84fa472">
- <link rel="stylesheet" href="portal.css?v=e6251e91">
+ <link rel="stylesheet" href="portal.css?v=42677d18">
  </head>
 <body data-pat="3" class="internal-portal admin-workspace" data-no-toc>
  <header class="site-header">
@@ -89,6 +89,7 @@
        <a href="#courses" data-sec="courses"><span>Courses</span></a>
        <a href="#quotes" data-sec="quotes"><span>Quotes</span></a>
        <a href="#print" data-sec="print"><span>Print</span></a>
+       <a href="#social" data-sec="social"><span>Social posts</span></a>
        <a href="#feedback" data-sec="feedback"><span>Feedback</span> <i class="adm-badge" id="badge-feedback" hidden></i></a>
        <a href="#archive" data-sec="archive"><span>Archive</span></a>
       </nav>
@@ -109,6 +110,7 @@
        <button type="button" class="admin-tab-btn" data-tab="flyer">Fliers</button>
        <button type="button" class="admin-tab-btn" data-tab="pamphlet">Pamphlets</button>
        <button type="button" class="admin-tab-btn" data-tab="card">Business card</button>
+       <button type="button" class="admin-tab-btn" data-tab="social">Social posts</button>
        <button type="button" class="admin-tab-btn" data-tab="feedback">Feedback</button>
        <button type="button" class="admin-tab-btn" data-tab="archive">Archive</button>
       </div>
@@ -473,6 +475,11 @@
       <div id="courses-admin-list" style="display:flex;flex-direction:column;gap:10px;"></div>
      </section>
 
+     <section class="admin-tab-panel" data-tab-panel="social" hidden>
+      <h2 class="adm-title">Social posts</h2>
+      <div id="sp-admin"></div>
+     </section>
+
      <section class="admin-tab-panel" data-tab-panel="feedback" hidden>
       <h2 class="adm-title">Feedback</h2>
       <div id="fb-admin"></div>
@@ -582,10 +589,11 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="phones.js?v=943bdb73"></script>
   <script src="art.js?v=1b73dc27"></script>
-  <script src="admin.js?v=ff7ef68f"></script>
+  <script src="admin.js?v=9610c4c6"></script>
   <script src="book-file.js?v=7fb2cd02"></script>
   <script src="admin-books.js?v=96046664"></script>
   <script src="admin-feedback.js?v=2f39ea03"></script>
+  <script src="admin-social.js?v=42f2f2ea"></script>
   <script src="admin-archive.js?v=65fb0c2b"></script>
   <script src="backup.js?v=ccbc5747"></script>
   <script src="flyer.js?v=6d9129ff"></script>

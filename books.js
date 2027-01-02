@@ -996,7 +996,7 @@
       var between = pause === id && PLANS.begun(p) && !PLANS.doneToday(p);      // after one short part, before the next
       if (p.f || between || (PLANS.doneToday(p) && onward !== id)) {
         setTitle(book.title);
-        body.innerHTML = '<div class="rp-end"><p class="rp-done" role="status">\u2713 ' + (p.f ? "You have finished this plan" : between ? "Part " + p.tq.k + " of " + p.tq.n + " read" : "Read today") + "</p>" + (p.f || !p.nx ? "" : "<p>Next: " + T([p.nx, PLANS.sayPart(p), "about " + p.mn + " min"].filter(Boolean).join(" \u00b7 ")) + "</p>") + '<p class="rp-act">' + (p.f ? "" : '<button type="button" class="button" data-pl="on">Read on now</button>') + '<a class="rp-l" href="dashboard.html">Home</a>' + (p.pv ? '<button type="button" class="rp-l" data-pl="undo">Undo</button>' : "") + "</p></div>";
+        body.innerHTML = '<div class="rp-end"><p class="rp-done" role="status">\u2713 ' + (p.f ? "You have finished this plan" : between ? p.tq.k + " of " + p.tq.n + " parts read" : "Read today") + "</p>" + (p.f || !p.nx ? "" : "<p>Next: " + T([p.nx, PLANS.sayPart(p), PLANS.sayMin(p), PLANS.sayAt(p)].filter(Boolean).join(" \u00b7 ")) + "</p>") + '<p class="rp-act">' + (p.f ? "" : '<button type="button" class="button" data-pl="on">Read on now</button>') + '<a class="rp-l" href="dashboard.html">Home</a>' + (p.pv ? '<button type="button" class="rp-l" data-pl="undo">Undo</button>' : "") + "</p></div>";
         body.querySelector(".rp-act").addEventListener("click", function (e) {
           var a = e.target.getAttribute("data-pl"); if (a) pause = ""; if (a === "on") { onward = id; planPage(id, 0); }
           if (a === "undo") { e.target.disabled = true; PLANS.undo(p, api).then(function () { onward = id; planPage(id, 0); }); }
@@ -1010,8 +1010,8 @@
           if (location.hash !== at) return;
           var rows = f[0], idx = x.s, n = q.parts.length, last = x.to[1] ? x.to[0] : x.to[0] - 1;
           rows.forEach(function (it, i) { it.id = idx + "-" + i; });
-          cur = { book: book, idx: idx, rows: rows, secName: s.name, step: false, part: q.n > 1 ? "Part " + (q.k + 1) + " of " + q.n + " \u00b7 " : "" };
-          setTitle(s.name); lead.textContent = book.title + (q.n > 1 ? " \u00b7 part " + (q.k + 1) + " of " + q.n : "") + (n > 1 ? " \u00b7 " + (q.n > 1 ? "chapter " : "part ") + (k + 1) + " of " + n : ""); bar.hidden = false;
+          cur = { book: book, idx: idx, rows: rows, secName: s.name, step: false, part: q.n > 1 ? PLANS.nth(q.k, q.j, q.n).replace("p", "P") + " \u00b7 " : "" };
+          setTitle(s.name); lead.textContent = book.title + (q.n > 1 ? " \u00b7 " + PLANS.nth(q.k, q.j, q.n) : "") + (n > 1 ? " \u00b7 " + (q.n > 1 ? "chapter " : "part ") + (k + 1) + " of " + n : ""); bar.hidden = false;
           body.className = "bk-body" + (pref.tronly ? " bk-only" : "");
           var h = ""; for (var i = x.from[0]; i <= last; i++) if (rows[i]) h += itemHtml(rows[i], book, f[1], i);
           body.innerHTML = h + '<div class="rp-end">' + (k + 1 < n ? '<a class="button" href="#plan/' + id + "/" + (k + 1) + '">Continue</a>' : '<button type="button" class="button" data-pl="done">Done</button>') + "</div>";

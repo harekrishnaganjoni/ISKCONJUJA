@@ -7,7 +7,7 @@
   var D = window.ISKCON_DATA, root = document.getElementById("rm-box");
   if (!D || !D.READY) return;
   var c = D.client, uid = null, devices = [], mine = null, vapid = "", isAdm = false;
-  var DEF = { fast_eve: true, fast_day: true, main_eve: true, main_day: true, fest_eve: false, fest_day: false, ev_eve: true, ev_hours: true, ev_hours_n: 3, own_eve: true, own_day: true, tm_eve: "18:00", tm_day: "06:00", art_notice: true, art_notice_days: 3, art_digest: true };
+  var DEF = { fast_eve: true, fast_day: true, main_eve: true, main_day: true, fest_eve: false, fest_day: false, ev_eve: true, ev_hours: true, ev_hours_n: 3, own_eve: true, own_day: true, tm_eve: "18:00", tm_day: "06:00", art_notice: true, art_notice_days: 3, art_digest: true, social: true };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
   function b64uToBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
   function bytesToB64u(buf) { var s = ""; new Uint8Array(buf).forEach(function (x) { s += String.fromCharCode(x); }); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
@@ -72,7 +72,7 @@
       group("My own dates", "", pair("own")) +
       group("Time", "", '<label class="nt-r"><span>The day before, at</span>' + time("tm_eve", 12, 21) + '</label><label class="nt-r"><span>On the day, at</span>' + time("tm_day", 3, 9) + "</label>") +
       group("Reading plans", "", '<p>The time is set in <a href="books.html#plans">each plan</a>.</p>') +
-      (isAdm ? group("For admins: articles", "", '<label class="nt-r"><input type="checkbox" name="art_notice"' + (p.art_notice ? " checked" : "") + '> <span>Before an article is posted</span><select name="art_notice_days" aria-label="How many days before">' + [1, 2, 3, 5, 7, 14].map(function (n) { return '<option value="' + n + '"' + (+p.art_notice_days === n ? " selected" : "") + ">" + n + " day" + (n > 1 ? "s" : "") + "</option>"; }).join("") + "</select></label>" + chk("art_digest", p.art_digest, "Every Ekadasi: posts to prepare until the next one")) : "") +
+      (isAdm ? group("For admins: articles", "", '<label class="nt-r"><input type="checkbox" name="art_notice"' + (p.art_notice ? " checked" : "") + '> <span>Before an article is posted</span><select name="art_notice_days" aria-label="How many days before">' + [1, 2, 3, 5, 7, 14].map(function (n) { return '<option value="' + n + '"' + (+p.art_notice_days === n ? " selected" : "") + ">" + n + " day" + (n > 1 ? "s" : "") + "</option>"; }).join("") + "</select></label>" + chk("art_digest", p.art_digest, "Every Ekadasi: posts to prepare until the next one")) + group("For admins: social media", "", chk("social", p.social, "When a post is out")) : "") +
       '</form><p id="rm-status" class="nt-s" aria-live="polite">' + (msg || "") + "</p>";
     root.innerHTML = h;
   }

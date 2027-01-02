@@ -4,6 +4,7 @@
 // A plan: one book, or several books one after another; an amount (letters, texts or chapters) for each reading day; the days of the week; morning, evening or any time.
 //   A finish date is turned into an amount when the plan is made. Missed days: the plan waits where the member stopped, so the finish date moves; the portion never grows.
 // A long reading (30 minutes or more) can be split into short parts (b: minutes of one part). tq is the day that has begun: d its date, e where the day ends, k parts read, n parts in all. A day that was not finished waits like a missed one.
+// The parts have their own times (ts, with to: chosen by the member; otherwise spread by suggest()): each time the phone is told, and a part that was missed is read together with the next (upto).
 // "Morning and evening" and "a book for each day of the week" simply make several plans at once.
 // How long each text is comes from plan.json of the book (tools/book_sizes.py). Portions end at the end of a text, or of a paragraph in a long text.
 // A plan may have a reminder time (rm, Nairobi time): the website's sender (worker/index.js) reads the plans and sends the notification, with the first words of the day's reading.
@@ -99,15 +100,23 @@
     return { parts: parts, end: at, len: len };
   }
   function begun(p) { return p.tq && p.tq.d === today() ? p.tq : null; }
-  // what is read now: the whole portion of the day, or the next short part of it. k: parts already read, n: parts in all, more: another part follows today
+  // the part that should be read by now: parts whose time has passed without being read join the next one; at the last time all that is left is read
+  function upto(p, k, n) {
+    if (!p.ts || !p.ts.length || !due(p)) return k + 1;
+    var d = new Date(), t = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2), c = p.ts.filter(function (x) { return x <= t; }).length;
+    return Math.max(k + 1, c === p.ts.length ? n : Math.min(c, n));
+  }
+  // what is read now: the whole portion of the day, or the next short part (or parts) of it. k: parts already read, j: parts read now, n: parts in all, more: another part follows today
   function now(p, sz) {
     var at = tidy(sz, [p.s, p.r, p.p]), t = begun(p), day = t && walk(sz, at, t.e, 0), k, m, q;
     if (day && day.parts.length) day.used = t.u; else { t = null; day = portion(p, sz); }
     k = t ? t.k : 0; m = !p.b ? 1 : t && t.b === p.b ? Math.max(1, t.n - k) : Math.max(1, Math.round(day.len / (p.b * CPM)));
     function count(m) { var a = at, left = day.len, c = 0, w; while (!past(a, day.end)) { w = walk(sz, a, day.end, m > 1 ? left / m : 0); if (!w.parts.length) break; c++; m--; left -= w.len; a = w.end; } return c; }
     while (m > 1 && count(m) !== m) m--;      // long texts are not cut everywhere: fewer parts then
-    q = m > 1 ? walk(sz, at, day.end, day.len / m) : day;
-    q.more = m > 1; q.k = k; q.n = k + m; q.day = day; return q;
+    var j = Math.min(m, upto(p, k, k + m) - k), a = at, left = day.len, i, w;
+    if (j === m) q = day; else if (j === 1) q = walk(sz, at, day.end, day.len / m);
+    else { for (i = 0; i < j; i++) { w = walk(sz, a, day.end, left / (m - i)); left -= w.len; a = w.end; } q = walk(sz, at, a, 0); }
+    q.more = j < m; q.k = k; q.j = j; q.n = k + m; q.day = day; return q;
   }
   function rest(p, sz, books) {   // how much is left, in the unit of the plan
     var at = tidy(sz, [p.s, p.r, p.p]), n = 0, i, st;
@@ -128,7 +137,22 @@
   function sayAmount(p) { return p.u === "c" ? "about " + mins(p.n) + " min" : p.n + (p.u === "t" ? (p.n > 1 ? " texts" : " text") : (p.n > 1 ? " chapters" : " chapter")); }
   function sayDays(d) { return d.length === 7 ? "Every day" : d.length === 1 ? "Every " + LONG[d] : DAYS.filter(function (x) { return d.indexOf(x[0]) >= 0; }).map(function (x) { return x[1]; }).join(", "); }
   function sayTime(t) { var h = +t.slice(0, 2); return (h % 12 || 12) + ":" + t.slice(3) + (h < 12 ? " AM" : " PM"); }
-  function sayPart(p) { return p.pt && (begun(p) || p.pt[0] === 1) ? "part " + p.pt[0] + " of " + p.pt[1] : ""; }   // not after a day that was left unfinished: the parts are counted anew
+  function nth(k, j, n) { return j > 1 ? "parts " + (k + 1) + (j === 2 ? " and " : " to ") + (k + j) + " of " + n : "part " + (k + 1) + " of " + n; }
+  // the parts as they stand at this minute, from what look() kept with the plan. After a day that was left unfinished they are counted anew
+  function state(p) {
+    if (!p.pt) return null; var t = begun(p), anew = !t && p.pt[0] !== 1, k = t ? t.k : 0, n = anew ? (p.ts || []).length : p.pt[1]; if (n - k < 1) return null;
+    var j = Math.min(n - k, upto(p, k, n) - k); return { k: k, j: j, n: n, mn: !p.dm ? p.mn : Math.max(1, Math.round((anew && p.u === "c" ? mins(p.n) : p.dm) * j / (n - k))) };
+  }
+  function sayPart(p) { var s = state(p); return s && s.n > 1 ? nth(s.k, s.j, s.n) : ""; }
+  function sayMin(p) { var s = state(p); return "about " + (s ? s.mn : p.mn) + " min"; }
+  function sayAt(p) {   // the time of the next part, when it is still to come
+    var s = state(p), d = new Date(), t = s && p.ts && due(p) && p.ts[Math.min(s.k, p.ts.length - 1)]; return t && t > ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) ? sayTime(t) : "";
+  }
+  function suggest(n, w) {   // n times spread over the day, the morning or the evening, on the half hour
+    var r = w === "m" ? [10, 22] : w === "e" ? [34, 42] : [14, 40], i, out = []; if (r[1] - r[0] < n - 1) { if (w === "e") r[0] = r[1] - n + 1; else r[1] = r[0] + n - 1; }
+    for (i = 0; i < n; i++) { var h = Math.round(r[0] + (r[1] - r[0]) * i / Math.max(1, n - 1)); out.push(("0" + Math.floor(h / 2)).slice(-2) + (h % 2 ? ":30" : ":00")); }
+    return out;
+  }
   function sayWhen(p) { return p.w === "m" ? "Morning" : p.w === "e" ? "Evening" : ""; }
 
   // the line shown on the home page and in the list is kept with the plan, so they need no book files
@@ -137,7 +161,7 @@
     return Promise.all([api.sizes(b), api.meta(b)]).then(function (r) {
       var q = now(p, r[0]); p.ttl = b.title; p.left = rest(p, r[0], api.books());
       if (!q.parts.length) return q;
-      p.nx = r[1].sections[q.parts[0].s].name; p.mn = mins(q.len); p.pt = q.n > 1 ? [q.k + 1, q.n] : 0; delete p.q;
+      p.nx = r[1].sections[q.parts[0].s].name; p.mn = mins(q.len); p.pt = q.n > 1 ? [q.k + 1, q.n] : 0; p.dm = mins(q.day.len); delete p.q;
       if (!p.rm || !api.rows) return q;
       return api.rows(b, r[1].sections[q.parts[0].s]).then(function (rows) { p.q = opening(rows[q.parts[0].from[0]], q.parts[0].from[1]); }).catch(function () {}).then(function () { return q; });
     });
@@ -150,7 +174,7 @@
   }
   function done(p, q, api) {
     p.pv = [p.i, p.s, p.r, p.p, p.c || 0, p.last || "", p.left, p.tq || null];
-    if (q.more) p.tq = { d: today(), e: q.day.end, k: q.k + 1, n: q.n, b: p.b, u: q.day.used }; else { p.last = today(); delete p.tq; }
+    if (q.more) p.tq = { d: today(), e: q.day.end, k: q.k + q.j, n: q.n, b: p.b, u: q.day.used }; else { p.last = today(); delete p.tq; }
     if (!q.more && p.u === "c") p.c = Math.round(Math.max(-p.n, Math.min(p.n, p.n + (p.c || 0) - q.day.used)));   // texts have different lengths: a longer portion today makes the next a little shorter
     p.s = q.end[0]; p.r = q.end[1]; p.p = q.end[2];
     return api.sizes(api.book(p.bk[p.i])).then(function (sz) {
@@ -162,7 +186,7 @@
     var v = p.pv; if (!v) return Promise.resolve(); p.i = v[0]; p.s = v[1]; p.r = v[2]; p.p = v[3]; p.c = v[4]; p.last = v[5]; p.left = v[6]; if (v[7]) p.tq = v[7]; else delete p.tq; delete p.f; delete p.pv;
     return look(p, api).catch(function () {}).then(function () { return keep(p); });
   }
-  var P = window.ISKCON_PLANS = { load: load, byId: byId, now: now, begun: begun, sayPart: sayPart, done: done, undo: undo, doneToday: doneToday, page: page };
+  var P = window.ISKCON_PLANS = { load: load, byId: byId, now: now, begun: begun, sayPart: sayPart, sayMin: sayMin, sayAt: sayAt, nth: nth, done: done, undo: undo, doneToday: doneToday, page: page };
 
   // ---------- home page ----------
   var home = document.getElementById("home-reading");
@@ -172,7 +196,7 @@
       home.hidden = !a.length;
       home.innerHTML = a.length ? '<h2 class="rp-h">Today\u2019s reading</h2><div class="bk-toc rp-home">' + a.map(function (p) {
         var ok = doneToday(p);
-        return '<a href="books.html#plan/' + p.id + '"' + (ok ? ' class="rp-ok"' : "") + "><strong>" + T(p.ttl) + "</strong><small>" + (ok ? "\u2713 Read today" : T([sayWhen(p), p.nx, sayPart(p), "about " + p.mn + " min"].filter(Boolean).join(" \u00b7 "))) + "</small></a>";
+        return '<a href="books.html#plan/' + p.id + '"' + (ok ? ' class="rp-ok"' : "") + "><strong>" + T(p.ttl) + "</strong><small>" + (ok ? "\u2713 Read today" : T([sayWhen(p), p.nx, sayPart(p), sayMin(p), sayAt(p)].filter(Boolean).join(" \u00b7 "))) + "</small></a>";
       }).join("") + "</div>" : "";
     };
     load().then(draw, draw); D.client.auth.getSession().then(function () { if (uid) { plans = plans.length ? plans : local(); draw(); } });
@@ -198,7 +222,7 @@
     api.el.innerHTML = '<p class="rp-new"><a class="button" href="#plans/new">New reading plan</a></p><div id="rp-on"></div>' + (a.length ? a.map(function (p) {
       var pc = percent(p, api), end = p.f ? null : endDate(p.d, Math.ceil(p.left / p.n), due(p));
       return '<section class="rp-card" data-id="' + p.id + '"><h2>' + T(names(p, api)) + "</h2>" +
-        (p.f ? "<p>\u2713 Finished on " + sayDate(new Date(p.last + "T12:00")) + "</p>" : "<p>" + T([sayDays(p.d), sayWhen(p), sayAmount(p), p.b ? "in parts of about " + p.b + " min" : ""].filter(Boolean).join(" \u00b7 ")) + (p.rm ? "<br>Reminder at " + sayTime(p.rm) : "") + (p.bk.length > 1 ? "<br>Book " + (p.i + 1) + " of " + p.bk.length : "") + (p.nx ? "<br>Next: " + T([p.nx, sayPart(p)].filter(Boolean).join(" \u00b7 ")) : "") + "</p>") +
+        (p.f ? "<p>\u2713 Finished on " + sayDate(new Date(p.last + "T12:00")) + "</p>" : "<p>" + T([sayDays(p.d), sayWhen(p), sayAmount(p), p.b ? "in parts of about " + p.b + " min" : ""].filter(Boolean).join(" \u00b7 ")) + (p.ts ? "<br>Reminders at " + p.ts.map(sayTime).join(", ") : p.rm ? "<br>Reminder at " + sayTime(p.rm) : "") + (p.bk.length > 1 ? "<br>Book " + (p.i + 1) + " of " + p.bk.length : "") + (p.nx ? "<br>Next: " + T([p.nx, sayPart(p)].filter(Boolean).join(" \u00b7 ")) : "") + "</p>") +
         '<div class="rp-bar" role="progressbar" aria-label="Read so far" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pc + '"><i style="width:' + pc + '%"></i></div><p class="rp-sub">' + pc + "% read" + (end ? " \u00b7 finishes around " + sayDate(end) : "") + "</p>" +
         '<p class="rp-act">' + (p.f ? "" : '<a class="button" href="#plan/' + p.id + '">' + (doneToday(p) ? "\u2713 Read today" : "Read") + '</a><a class="rp-l" href="#plans/' + p.id + '">Change</a>') + '<button type="button" class="rp-l" data-rm="1">Remove</button></p></section>';
     }).join("") : '<p class="sb-empty">No reading plans yet.</p>');
@@ -234,11 +258,25 @@
       '<fieldset class="off-set" id="rp-days"><legend class="off-l">Days</legend><div class="rp-days">' + DAYS.map(function (d) { return '<label><input type="checkbox" value="' + d[0] + '"' + (days.indexOf(d[0]) >= 0 ? " checked" : "") + '><span aria-hidden="true">' + d[1] + '</span><span class="rp-vh">' + LONG[d[0]] + "</span></label>"; }).join("") + "</div></fieldset>" +
       '<label class="rp-f" id="rp-when-f"><span>Time of day</span><select id="rp-when"><option value="">Any time</option><option value="m">Morning</option><option value="e">Evening</option></select></label><div id="rp-rems"></div>' +
       '<p class="rp-say" id="rp-say" role="status"></p><p class="rp-act"><button type="submit" class="button">' + (p ? "Save" : "Make the plan") + '</button><a class="rp-l" href="#plans">Cancel</a></p></form>';
-    var f = el.querySelector("form"), U = f.querySelector("#rp-unit"), N = f.querySelector("#rp-n"), DT = f.querySelector("#rp-date"), W = f.querySelector("#rp-when"), say = f.querySelector("#rp-say"), BX = f.querySelector("#rp-books"), BF = f.querySelector("#rp-b-f"), B = f.querySelector("#rp-b"), bit = (p && p.b) || 0, tok = 0;
+    var f = el.querySelector("form"), U = f.querySelector("#rp-unit"), N = f.querySelector("#rp-n"), DT = f.querySelector("#rp-date"), W = f.querySelector("#rp-when"), say = f.querySelector("#rp-say"), BX = f.querySelector("#rp-books"), BF = f.querySelector("#rp-b-f"), B = f.querySelector("#rp-b"), bit = (p && p.b) || 0, tok = 0,
+      // notifications, for the plan or for the morning and the evening one: RM one time, MODE "s" suggested, "o" own, "" none, OWN the times, PN how many parts
+      RM = [(p && p.rm) || "", ""], MODE = [p && p.b ? (p.ts ? (p.to ? "o" : "s") : "") : "s", "s"], OWN = [(p && p.to && p.ts) || [], []], PN = [0, 0], drawn = "";
     U.value = unit; W.value = when;
     var TM = []; for (var hh = 3; hh < 23; hh++) TM.push(("0" + hh).slice(-2) + ":00", ("0" + hh).slice(-2) + ":30");
-    function rem(id, label) { var v = (f.querySelector("#" + id) || {}).value || (p && p.rm) || ""; return '<label class="rp-f"><span>' + label + '</span><select id="' + id + '"><option value="">No reminder</option>' + TM.map(function (t) { return '<option value="' + t + '"' + (t === v ? " selected" : "") + ">" + sayTime(t) + "</option>"; }).join("") + "</select></label>"; }
-    function reminders() { f.querySelector("#rp-rems").innerHTML = kind === "two" ? rem("rp-rm", "Morning reminder") + rem("rp-rm2", "Evening reminder") : rem("rp-rm", "Reminder"); }
+    function times(v) { return TM.map(function (t) { return '<option value="' + t + '"' + (t === v ? " selected" : "") + ">" + sayTime(t) + "</option>"; }).join(""); }
+    function part(g) { return kind === "two" ? (g ? "e" : "m") : W.value; }
+    function rem(g, label) {
+      if (PN[g] < 2) return '<label class="rp-f"><span>' + label + '</span><select id="rp-rm' + (g ? 2 : "") + '" data-g="' + g + '"><option value="">No reminder</option>' + times(RM[g]) + "</select></label>";
+      var s = suggest(PN[g], part(g)), h = '<label class="rp-f"><span>' + label.replace("eminder", "eminders") + '</span><select id="rp-tm' + g + '" data-g="' + g + '">' + [["s", "At suggested times"], ["o", "At my own times"], ["", "No reminders"]].map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === MODE[g] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></label>";
+      if (MODE[g] === "s") h += '<p class="rp-tt">' + s.map(sayTime).join(", ") + "</p>";
+      if (MODE[g] === "o") { s.forEach(function (t, i) { if (!OWN[g][i]) OWN[g][i] = t; }); h += '<div class="rp-tms">' + s.map(function (t, i) { return '<label class="rp-f"><span>Part ' + (i + 1) + '</span><select data-g="' + g + '" data-i="' + i + '">' + times(OWN[g][i]) + "</select></label>"; }).join("") + "</div>"; }
+      return h;
+    }
+    function reminders() {   // drawn again only when something else must stand there, so that the finger stays where it was
+      var sig = [kind, PN, MODE, W.value].join("|"), a = document.activeElement, id = a && f.contains(a) ? a.id : ""; if (sig === drawn) return; drawn = sig;
+      f.querySelector("#rp-rems").innerHTML = kind === "two" ? rem(0, "Morning reminder") + rem(1, "Evening reminder") : rem(0, "Reminder");
+      if (/^rp-tm/.test(id)) f.querySelector("#" + id).focus();
+    }
     function amount() { var u = U.value; N.hidden = u === "d"; DT.hidden = u !== "d"; if (u !== "d") { N.innerHTML = u === "c" ? nums(MIN, "minute", "minutes") : u === "t" ? nums(TX, "text", "texts") : nums(CH, "chapter", "chapters"); N.value = String(p && p.u === u ? (u === "c" ? mins(p.n) : p.n) : u === "c" ? 15 : 1); } }
     function bookFields() {
       if (!BX) return;
@@ -255,12 +293,12 @@
     function chosenDays() { return ALL.split("").filter(function (d) { return f.querySelector('#rp-days input[value="' + d + '"]').checked; }).join(""); }
     function make() {   // the plans as they stand in the form
       var out = [], d = chosenDays(), w = W.value; function val(n) { var s = f.querySelector('[data-b="' + n + '"]'); return s && s.value ? s.value.split(",") : []; }
-      var rm = f.querySelector("#rp-rm").value;
+      var rm = RM[0];
       function add(bk, days, w, r2) { out.push({ bk: bk, d: days, w: w, rm: r2 == null ? rm : r2, i: 0, s: 0, r: 0, p: 0 }); }
       if (p) out.push({ bk: p.bk, d: d, w: w, rm: rm, i: p.i, s: p.s, r: p.r, p: p.p });
       else if (kind === "one") { if (val("0").length) { add(val("0"), d, w); var fr = f.querySelector("#rp-from"); if (fr && fr.value) out[0].s = +fr.value; } }
       else if (kind === "row") { var all = []; [].forEach.call(f.querySelectorAll("[data-b]"), function (s) { if (s.value) s.value.split(",").forEach(function (x) { if (all.indexOf(x) < 0) all.push(x); }); }); if (all.length) add(all, d, w); }
-      else if (kind === "two") { if (val("m").length) add(val("m"), d, "m"); if (val("e").length) add(val("e"), d, "e", f.querySelector("#rp-rm2").value); }
+      else if (kind === "two") { if (val("m").length) add(val("m"), d, "m"); if (val("e").length) add(val("e"), d, "e", RM[1]); }
       else { var by = {}, keys = []; DAYS.forEach(function (x) { var v = val(x[0]).join(","); if (!v) return; if (!by[v]) { by[v] = ""; keys.push(v); } by[v] += x[0]; }); keys.forEach(function (k) { add(k.split(","), by[k].split("").sort().join(""), w); }); }
       return out;
     }
@@ -281,16 +319,24 @@
     }
     function split(a) {   // the choice of short parts is there from 30 minutes a day
       return Promise.all(a.map(function (q) { return q.n ? long(q) : 0; })).then(function (r) {
-        var top = Math.max.apply(null, r); a.forEach(function (q, i) { q.b = r[i] >= 30 && bit < r[i] ? bit : 0; });
+        var top = Math.max.apply(null, r), pn = [0, 0];
+        a.forEach(function (q, i) {
+          var g = kind === "two" && q.w === "e" ? 1 : 0, n; q.b = r[i] >= 30 && bit < r[i] ? bit : 0; q.ts = null; q.to = 0; if (!q.b) return;
+          n = Math.max(2, Math.min(18, Math.round(r[i] / q.b))); pn[g] = Math.max(pn[g], n); q.rm = "";
+          if (!MODE[g]) return;
+          q.ts = suggest(n, q.w); if (MODE[g] === "o") { q.to = 1; q.ts = q.ts.map(function (t, k) { return OWN[g][k] || t; }).sort().filter(function (t, k, l) { return t !== l[k - 1]; }); }
+          q.rm = q.ts[0];
+        });
         return function () {
-          BF.hidden = top < 30; B.innerHTML = '<option value="0">All at once</option>' + [5, 10, 15, 20, 30].filter(function (n) { return n <= top / 2; }).map(function (n) { return '<option value="' + n + '">' + (a.length === 1 && a[0].u === "c" ? Math.round(top / n) + " parts of about " : "In parts of about ") + n + " minutes</option>"; }).join("");
+          BF.hidden = top < 30; B.innerHTML = '<option value="0">All at once</option>' + [5, 10, 15, 20, 30].filter(function (n) { return n <= top / 2 && (n === 30 || Math.round(top / n) <= 18); }).map(function (n) { return '<option value="' + n + '">' + (a.length === 1 && a[0].u === "c" ? Math.round(top / n) + " parts of about " : "In parts of about ") + n + " minutes</option>"; }).join("");
           B.value = String(bit); if (B.selectedIndex < 0) B.value = "0";
+          PN = pn; reminders();
         };
       });
     }
     function problem(a) { return !a.length ? "Choose a book." : a.some(function (q) { return !q.d; }) ? "Choose at least one day." : U.value === "d" && !(DT.value > today()) ? "Choose a finish date." : ""; }
     function tell() {
-      var a = make(), my = ++tok; say.classList.remove("rp-bad"); if (problem(a)) { say.textContent = ""; BF.hidden = true; return; }
+      var a = make(), my = ++tok; say.classList.remove("rp-bad"); if (problem(a)) { say.textContent = ""; BF.hidden = true; PN = [0, 0]; reminders(); return; }
       Promise.all(a.map(measure)).then(function (r) { return split(r).then(function (show) { if (my === tok) show(); return r; }); }).then(function (r) {
         if (my !== tok) return;
         say.innerHTML = r.map(function (q) {
@@ -302,6 +348,8 @@
     f.addEventListener("change", function (e) {
       if (e.target.name === "kind") { kind = e.target.value; bookFields(); }
       if (e.target === B) bit = +B.value;
+      var g = e.target.getAttribute("data-g"), i = e.target.getAttribute("data-i");
+      if (g) { if (i) OWN[g][i] = e.target.value; else if (/^rp-tm/.test(e.target.id)) MODE[g] = e.target.value; else RM[g] = e.target.value; }
       if (e.target === U) amount();
       if (e.target.getAttribute("data-b") === "0") chapters();
       tell();

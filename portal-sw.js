@@ -39,6 +39,7 @@ self.addEventListener("fetch", function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== "GET") return;
   if (/\/app-update\.js$/.test(u.pathname) && u.search.indexOf("?t=") === 0) return;      // "Check for updates" must get the answer of the site itself, never a saved copy
+  if (u.pathname.indexOf("/social-media/") === 0) return;      // Admin > Social posts: not kept on the phone
   if ((u.hostname.indexOf("media.") === 0 && /^\/books\/.+\.json$/.test(u.pathname)) || /^\/storage\/v1\/object\/public\/library\/.+\.(json|webp|jpg)$/.test(u.pathname)) { e.respondWith(book(r, u)); return; }   // the second: covers and books added in Admin > Books
   var cdn = u.hostname === "cdn.jsdelivr.net" && /supabase-js/.test(u.pathname);
   if (u.origin !== location.origin && !cdn) return;
@@ -85,7 +86,7 @@ function book(r, u) {
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.title || "ISKCON JUJA", {
-    body: d.body || "", tag: d.tag || undefined, icon: "/images/app-192.png", badge: "/images/app-192.png", data: { url: d.url || "/calendar.html" }
+    body: d.body || "", tag: d.tag || undefined, renotify: !!d.tag, icon: "/images/app-192.png", badge: "/images/app-192.png", data: { url: d.url || "/calendar.html" }
   }));
 });
 self.addEventListener("notificationclick", function (e) {

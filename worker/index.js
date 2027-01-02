@@ -8,10 +8,11 @@ import "../plain.js";
 import "../gcal.js";
 import "../evdate.js";
 import { sendPush } from "./push.js";
+import { social, socialState, media } from "./social.js";
 
 const HOUR = 3600000;
-const DEF = { fast_eve: true, fast_day: true, main_eve: true, main_day: true, fest_eve: false, fest_day: false, ev_eve: true, ev_hours: true, ev_hours_n: 3, own_eve: true, own_day: true, tm_eve: "18:00", tm_day: "06:00", art_notice: true, art_notice_days: 3, art_digest: true, read: true };
-const MAX_DEVICE_SENDS = 30;      // free Cloudflare plan allows 50 outgoing calls per run; what is left over goes out in the next run (15 min later)
+const DEF = { fast_eve: true, fast_day: true, main_eve: true, main_day: true, fest_eve: false, fest_day: false, ev_eve: true, ev_hours: true, ev_hours_n: 3, own_eve: true, own_day: true, tm_eve: "18:00", tm_day: "06:00", art_notice: true, art_notice_days: 3, art_digest: true, social: true, read: true };
+const MAX_DEVICE_SENDS = 27;      // free Cloudflare plan allows 50 outgoing calls per run; what is left over goes out in the next run (15 min later)
 const SITE = "https://iskconjuja.co.ke";
 
 const pad = (n) => (n < 10 ? "0" : "") + n;
@@ -170,7 +171,19 @@ async function gather(env, now, d, plans, members = []) {
   for (const row of plans || []) {
    const off = offs[row.user_id], today = localIso(now, off == null ? 3 * HOUR : off), wdNow = String(new Date(today + "T00:00:00Z").getUTCDay());
    for (const p of Array.isArray(row.plans) ? row.plans : []) {
-    if (!p || p.x || p.f || !/^\d\d:\d\d$/.test(p.rm || "") || p.last === today || String(p.d || "").indexOf(wdNow) < 0) continue;
+    if (!p || p.x || p.f || p.last === today || String(p.d || "").indexOf(wdNow) < 0) continue;
+    if (Array.isArray(p.ts) && p.ts.length && p.b) {      // short parts, each at its own time; a part that was missed is read with the next (the same rule as upto() in plans.js)
+      const t = p.tq && p.tq.d === today ? p.tq : null, anew = !t && p.pt && p.pt[0] !== 1, k = t ? t.k : 0, n = p.pt ? (anew ? p.ts.length : p.pt[1]) : 1, L = p.ts.length;
+      const left = anew && p.u === "c" ? p.n / 1000 : p.dm || p.mn || 0;
+      p.ts.forEach((tm, i) => {
+        const to = i === L - 1 ? n : Math.min(i + 1, n), j = to - k; if (j < 1 || !/^\d\d:\d\d$/.test(tm)) return;
+        const at = atMs(today, tm, off), next = i < L - 1 ? atMs(today, p.ts[i + 1], off) : Infinity, mn = Math.max(1, Math.round(left * j / (n - k)));
+        const which = n < 2 ? "" : j > 1 ? "Parts " + (k + 1) + (j === 2 ? " and " : " to ") + to + " of " + n : "Part " + to + " of " + n;
+        out.push({ cat: "read", only: row.user_id, key: "read:" + p.id + ":" + today + ":" + i, tag: "read:" + p.id, at, until: Math.min(HOUR * 1.5, next - at), title: plain(p.ttl || "Today's reading"), body: plain([which, p.nx, left ? "about " + mn + " min" : ""].filter(Boolean).join(", ")) + (p.q ? "\n" + plain(p.q) : ""), url: "/books.html#plan/" + p.id });
+      });
+      continue;
+    }
+    if (!/^\d\d:\d\d$/.test(p.rm || "")) continue;
     const about = plain([p.nx, p.mn ? "about " + p.mn + " min" : ""].filter(Boolean).join(", "));
     out.push({ cat: "read", only: row.user_id, key: "read:" + p.id + ":" + today, at: atMs(today, p.rm, off), until: HOUR * 1.5, title: plain(p.ttl || "Today's reading"), body: about + (p.q ? "\n" + plain(p.q) : ""), url: "/books.html#plan/" + p.id });
    }
@@ -201,7 +214,7 @@ export function plan(cands, members, now) {
       }
       if (/^ev_/.test(c.cat) && m.off != null && m.off !== 3 * HOUR) body = body.replace(/^Tomorrow/, () => weekdayOf(addDaysIso(c.on, 1))) + " (Kenya time)";      // the day can differ from the member's own
       if (now < at || now >= at + until || (c.startMs && now >= c.startMs)) continue;
-      rows.push({ user_id: m.user_id, reminder_key: key, devices: m.devices, payload: { title: c.title, body, url: c.url, tag: key } });
+      rows.push({ user_id: m.user_id, reminder_key: key, devices: m.devices, payload: { title: c.title, body, url: c.url, tag: c.tag || key } });
     }
   }
   return rows;
@@ -212,6 +225,7 @@ async function run(env, now) {
   env.__assets = env.ASSETS;
   globalThis.__calendarFetch = (path) => env.ASSETS ? env.ASSETS.fetch(new Request(SITE + "/" + path)) : fetch(SITE + "/" + path);
 
+  const posts = await social(env, now, d).catch(() => []);      // social posts that are out, for admins
   const sets = await d.get("site_settings?select=key,value&key=in.(vapid_public)");
   const pub = (sets.find((s) => s.key === "vapid_public") || {}).value;
   if (!pub || !env.VAPID_PRIVATE) { await heartbeat(d, now, "waiting for keys"); return { skipped: "no keys" }; }
@@ -227,7 +241,7 @@ async function run(env, now) {
 
   const ids = members.map((m) => m.user_id);
   const plans = await d.get("reading_plans?select=user_id,plans&limit=5000" + (ids.length <= 100 ? "&user_id=in.(" + ids.join(",") + ")" : "")).catch(() => []);
-  const cands = await gather(env, now, d, plans, members);
+  const cands = (await gather(env, now, d, plans, members)).concat(posts);
   const due = plan(cands, members, now);
   const since = new Date(now - 4 * 86400000).toISOString();
   const logged = new Set((await d.get("reminder_log?select=user_id,reminder_key&sent_at=gte." + since + "&limit=20000")).map((x) => x.user_id + "|" + x.reminder_key));
@@ -264,10 +278,10 @@ async function heartbeat(d, now, text) {
 let seen = null;
 async function status(env) {
   if (!seen || Date.now() - seen.t > 60000) {
-    const o = { vapid_private: !!env.VAPID_PRIVATE, service_key: !!env.SUPABASE_SERVICE_KEY, database: "not tried", last_run: "" };
+    const o = { vapid_private: !!env.VAPID_PRIVATE, service_key: !!env.SUPABASE_SERVICE_KEY, database: "not tried", last_run: "", buffer: "" };
     if (o.service_key) {
       try {
-        const d = db(env), r = await d.get("site_settings?select=value&key=eq.reminder_last_run"); o.last_run = (r[0] || {}).value || ""; o.database = "ok";
+        const d = db(env), r = await d.get("site_settings?select=value&key=eq.reminder_last_run"); o.last_run = (r[0] || {}).value || ""; o.database = "ok"; o.buffer = await socialState(env, d);
         await d.get("reminder_devices?select=id&limit=1"); await d.get("reading_plans?select=user_id&limit=1");
       } catch (e) { o.database = String(e.message || e).slice(0, 80); }
     }
@@ -287,6 +301,8 @@ export default {
     const path = new URL(request.url).pathname;
     if (path === "/reminders-status") return status(env);
     if (path === "/.well-known/assetlinks.json") return Response.json(ANDROID);
+    const pic = /^\/social-media\/([a-f\d]{24})$/.exec(path);
+    if (pic) return media(pic[1], request, db(env)).catch(() => new Response("Not found", { status: 404 }));
     const apk = /^\/android\/iskcon-juja-([\d.]+)\.apk$/.exec(path);
     if (apk && apk[1] !== APP) return new Response(null, { status: 302, headers: { Location: "/android/iskcon-juja-" + APP + ".apk", "Cache-Control": "no-store" } });
     if (apk) return env.ASSETS.fetch(new Request(new URL("/android/iskcon-juja.apk", request.url), request));

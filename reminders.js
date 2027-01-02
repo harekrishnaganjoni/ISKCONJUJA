@@ -6,7 +6,7 @@
   "use strict";
   var D = window.ISKCON_DATA, root = document.getElementById("rm-box");
   if (!D || !D.READY) return;
-  var c = D.client, uid = null, devices = [], mine = null, vapid = "", isAdm = false;
+  var c = D.client, uid = null, devices = [], mine = null, vapid = "", isAdm = false, here = "";
   var DEF = { fast_eve: true, fast_day: true, main_eve: true, main_day: true, fest_eve: false, fest_day: false, ev_eve: true, ev_hours: true, ev_hours_n: 3, own_eve: true, own_day: true, tm_eve: "18:00", tm_day: "06:00", art_notice: true, art_notice_days: 3, art_digest: true, social: true };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (m) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]; }); }
   function b64uToBytes(s) { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; var b = atob(s), o = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; }
@@ -27,7 +27,7 @@
     }).then(function (reg) {
       return reg.pushManager.getSubscription().then(function (old) {
         // a subscription made with an older key must be replaced
-        return (old ? old.unsubscribe() : Promise.resolve()).then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) }); });
+        return (old ? Promise.all([old.unsubscribe(), c.from("reminder_devices").delete().eq("endpoint", old.endpoint)]) : Promise.resolve()).then(function () { return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) }); });
       });
     }).then(function (sub) {
       return c.from("reminder_devices").upsert({ user_id: uid, endpoint: sub.endpoint, p256dh: bytesToB64u(sub.getKey("p256dh")), auth: bytesToB64u(sub.getKey("auth")), label: label() }, { onConflict: "endpoint" });
@@ -59,8 +59,9 @@
     var h = "";
     if (!vapid) h += '<p class="gc-problem">Reminders are not switched on by the admins yet. Please check again soon.</p>';
     else if (!supported || (iOS && !standalone)) h += '<p class="gc-small">' + (iOS && !standalone ? IOS_HOW : NOT_HERE) + '</p>';
+    else if (here) h += '<p class="nt-on"><span aria-hidden="true">\u2713</span> Notifications are on</p>';
     else h += '<p style="margin:0 0 10px;"><button type="button" class="button" id="rm-on">&#128276; Switch reminders on for this phone</button></p>';
-    h += '<div id="rm-dev">' + (devices.length ? '<p class="gc-small" style="margin:0 0 6px;"><b>Phones that get my reminders</b></p>' + devices.map(function (d) { return '<p style="display:flex;gap:10px;align-items:center;margin:0 0 6px;"><span>' + esc(d.label || "A device") + ' <span class="gc-small">(added ' + esc(String(d.created_at).slice(0, 10)) + ')</span></span><button type="button" class="button secondary" data-rm-del="' + esc(d.id) + '" style="font-size:12px;padding:4px 12px;min-height:auto;">Remove</button></p>'; }).join("") : '<p class="gc-small">No phone is switched on yet.</p>') + '</div>';
+    h += '<div id="rm-dev">' + (devices.length ? '<p class="gc-small" style="margin:0 0 6px;"><b>Phones that get my reminders</b></p>' + devices.map(function (d) { return '<p style="display:flex;gap:10px;align-items:center;margin:0 0 6px;"><span>' + esc(d.label || "A device") + (d.endpoint === here ? " \u00b7 <b>this phone</b>" : "") + ' <span class="gc-small">(added ' + esc(String(d.created_at).slice(0, 10)) + ')</span></span><button type="button" class="button secondary" data-rm-del="' + esc(d.id) + '" style="font-size:12px;padding:4px 12px;min-height:auto;">Remove</button></p>'; }).join("") : '<p class="gc-small">No phone is switched on yet.</p>') + '</div>';
     function time(n, from, to) { var o = ""; for (var i = from * 2; i <= to * 2; i++) { var t = ("0" + Math.floor(i / 2)).slice(-2) + (i % 2 ? ":30" : ":00"), k = +t.slice(0, 2); o += '<option value="' + t + '"' + (p[n] === t ? " selected" : "") + ">" + (k % 12 || 12) + t.slice(2) + (k < 12 ? " AM" : " PM") + "</option>"; } return '<select name="' + n + '">' + o + "</select>"; }
     function group(title, sub, inside) { return '<fieldset class="nt"><legend>' + title + "</legend>" + (sub ? "<p>" + sub + "</p>" : "") + inside + "</fieldset>"; }
     function pair(a) { return chk(a + "_eve", p[a + "_eve"], "The day before") + chk(a + "_day", p[a + "_day"], "On the day"); }
@@ -84,10 +85,12 @@
       c.from("site_settings").select("value").eq("key", "vapid_public").maybeSingle(),
       c.from("reminder_devices").select("id,endpoint,label,created_at").eq("user_id", uid).order("created_at"),
       c.from("reminder_prefs").select("prefs").eq("user_id", uid).maybeSingle(),
-      c.from("profiles").select("role").eq("id", uid).maybeSingle()
+      c.from("profiles").select("role").eq("id", uid).maybeSingle(),
+      supported ? navigator.serviceWorker.getRegistration().then(function (g) { return g ? g.pushManager.getSubscription() : null; }).catch(function () { return null; }) : null
     ]).then(function (r) {
       isAdm = !!(r[3].data && /admin/.test(r[3].data.role || ""));
-      vapid = (r[0].data && r[0].data.value) || ""; devices = (r[1].data) || []; mine = r[2].data; render();
+      vapid = (r[0].data && r[0].data.value) || ""; devices = (r[1].data) || []; mine = r[2].data;
+      here = r[4] && Notification.permission === "granted" && devices.some(function (d) { return d.endpoint === r[4].endpoint; }) ? r[4].endpoint : ""; render();
     }).catch(function () { render("Could not load your reminder choices. Check your connection."); });
   }
   function savePrefs(f) {
@@ -112,7 +115,7 @@
     var form = document.getElementById("rm-form");
     switchOn(vapid).then(function () {
       return (mine ? Promise.resolve() : savePrefs(form));
-    }).then(function () { return load(); }).then(function () { status("Done. This phone will now get the reminders you chose."); })
+    }).then(function () { return load(); }).then(function () { status(""); })
       .catch(function (err) { btn.disabled = false; status(err.message || "Could not switch reminders on.", true); });
   });
   (D.client.auth.getSession ? D.client.auth.getSession() : Promise.resolve({ data: {} })).then(function (r) {

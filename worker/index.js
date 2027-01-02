@@ -12,6 +12,7 @@ import { social, socialState, media } from "./social.js";
 
 const HOUR = 3600000;
 const DEF = { fast_eve: true, fast_day: true, main_eve: true, main_day: true, fest_eve: false, fest_day: false, ev_eve: true, ev_hours: true, ev_hours_n: 3, own_eve: true, own_day: true, tm_eve: "18:00", tm_day: "06:00", art_notice: true, art_notice_days: 3, art_digest: true, social: true, read: true };
+const ARTS = "articles?select=id,title,match_text&published=eq.true&members_only=eq.true&limit=200";
 const MAX_DEVICE_SENDS = 27;      // free Cloudflare plan allows 50 outgoing calls per run; what is left over goes out in the next run (15 min later)
 const SITE = "https://iskconjuja.co.ke";
 
@@ -92,7 +93,7 @@ async function gather(env, now, d, plans, members = []) {
 
   // Vaishnava calendar: fasts (with the time to break the fast) and festivals / acharya days
   const days = await G.range(parseIso(today), 18);
-  const arts = await d.get("articles?select=id,title,match_text&published=eq.true&members_only=eq.true&limit=200").catch(() => []);
+  const arts = await d.get(ARTS).catch(() => []);
   const artsFor = (names) => arts.filter((a) => a.match_text && a.match_text.split(",").some((w) => { w = norm(w).trim(); return w && names.some((n) => norm(n).includes(w) || norm(say(n)).includes(w)); }));
   // the messages of one day; `to` adds { shared } (the Nairobi calendar) or { only } (one member's own calendar)
   const dayMsgs = (days, v, i, to) => {
@@ -214,7 +215,7 @@ export function plan(cands, members, now) {
       }
       if (/^ev_/.test(c.cat) && m.off != null && m.off !== 3 * HOUR) body = body.replace(/^Tomorrow/, () => weekdayOf(addDaysIso(c.on, 1))) + " (Kenya time)";      // the day can differ from the member's own
       if (now < at || now >= at + until || (c.startMs && now >= c.startMs)) continue;
-      rows.push({ user_id: m.user_id, reminder_key: key, devices: m.devices, payload: { title: c.title, body, url: c.url, tag: c.tag || key } });
+      rows.push({ user_id: m.user_id, reminder_key: key, devices: m.devices, payload: { title: c.title, body, url: c.url, tag: c.tag || key, ttl: Math.max(900, c.startMs ? (c.startMs - now) / 1000 : c.adminOnly ? 86400 : /_eve$/.test(c.cat) ? 21600 : c.cat === "read" ? 10800 : 43200) } });
     }
   }
   return rows;
@@ -290,7 +291,8 @@ async function test(request, env) {
   if (!me || !/^[\w-]+$/.test(me.id || "")) return new Response("Sign in first", { status: 401 });
   const d = db(env), devs = await d.get("reminder_devices?select=id,label,endpoint,p256dh,auth&limit=8&user_id=eq." + me.id), pub = (await d.get("site_settings?select=value&key=eq.vapid_public"))[0].value, out = [];
   for (const dv of devs) { let st; try { st = await sendPush(dv, { title: "ISKCON Juja", body: "Notifications work on this phone. Hare Krishna!", url: "/profile.html#pf-remind", tag: "test" }, vapidOf(env, pub)); } catch (e) { st = String(e.message || e).slice(0, 80); } out.push({ phone: dv.label, answer: st }); }
-  return Response.json(out, { headers: { "Cache-Control": "no-store" } });
+  const log = await d.get("reminder_log?select=reminder_key,sent_at&order=sent_at.desc&limit=40&user_id=eq." + me.id).catch((e) => String(e.message || e));
+  return Response.json({ phones: out, log }, { headers: { "Cache-Control": "no-store" } });
 }
 
 async function heartbeat(d, now, text) {
@@ -301,11 +303,13 @@ async function heartbeat(d, now, text) {
 let seen = null;
 async function status(env) {
   if (!seen || Date.now() - seen.t > 60000) {
-    const o = { vapid_private: !!env.VAPID_PRIVATE, service_key: !!env.SUPABASE_SERVICE_KEY, database: "not tried", keys: "", last_run: "", last_send: "", buffer: "" };
+    const o = { vapid_private: !!env.VAPID_PRIVATE, service_key: !!env.SUPABASE_SERVICE_KEY, database: "not tried", keys: "", last_run: "", last_send: "", admins: "", articles: "", buffer: "" };
     if (o.service_key) {
       try {
         const d = db(env), r = await d.get("site_settings?select=key,value&key=in.(reminder_last_run,reminder_last_send,vapid_public)"), v = (k) => (r.find((x) => x.key === k) || {}).value || ""; o.last_run = v("reminder_last_run"); o.last_send = v("reminder_last_send");
         o.keys = !o.vapid_private ? "" : v("vapid_public") ? await pairOk(env, v("vapid_public")) : "no public key"; o.database = "ok"; o.buffer = await socialState(env, d);
+        o.articles = await d.get(ARTS).then((a) => "ok, " + a.length, (e) => "problem: " + String(e.message || e).slice(0, 60));
+        const ad = new Set((await d.get("profiles?select=id&role=in.(admin,super_admin)&limit=200")).map((x) => x.id)); o.admins = (await d.get("reminder_devices?select=user_id&limit=5000")).some((x) => ad.has(x.user_id)) ? "ok" : "no admin has a phone switched on";
         await d.get("reminder_devices?select=id&limit=1"); await d.get("reading_plans?select=user_id&limit=1");
       } catch (e) { o.database = String(e.message || e).slice(0, 80); }
     }

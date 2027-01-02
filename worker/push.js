@@ -52,10 +52,10 @@ export async function vapidHeader(endpoint, publicB64u, privateD, subject, now) 
 
 // Sends one notification. Returns the HTTP status (201 = accepted; 404/410 = this phone is gone; 400/403 = key no longer matches).
 export async function sendPush(sub, payloadObj, vapid, fetchFn) {
-  const body = await encryptPayload(sub.p256dh, sub.auth, JSON.stringify(payloadObj));
+  const body = await encryptPayload(sub.p256dh, sub.auth, JSON.stringify({ title: payloadObj.title, body: payloadObj.body, url: payloadObj.url, tag: payloadObj.tag }));
   const res = await (fetchFn || fetch)(sub.endpoint, {
     method: "POST",
-    headers: { Authorization: await vapidHeader(sub.endpoint, vapid.publicKey, vapid.privateD, vapid.subject), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "10800", Urgency: "high" },
+    headers: { Authorization: await vapidHeader(sub.endpoint, vapid.publicKey, vapid.privateD, vapid.subject), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(Math.round(payloadObj.ttl || 10800)), Urgency: "high" },
     body
   });
   return res.status;
